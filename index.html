@@ -1691,6 +1691,44 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .look-chip.look-moko { font-weight: 800; color: #ffe0b8; }
 /* V2.2 · éléments de « Compose ta scène » */
 .cmp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+/* V2.4 · petits mots doux */
+.care-card { position: fixed; left: 16px; bottom: 96px; z-index: 9998; max-width: min(380px, calc(100vw - 32px)); padding: 14px 38px 12px 16px; border-radius: 16px; background: rgba(16,12,30,0.95); border: 1px solid rgba(255,190,85,0.45); color: #fff; font: 600 13.5px/1.45 system-ui, sans-serif; box-shadow: 0 12px 34px rgba(0,0,0,0.5); opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s; }
+.care-card.show { opacity: 1; transform: none; }
+.care-card p { margin: 0; }
+.care-card .care-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: rgba(255,255,255,0.6); font-size: 14px; cursor: pointer; padding: 4px; }
+.care-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.care-btns:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .care-card { transition: none; } }
+/* V2.4 · ⟲ reset total + menu radial + MOKO guide */
+.btn.reset-top { border-color: rgba(255,92,120,0.7); color: #ff9fb0; font-weight: 800; letter-spacing: .04em; }
+.btn.reset-top:hover { background: rgba(255,92,120,0.16); color: #fff; }
+.reset-pop { position: fixed; z-index: 10001; width: min(330px, calc(100vw - 16px)); padding: 14px 16px; border-radius: 14px; background: rgba(14,10,26,0.97); border: 1px solid rgba(255,92,120,0.6); color: #fff; font: 500 12.5px/1.45 system-ui, sans-serif; box-shadow: 0 18px 50px rgba(0,0,0,0.6); }
+.reset-pop b { font-size: 14px; }
+.reset-pop p { margin: 6px 0 10px; color: rgba(255,255,255,0.78); }
+.reset-pop label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; margin-bottom: 12px; }
+.reset-pop .rp-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.reset-pop .rp-yes { border-color: #ff5c78; background: rgba(255,92,120,0.22); color: #fff; font-weight: 800; }
+.reset-pop small { display: block; margin-top: 8px; color: rgba(255,255,255,0.5); font-size: 11px; text-align: right; }
+.radial { position: fixed; z-index: 10002; width: 0; height: 0; pointer-events: none; }
+.radial .rd-hub { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(circle, rgba(30,20,60,0.95), rgba(10,8,20,0.95)); border: 1px solid rgba(56,242,255,0.6); box-shadow: 0 0 28px rgba(56,242,255,0.35); pointer-events: auto; display: flex; align-items: center; justify-content: center; overflow: hidden; transform: scale(.3); opacity: 0; transition: transform .22s cubic-bezier(.2,1.4,.4,1), opacity .18s; }
+.radial .rd-hub canvas { width: 64px; height: 64px; }
+.radial .rd-it { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); background: rgba(14,12,28,0.94); color: #fff; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 800 8.5px/1 var(--font-mono, monospace); letter-spacing: .03em; box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform: translate(0,0) scale(.2); opacity: 0; transition: transform .28s cubic-bezier(.2,1.5,.4,1), opacity .2s, background .15s, border-color .15s; }
+.radial .rd-it span { font-size: 20px; line-height: 1; }
+.radial .rd-it:hover, .radial .rd-it:focus-visible { background: rgba(56,242,255,0.2); border-color: var(--cyan, #38f2ff); outline: none; }
+.radial .rd-it.danger:hover { background: rgba(255,92,120,0.28); border-color: #ff5c78; }
+.radial.open .rd-hub { transform: scale(1); opacity: 1; }
+.radial.open .rd-it { opacity: 1; }
+.radial .rd-tip { position: absolute; left: -120px; width: 240px; top: 136px; text-align: center; font: 700 11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .2s; }
+.radial.open .rd-tip { opacity: .85; }
+.radial-press { position: fixed; z-index: 10002; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid rgba(56,242,255,0.25); pointer-events: none; }
+.radial-press::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--cyan, #38f2ff); clip-path: inset(0 0 0 0); animation: rdPress .45s linear forwards; }
+@keyframes rdPress { from { transform: scale(.4); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+body.reduce-motion .radial .rd-it, body.reduce-motion .radial .rd-hub { transition: opacity .15s; }
+.tour-moko { position: absolute; top: 2px; right: 6px; width: 60px; height: 60px; pointer-events: none; }
+.tour-card .tour-step-tag, .tour-card h4 { padding-right: 56px; }
+.coach-moko { width: 34px; height: 34px; margin: -8px -2px -8px -6px; flex: 0 0 auto; }
+body.moko-guide-off .moko-mini { display: none; }
+
 /* V2.3 · karaoké */
 .kara-box { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .kara-ta { width: 100%; box-sizing: border-box; resize: vertical; background: rgba(0,0,0,0.35); color: var(--ink, #eef7ff); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 500 11px/1.45 var(--font-mono, monospace); }
@@ -1986,6 +2024,9 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
   <label class="a11y-check"><input type="checkbox" id="a11yLegibleChk" checked />
     <span><b>Titres toujours lisibles</b><small>Si la couleur d'un titre est trop proche du fond, le studio ajoute tout seul un contour (aussi dans la vidéo exportée).</small></span>
   </label>
+  <label class="a11y-check"><input type="checkbox" id="careChk" checked />
+    <span><b>💛 Petits mots doux</b><small>Une pause pour tes yeux toutes les 2 h de création, et de temps en temps un encouragement après une vidéo. Jamais dans la vidéo exportée.</small></span>
+  </label>
 
   <div class="a11y-sec">
     <div class="a11y-lbl">Voir mon clip comme…</div>
@@ -2036,6 +2077,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
     </div>
 
     <div class="top-group">
+      <button id="resetAllTopBtn" class="btn sm reset-top" type="button" title="Tout remettre à zéro : effets, scène, mascottes (et calques si tu veux) · avec confirmation et ↶ annuler">⟲ RESET</button>
       <button id="toggleLeftBtn" class="btn sm active" title="Afficher/Masquer Sources & FX">◧ FX</button>
       <button id="toggleRightBtn" class="btn sm active" title="Afficher/Masquer Layers & Audio">◨ LAYERS</button>
       <button id="cleanModeBtn" class="btn sm" title="Plein écran propre (H)">⛶</button>
@@ -2618,6 +2660,19 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <option value="ufo">🛸 Mini UFO &amp; Vinyles</option>
           </select>
           <div class="ctrl-row">
+            <label style="font-size:10px;color:var(--ink-dim);min-width:66px">Bonnet</label>
+            <select id="expCompHat" class="sel compact" style="flex:1" title="Les mascottes voxel se déguisent selon la saison">
+              <option value="auto" selected>📅 Selon la saison</option>
+              <option value="santa">🎅 Bonnet de Noël</option>
+              <option value="party">🥳 Chapeau de fête</option>
+              <option value="none">— Sans bonnet</option>
+            </select>
+          </div>
+          <label class="toggle-line" title="Les mascottes voxel lancent des notes ♪ sur le beat et font un salto sur les gros drops">
+            <span>✨ Réactions (notes ♪, saltos sur le drop)</span>
+            <input type="checkbox" id="expCompReact" checked />
+          </label>
+          <div class="ctrl-row">
             <label style="font-size:10px;color:var(--ink-dim);min-width:66px">Placement</label>
             <select id="expCompLayout" class="sel compact" style="flex:1">
               <option value="dance" selected>🕺 Sur scène (en bas, ils dansent)</option>
@@ -2830,6 +2885,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <div class="stage-toast" id="stageToast"></div>
       <div class="look-strip" id="lookStrip" role="toolbar" aria-label="Looks en 1 clic"></div>
       <div class="coach-pill" id="coachPill" role="status" aria-live="polite">
+        <canvas class="coach-moko moko-mini" width="72" height="72" aria-hidden="true"></canvas>
         <span id="coachText"></span>
         <button type="button" class="coach-go" id="coachGoBtn"></button>
         <button type="button" class="coach-x" id="coachCloseBtn" title="Masquer les conseils">✕</button>
@@ -3567,6 +3623,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
 <div class="tour-layer" id="tourLayer" aria-live="polite">
   <div class="tour-ring" id="tourRing"></div>
   <div class="tour-card" id="tourCard">
+    <canvas class="tour-moko moko-mini" width="144" height="144" aria-hidden="true"></canvas>
     <div class="tour-step-tag" id="tourStepTag">ÉTAPE 1 / 5</div>
     <h4 id="tourTitle">Ta Caméra &amp; Ton Son</h4>
     <p id="tourBody"></p>
@@ -9831,6 +9888,7 @@ function addTakeToLibrary(blob, durationSec, ext, prefix = 'STELLAR_TAKE') {
   $('takesCountBadge').textContent = STATE.takes.length;
   $('dotTakes').classList.add('live');
   renderTakesList();
+  if (typeof careAfterVideo === 'function') careAfterVideo();
   return take;
 }
 
@@ -12415,6 +12473,59 @@ const PREFS = (() => {
 })();
 function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(PREFS)); } catch (_) {} }
 
+/* V2.4 · 💛 PETITS MOTS DOUX — a break for the eyes every 2 h of creating, and now and then a kind word
+   after a video (not after every one). Never in the exported video (DOM). Off: 👁 Confort visuel › « Petits mots doux ». */
+const CARE = { active: 0, last: performance.now(), nextBreak: 2 * 3600, takes: 0, lastKind: -1e9, lastMsg: -1 };
+const CARE_KIND = [
+  '✨ Belle prise ! Chaque clip t’apprend quelque chose.',
+  '🎬 Et une de plus ! Ton son mérite d’être vu.',
+  '💛 Prends le temps de la regarder : c’est toi qui as fait ça.',
+  '🔥 Le plus dur, c’était de commencer. C’est fait.',
+  '🌱 Pas besoin que ce soit parfait : poste, apprends, recommence.',
+  '🎧 Ton style commence à se voir. Continue !',
+  '🚀 Une vidéo de plus dans ta collection. Bravo !',
+  '🌙 Belle séance ! Pense à souffler un peu aussi.'
+];
+const careOn = () => PREFS.care !== false;
+function careCard(text, buttons, ms) {
+  document.querySelectorAll('.care-card').forEach(c => c.remove());
+  const el = document.createElement('div');
+  el.className = 'care-card'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `<button type="button" class="care-x" aria-label="Fermer">✕</button><p></p><div class="care-btns"></div>`;
+  el.querySelector('p').textContent = text;
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); };
+  el.querySelector('.care-x').onclick = close;
+  (buttons || []).forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn xs'; b.textContent = label; b.onclick = () => { fn && fn(); close(); }; el.querySelector('.care-btns').appendChild(b); });
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  if (ms) setTimeout(close, ms);
+}
+// active creating time = while the page is visible
+setInterval(() => {
+  const now = performance.now();
+  if (!document.hidden) CARE.active += Math.min(10, (now - CARE.last) / 1000);
+  CARE.last = now;
+  if (!careOn() || CARE.active < CARE.nextBreak || (typeof STATE !== 'undefined' && STATE.recording)) return;
+  CARE.nextBreak = CARE.active + 2 * 3600;
+  const h = Math.round(CARE.active / 3600);
+  careCard(`👀 ${h} h de création, bravo ! Petite pause pour tes yeux : regarde au loin 20 secondes, cligne des yeux, bois un verre d’eau 💧`, [
+    ['OK, merci 💛', null],
+    ['Dans 30 min', () => { CARE.nextBreak = CARE.active + 1800; }],
+    ['Ne plus me le dire', () => { PREFS.care = false; savePrefs(); const c = document.getElementById('careChk'); if (c) c.checked = false; showToast('Petits mots doux coupés · 👁 Confort visuel pour les remettre'); }]
+  ]);
+}, 5000);
+// after a video: the 1st one, then about one in three (never twice within 10 min)
+function careAfterVideo() {
+  CARE.takes++;
+  if (!careOn()) return;
+  const now = performance.now();
+  if (now - CARE.lastKind < 600000) return;
+  if (CARE.takes > 1 && Math.random() > 0.34) return;
+  CARE.lastKind = now;
+  let i; do { i = Math.floor(Math.random() * CARE_KIND.length); } while (i === CARE.lastMsg && CARE_KIND.length > 1);
+  CARE.lastMsg = i;
+  setTimeout(() => careCard(CARE_KIND[i], null, 7000), 1400);
+}
+
 function getDailyVisitCount() {
   const today = new Date().toISOString().slice(0, 10);
   if (PREFS.lastDay !== today) {
@@ -12838,6 +12949,7 @@ function drawAiSegmentedCamA(ctx, w, h) {
 const VOX_FACES = [[1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4], [4, 5, 7, 6], [0, 2, 3, 1]];
 const VOX_N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const VOXM = {};
+let _VOX_EXTRA = null; // an accessory (hat) added to the next model built
 function _voxModel(pal, build) {
   const parts = {}, piv = {};
   const api = {
@@ -12852,6 +12964,7 @@ function _voxModel(pal, build) {
     pivot(p, x, y, z) { piv[p] = [x, y, z]; }
   };
   build(api);
+  if (_VOX_EXTRA) { Object.assign(pal, _VOX_EXTRA.pal); _VOX_EXTRA.build(api); }
   let minY = 1e9, maxY = -1e9;
   const out = Object.keys(parts).map(name => {
     const m = parts[name], vox = [];
@@ -12903,8 +13016,46 @@ const VOX_BUILD = {
     V.pivot('body', 0, 0, 0);
   })
 };
+// V2.4 · 🎅 hats for the mascots — Christmas (Dec 1–26) and New Year party (Dec 27–Jan 6) in « auto »
+const VOX_HAT_AT = { moko: ['head', 15, 4.2], neko: ['head', 13, 3.2], hibou: ['body', 12.4, 3.8] };
+const VOX_HATS = {
+  santa: { pal: { hatR: '#e3263c', hatRD: '#a9172b', hatW: '#f6f4ee' }, build: (V, p, y0, r) => {
+    const R = Math.ceil(r);
+    for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= r * r + 1) { V.add(p, x, y0, z, 'hatW'); V.add(p, x, y0 + 1, z, 'hatW'); }
+    const hgt = Math.round(r * 2); let tx = 0;
+    for (let k = 1; k <= hgt; k++) {
+      const rr = (r - 0.4) * (1 - k / (hgt + 1.5)); tx = Math.round(k * k / (hgt * 1.6)); // the tip flops to the side
+      for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= rr * rr + 0.6) V.add(p, x + tx, y0 + 1 + k, z, k % 3 ? 'hatR' : 'hatRD');
+    }
+    V.ell(p, tx + 1, y0 + hgt + 1.5, 0, 1.3, 1.3, 1.3, 'hatW');
+  } },
+  party: { pal: { pA: '#ffbe55', pB: '#ff4fd8', pC: '#57f2ff', pS: '#fff6c2' }, build: (V, p, y0, r) => {
+    const R = Math.ceil(r), hgt = Math.round(r * 2.3);
+    for (let k = 0; k <= hgt; k++) {
+      const rr = r * 0.85 * (1 - k / (hgt + 1));
+      for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= rr * rr + 0.6) V.add(p, x, y0 + k, z, ['pA', 'pB', 'pC'][Math.floor(k / 2) % 3]);
+    }
+    V.ell(p, 0, y0 + hgt + 1.4, 0, 1.2, 1.2, 1.2, 'pS');
+  } }
+};
+function voxSeasonHat() {
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  if (m === 11 && day <= 26) return 'santa';
+  if ((m === 11 && day >= 27) || (m === 0 && day <= 6)) return 'party';
+  return 'none';
+}
+function voxModelFor(kind) {
+  let hat = EXP.comp.hat || 'auto';
+  if (hat === 'auto') hat = voxSeasonHat();
+  const key = kind + '|' + hat;
+  if (VOXM[key]) return VOXM[key];
+  const H = VOX_HATS[hat], at = VOX_HAT_AT[kind];
+  _VOX_EXTRA = H && at ? { pal: H.pal, build: V => H.build(V, at[0], at[1], at[2]) } : null;
+  try { VOXM[key] = VOX_BUILD[kind](); } finally { _VOX_EXTRA = null; }
+  return VOXM[key];
+}
 function voxDraw(ctx, kind, cx, cy, size, pose) {
-  const M = VOXM[kind] || (VOXM[kind] = VOX_BUILD[kind]());
+  const M = voxModelFor(kind);
   const yaw = pose.yaw, tilt = 0.3, cyw = Math.cos(yaw), syw = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
   const view = (x, y, z) => { const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw; return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
   const sc = size / M.h;
@@ -12942,6 +13093,33 @@ function voxDraw(ctx, kind, cx, cy, size, pose) {
     }
   }
 }
+// V2.4 · 🐒 MOKO GUIDE — he pops up on the guided-tour card and next to the tips, waving hello.
+// One tiny loop draws every visible .moko-mini canvas (and sleeps when none is visible).
+const MOKO_GUIDE = { raf: 0, hop: 0 };
+function mokoGuideHop() { MOKO_GUIDE.hop = performance.now(); mokoGuideTick(); }
+function mokoGuideTick() {
+  if (MOKO_GUIDE.raf) return;
+  const loop = () => {
+    MOKO_GUIDE.raf = 0;
+    const cvs = [...document.querySelectorAll('canvas.moko-mini')].filter(c => c.offsetParent && getComputedStyle(c).visibility !== 'hidden');
+    const live = cvs.filter(c => { const o = c.closest('.tour-layer, .coach-pill'); return !o || o.classList.contains('open') || o.classList.contains('on'); });
+    if (!live.length) return;
+    const now = performance.now(), t = now / 1000, hk = Math.max(0, 1 - (now - MOKO_GUIDE.hop) / 650);
+    for (const c of live) {
+      const g = c.getContext('2d'), s = c.width;
+      g.clearRect(0, 0, s, s);
+      const p = voxPose(t, 0, Math.min(1, (typeof STATE !== 'undefined' && STATE.audio.beat) || 0) * 0.6, 0.3, false);
+      p.yaw = 0.25 + Math.sin(t * 1.1) * 0.25;
+      p.bodyY += Math.sin(hk * Math.PI) * 4;
+      p.parts.armR = { rz: 2.5 + Math.sin(t * 8) * 0.45 * (0.4 + hk) };
+      try { voxDraw(g, 'moko', s / 2, s * 0.56, s * 0.8, p); } catch (_) {}
+    }
+    MOKO_GUIDE.raf = requestAnimationFrame(loop);
+  };
+  MOKO_GUIDE.raf = requestAnimationFrame(loop);
+}
+setInterval(mokoGuideTick, 1000); // wakes up when a tip or the tour appears
+
 function voxPose(t, i, beat, energy, dancing) {
   const ph = i * 1.7, b = Math.min(1, beat), sw = Math.sin(t * 5 + ph);
   return {
@@ -12969,6 +13147,22 @@ function drawCompanions(ctx, w, h, t) {
   const violet = getComputedStyle(document.documentElement).getPropertyValue('--violet').trim() || '#c56bff';
   const gold = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#ffbe55';
 
+  // V2.4 · reactions: little notes fly up on the beat, and a backflip-spin now and then on a big drop
+  const RX = drawCompanions.rx || (drawCompanions.rx = { notes: [], spin: [], lastB: 0, lastSpinAt: -1e9, lastNoteAt: 0 });
+  const nowS = performance.now() / 1000, reactOn = C.react !== false && (!!VOX_BUILD[C.type] || C.party);
+  const rising = beat > 0.62 && RX.lastB <= 0.62; RX.lastB = beat;
+  if (reactOn && rising) {
+    if (nowS - RX.lastNoteAt > 0.32) {
+      RX.lastNoteAt = nowS;
+      const hat = (C.hat && C.hat !== 'auto') ? C.hat : voxSeasonHat();
+      const asmr = typeof window.__v80AsmrOn === 'function' && window.__v80AsmrOn();
+      const glyphs = asmr ? ['♥', '♡'] : hat === 'santa' ? ['❄', '♪', '❄'] : hat === 'party' ? ['✨', '♪', '★'] : ['♪', '♫', '♪', '♥'];
+      RX.notes.push({ i: Math.floor(Math.random() * n), t0: nowS, g: glyphs[Math.floor(Math.random() * glyphs.length)], dx: (Math.random() - 0.5) * 1.2, hue: Math.random() });
+      if (RX.notes.length > 14) RX.notes.shift();
+    }
+    const big = beat > 0.9 && (bass || 0) > 0.55;
+    if (big && nowS - RX.lastSpinAt > 7 && Math.random() < 0.45) { RX.lastSpinAt = nowS; RX.spin = [Math.floor(Math.random() * n), nowS]; }
+  }
   ctx.save();
   for (let i = 0; i < n; i++) {
     const ph = (i / n) * Math.PI * 2;
@@ -13006,7 +13200,26 @@ function drawCompanions(ctx, w, h, t) {
       const kind = C.party ? ['neko', 'moko', 'hibou'][i % 3] : C.type; // 🎉 MOKO PARTY = one of each
       // party: they always dance, even in silence (a gentle groove at 120 BPM)
       const pBeat = C.party ? Math.max(beat, Math.pow(Math.max(0, Math.sin(t * Math.PI * 4)), 6)) : beat;
-      voxDraw(ctx, kind, cx, cy, vs, voxPose(t, i, pBeat, C.party ? Math.max(energy, 0.7) : energy, C.layout === 'dance'));
+      const pose = voxPose(t, i, pBeat, C.party ? Math.max(energy, 0.7) : energy, C.layout === 'dance');
+      if (reactOn && RX.spin.length && RX.spin[0] === i) { // 🌀 spin + jump on the drop
+        const k = (nowS - RX.spin[1]) / 0.9;
+        if (k >= 0 && k < 1) { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pose.yaw += e * Math.PI * 2; pose.bodyY += Math.sin(k * Math.PI) * 5; pose.parts.armL.rz = -2.6; pose.parts.armR.rz = 2.6; }
+        else if (k >= 1) RX.spin = [];
+      }
+      voxDraw(ctx, kind, cx, cy, vs, pose);
+      if (reactOn) { // ♪ notes floating up from this mascot
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const nt of RX.notes) {
+          if (nt.i !== i) continue;
+          const age = nowS - nt.t0; if (age > 1.8) continue;
+          const a = Math.min(1, age * 6) * (1 - age / 1.8);
+          ctx.globalAlpha = a;
+          ctx.font = `700 ${Math.round(vs * 0.2)}px system-ui, sans-serif`;
+          ctx.fillStyle = nt.g === '❄' ? '#e8f4ff' : nt.g === '♥' || nt.g === '♡' ? '#ff8fb8' : nt.hue < 0.5 ? accent : gold;
+          ctx.fillText(nt.g, cx + (nt.dx + Math.sin(age * 4 + nt.hue * 6) * 0.15) * vs * 0.5, cy - vs * 0.55 - age * vs * 0.45);
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
       continue;
     }
@@ -14149,6 +14362,8 @@ function initV75Community() {
 
   $('expCompEnabled').onchange = e => { EXP.comp.enabled = e.target.checked; updateExpDot(); };
   $('expCompType').onchange = e => { EXP.comp.type = e.target.value; };
+  if ($('expCompHat')) $('expCompHat').onchange = e => { EXP.comp.hat = e.target.value; };
+  if ($('expCompReact')) $('expCompReact').onchange = e => { EXP.comp.react = e.target.checked; };
   $('expCompLayout').onchange = e => { EXP.comp.layout = e.target.value; };
   bindSlider('expCompCount', 'expCompCountOut', v => EXP.comp.count = v, v => String(v));
   bindSlider('expCompSize', 'expCompSizeOut', v => EXP.comp.size = v);
@@ -14347,6 +14562,7 @@ function initV75Community() {
       $('tourBody').textContent = step.body;
       $('tourPrevBtn').disabled = tourIdx === 0;
       $('tourNextBtn').textContent = tourIdx === TOUR_STEPS.length - 1 ? '🚀 TERMINER' : 'SUIVANT →';
+      typeof mokoGuideHop === 'function' && mokoGuideHop();
 
       if (el) {
         const r = el.getBoundingClientRect();
@@ -14625,6 +14841,8 @@ function initV75Community() {
         $('expCompEnabled').checked = !!EXP.comp.enabled;
         $('expCompType').value = EXP.comp.type;
         $('expCompLayout').value = EXP.comp.layout;
+        if ($('expCompHat')) $('expCompHat').value = EXP.comp.hat || 'auto';
+        if ($('expCompReact')) $('expCompReact').checked = EXP.comp.react !== false;
         setSliderUi('expCompCount', 'expCompCountOut', EXP.comp.count, v => String(v));
         setSliderUi('expCompSize', 'expCompSizeOut', EXP.comp.size);
       }
@@ -15170,6 +15388,60 @@ function initV80Ux() {
     };
     strip.insertBefore(resetChip, toggle.nextSibling);
 
+    // ⟲ V2.4 · RESET TOTAL (barre du haut) : confirmation → tout revient à zéro → ↶ ANNULER pendant 15 s
+    const CORE_KINDS = ['world', 'camMix', 'particles', 'hud'];
+    const fullReset = wipeLayers => {
+      const S = window.__v2Snap; if (!S) return;
+      const before = S.capture(), layersBefore = STATE.layers.slice();
+      resetChip.onclick();
+      if (STATE.layers.some(l => l.kind === 'scene')) removeSceneLayer();
+      const d = JSON.parse(JSON.stringify(S.def.exp || {}));
+      if (d.comp) { d.comp.enabled = false; d.comp.party = false; }
+      S.apply({ exp: d }, '');
+      EXP.comp.enabled = false; EXP.comp.party = false; $('expCompEnabled').checked = false;
+      if (wipeLayers) {
+        STATE.layers = STATE.layers.filter(l => CORE_KINDS.includes(l.kind));
+        STATE.selectedLayerId = (STATE.layers.find(l => l.kind === 'world') || STATE.layers[0] || {}).id;
+      }
+      renderLayerList(); updateSignalFlowBar(); syncSceneChip && syncSceneChip();
+      showToast('⟲ Tout est remis à zéro');
+      careCard(wipeLayers ? '⟲ Studio remis à zéro : effets, scène, mascottes et calques.' : '⟲ Studio remis à zéro : effets, scène et mascottes. Tes calques sont gardés.', [
+        ['↶ ANNULER', () => {
+          S.apply(before, '');
+          const fresh = STATE.layers.slice();
+          STATE.layers = layersBefore.map(o => fresh.find(f => f.id === o.id) || o);
+          fresh.forEach(f => { if (!STATE.layers.includes(f)) STATE.layers.push(f); });
+          renderLayerList(); updateSignalFlowBar(); syncSceneChip && syncSceneChip();
+          showToast('↶ Tout est revenu comme avant');
+        }],
+        ['OK', null]
+      ], 15000);
+    };
+    window.__v24FullReset = fullReset;
+    const askFullReset = anchor => {
+      document.querySelector('.reset-pop')?.remove();
+      const pop = document.createElement('div');
+      pop.className = 'reset-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Tout remettre à zéro');
+      pop.innerHTML = `<b>⟲ Tout remettre à zéro ?</b>
+        <p>Looks, scène, effets 3D, mascottes, modules 🧪 et AUTO-DJ reviennent par défaut. Ta caméra, ton son et tes vidéos enregistrées restent.</p>
+        <label><input type="checkbox" class="rp-wipe"> Supprimer aussi mes calques (textes, images, paroles)</label>
+        <div class="rp-btns"><button type="button" class="btn xs rp-no">Annuler</button><button type="button" class="btn xs rp-yes">⟲ OUI, TOUT RESET</button></div>
+        <small>Tu pourras annuler pendant 15 s.</small>`;
+      document.body.appendChild(pop);
+      const r = anchor ? anchor.getBoundingClientRect() : { right: innerWidth - 10, bottom: 50 };
+      pop.style.top = Math.round(r.bottom + 8) + 'px';
+      pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.right - pop.offsetWidth))) + 'px';
+      const close = () => { pop.remove(); removeEventListener('keydown', esc, true); };
+      const esc = e => { if (e.key === 'Escape') close(); };
+      addEventListener('keydown', esc, true);
+      pop.querySelector('.rp-no').onclick = close;
+      pop.querySelector('.rp-yes').onclick = () => { const w = pop.querySelector('.rp-wipe').checked; close(); fullReset(w); };
+      pop.querySelector('.rp-yes').focus();
+    };
+    window.__v24AskReset = askFullReset;
+    const topReset = $('resetAllTopBtn');
+    if (topReset) topReset.onclick = () => askFullReset(topReset);
+
     // 👾 PIXEL SCENES: one tap = a living pixel-art backdrop; each tap = next scene; last tap = back to the 3D world
     const scn = document.createElement('button');
     scn.type = 'button'; scn.className = 'look-chip look-scene';
@@ -15384,6 +15656,7 @@ function initV81Access() {
   document.querySelectorAll('[data-a11y-contrast-pick]').forEach(el => el.onclick = () => { A11Y.contrast = !A11Y.contrast; applyA11y(); });
   $('a11yContrastChk').onchange = e => { A11Y.contrast = e.target.checked; applyA11y(); };
   $('a11yLegibleChk').onchange = e => { A11Y.legible = e.target.checked; applyA11y(); };
+  if ($('careChk')) { $('careChk').checked = PREFS.care !== false; $('careChk').onchange = e => { PREFS.care = e.target.checked; savePrefs(); }; }
   document.querySelectorAll('[data-see-pick]').forEach(el => el.onclick = () => {
     A11Y.see = el.dataset.seePick; applyA11y();
     if (A11Y.see !== 'none') showToast('Aperçu « ' + el.textContent.trim() + ' » : ta vidéo exportée reste normale');
@@ -15478,11 +15751,13 @@ function initV2Creative() {
     const pop = document.createElement('div');
     pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
     pop.innerHTML = `
-      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.3 · 3 Wild Monkeys × SHILL</small></div>
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.4 · 3 Wild Monkeys × SHILL</small></div>
       <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
       <button type="button" data-lp="kara">🎤 <b>Karaoké</b><small>Les paroles de ta chanson en bas, avec la petite boule</small></button>
       <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
       <button type="button" data-lp="wink">✨ <b>Clin d’œil</b><small>Le logo te fait un signe</small></button>
+      <button type="button" data-lp="radial">🌀 <b>Menu rapide</b><small>Astuce : clic droit (ou appui long) sur l’image</small></button>
+      <button type="button" data-lp="player">🎧 <b>Dream Player</b><small>Bonus : le lecteur 3WM, nos morceaux en visuels</small></button>
       <hr>
       <button type="button" data-lp="share">📲 <b>Partager le studio</b><small>Lien, QR code, ton look</small></button>
       <button type="button" data-lp="github">⭐ <b>Le projet sur GitHub</b><small>Code libre, idées, bugs</small></button>
@@ -15520,11 +15795,14 @@ function initV2Creative() {
         showToast('🎲 SURPRISE : ' + (pick ? pick.l : '') + ' · ↺ RESET pour revenir');
       },
       wink() { window.__v2LogoWink && window.__v2LogoWink(); },
+      radial() { const r = stageCanvas.getBoundingClientRect(); window.__v24Radial && window.__v24Radial(r.left + r.width / 2, r.top + r.height / 2); },
+      player() { window.open('player.html', '_blank', 'noopener'); },
       share() { $('openShareBtn') && $('openShareBtn').click(); },
       github() { window.open(COMMUNITY_CONFIG.githubUrl, '_blank', 'noopener'); },
       coffee() { window.open(COMMUNITY_CONFIG.coffeeUrl, '_blank', 'noopener'); }
     };
     pop.addEventListener('click', e => { const b = e.target.closest('[data-lp]'); if (!b) return; close(); ACT[b.dataset.lp] && ACT[b.dataset.lp](); });
+    window.__v2LogoAct = ACT;
   }
 
   // 🐒 MOKO chip: the mascot dances at the bottom of the frame, one tap on / off
@@ -15548,6 +15826,107 @@ function initV2Creative() {
     strip.insertBefore(moko, reset);
     setInterval(sync, 800);
   }
+
+  // ✦ V2.4 · MENU RADIAL — clic droit (sans glisser) sur l'image, ou appui long au doigt : MOKO au centre, 8 actions en cercle
+  const chip = sel => document.querySelector('#lookStrip ' + sel);
+  const act = k => window.__v2LogoAct && window.__v2LogoAct[k] && window.__v2LogoAct[k]();
+  const RADIAL = [
+    ['🤪', 'DÉLIRE', 'Le grand délire : scène + effet + les 3 mascottes', () => { act('surprise'); act('party'); STATE.particles.manualBurst = 1.6; }],
+    ['👾', 'SCÈNE', 'Scène pixel suivante', () => chip('.look-scene')?.click()],
+    ['🌊', 'VAGUE', 'La grande vague', () => {
+      if (!STATE.layers.some(l => l.kind === 'scene' && l.visible)) chip('.look-scene')?.click();
+      setTimeout(() => { if (!triggerTsunami()) showToast('🌊 La vague est déjà en route…'); }, 250);
+    }],
+    ['🐒', 'MOKO', 'MOKO danse sur ton son (on / off)', () => chip('.look-moko')?.click()],
+    ['🎉', 'PARTY', 'MOKO PARTY : les 3 mascottes 10 s', () => act('party')],
+    ['🌙', 'ASMR', 'Mode doux ASMR (on / off)', () => chip('.look-asmr')?.click()],
+    ['🎤', 'KARAOKÉ', 'Les paroles avec la petite boule', () => act('kara')],
+    ['⟲', 'RESET', 'Tout remettre à zéro (avec confirmation)', () => window.__v24AskReset && window.__v24AskReset(null), 'danger']
+  ];
+  let rd = null, rdRaf = 0;
+  const closeRadial = () => {
+    if (!rd) return; const el = rd; rd = null; cancelAnimationFrame(rdRaf);
+    el.classList.remove('open'); setTimeout(() => el.remove(), 220);
+  };
+  const openRadial = (x, y) => {
+    closeRadial();
+    const M = 128; x = Math.max(M, Math.min(innerWidth - M, x)); y = Math.max(M, Math.min(innerHeight - M - 30, y));
+    const el = document.createElement('div');
+    el.className = 'radial'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Menu rapide');
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.innerHTML = `<div class="rd-hub" title="MOKO"><canvas width="128" height="128"></canvas></div><div class="rd-tip">Clic droit ou appui long = ce menu</div>`;
+    const tip = el.querySelector('.rd-tip');
+    RADIAL.forEach(([ic, lab, title, fn, cls], i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'rd-it' + (cls ? ' ' + cls : ''); b.setAttribute('role', 'menuitem');
+      b.title = title; b.setAttribute('aria-label', title);
+      b.innerHTML = `<span>${ic}</span>${lab}`;
+      const a = -Math.PI / 2 + i / RADIAL.length * Math.PI * 2, R = 96;
+      b.dataset.tx = Math.round(Math.cos(a) * R); b.dataset.ty = Math.round(Math.sin(a) * R);
+      b.style.transitionDelay = (i * 22) + 'ms';
+      b.onmouseenter = b.onfocus = () => { tip.textContent = title; };
+      b.onclick = e => { e.stopPropagation(); closeRadial(); try { fn(); } catch (err) { console.warn('[radial]', err); } };
+      el.appendChild(b);
+    });
+    document.body.appendChild(el); rd = el;
+    setTimeout(() => {
+      el.classList.add('open');
+      el.querySelectorAll('.rd-it').forEach(b => { b.style.transform = `translate(${b.dataset.tx}px,${b.dataset.ty}px) scale(1)`; });
+      el.querySelector('.rd-it')?.focus({ preventScroll: true });
+    }, 16);
+    // MOKO in the hub waves hello and bobs to the beat
+    const hc = el.querySelector('canvas'), hg = hc.getContext('2d'), t0 = performance.now();
+    const draw = () => {
+      if (rd !== el) return;
+      const t = (performance.now() - t0) / 1000, beat = Math.min(1, STATE.audio.beat || 0);
+      hg.clearRect(0, 0, 128, 128);
+      const p = voxPose(t, 0, beat, 0.4, false);
+      p.yaw = Math.sin(t * 1.3) * 0.35;
+      p.parts.armR = { rz: 2.6 + Math.sin(t * 9) * 0.45 }; // 👋
+      try { voxDraw(hg, 'moko', 64, 70, 104, p); } catch (_) {}
+      rdRaf = requestAnimationFrame(draw);
+    };
+    draw();
+  };
+  window.__v24Radial = openRadial;
+  // right click without dragging (right-drag still orbits the 3D world)
+  // (Windows fires « contextmenu » after the button is released, macOS while it is still down → handle both)
+  let rDown = null, rUp = null, rPending = false;
+  cv.addEventListener('pointerdown', e => { if (e.button === 2) { rDown = { x: e.clientX, y: e.clientY }; rUp = null; rPending = false; } }, true);
+  addEventListener('pointerup', e => {
+    if (e.button !== 2 || !rDown) return;
+    const moved = Math.hypot(e.clientX - rDown.x, e.clientY - rDown.y); rDown = null;
+    rUp = { moved, t: performance.now() };
+    if (rPending && moved < 7) openRadial(e.clientX, e.clientY);
+    rPending = false;
+  }, true);
+  cv.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (rDown) { rPending = true; return; }                               // macOS: wait for the release
+    if (rUp && performance.now() - rUp.t < 600 && rUp.moved >= 7) return; // it was a right-drag (orbit)
+    openRadial(e.clientX, e.clientY);
+  });
+  // long press with one finger (not while drawing with the neon brush)
+  let lp = 0, lpAt = null, lpRing = null;
+  const lpCancel = () => { clearTimeout(lp); lp = 0; lpAt = null; lpRing && lpRing.remove(); lpRing = null; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || EXP.brush.enabled) return;
+    lpCancel(); lpAt = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    lpRing = document.createElement('div'); lpRing.className = 'radial-press';
+    lpRing.style.left = e.clientX + 'px'; lpRing.style.top = e.clientY + 'px';
+    setTimeout(() => lpRing && document.body.appendChild(lpRing), 120);
+    lp = setTimeout(() => { const at = lpAt; lpCancel(); if (at && !window.__v2Pinching) { navigator.vibrate && navigator.vibrate(12); openRadial(at.x, at.y); } }, 560);
+  });
+  cv.addEventListener('pointermove', e => { if (lpAt && e.pointerId === lpAt.id && Math.hypot(e.clientX - lpAt.x, e.clientY - lpAt.y) > 10) lpCancel(); });
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (lpAt && e.pointerId === lpAt.id) lpCancel(); }));
+  document.addEventListener('pointerdown', e => { if (rd && !rd.contains(e.target)) closeRadial(); }, true);
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeRadial();
+    // keyboard: the context-menu key / Shift+F10 opens it in the middle of the image
+    if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
+      e.preventDefault(); const r = cv.getBoundingClientRect(); openRadial(r.left + r.width / 2, r.top + r.height / 2);
+    }
+  });
 }
 
 (function boot() {

@@ -11,6 +11,21 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🌀 Nouveautés V2.4 — menu magique, mascottes de saison, reset total
+
+![Menu radial : MOKO au centre, 8 actions en cercle](assets/v24-radial.jpg)
+
+| | |
+|---|---|
+| **🌀 Menu radial** | **Clic droit** sur l’image (ou **appui long** au doigt, ou la touche Menu / Maj+F10) : MOKO apparaît au centre et 8 actions en cercle. 🤪 **Délire** (scène + effet + les 3 mascottes), 👾 scène suivante, 🌊 la grande vague, 🐒 MOKO, 🎉 party, 🌙 ASMR, 🎤 karaoké, ⟲ reset. Le clic droit *glissé* fait toujours tourner la 3D. |
+| **⟲ Reset total** | Un petit bouton **⟲ RESET** tout en haut : il demande confirmation, remet à zéro looks, scène, effets 3D, mascottes et modules 🧪 (et, si tu coches la case, **supprime aussi tes calques**). Tu as **15 s pour tout annuler** (↶). Ta caméra, ton son et tes vidéos ne bougent pas. |
+| **🎅 Mascottes de saison** | MOKO, NEKO et HIBOU mettent un **bonnet de Noël** en décembre et un **chapeau de fête** pour le Nouvel An (ou le bonnet de ton choix dans 🧪 EXP › Compagnons). Ils lancent des **notes ♪** sur le beat (❄ à Noël, ♥ en ASMR) et font un **salto** sur les gros drops. |
+| **🐒 MOKO, ton guide** | MOKO apparaît dans la **visite guidée** et à côté des conseils, et te fait coucou. |
+| **💛 Petits mots doux** | Toutes les 2 h de création, une carte te propose une **pause pour les yeux**. Et de temps en temps (pas après chaque vidéo) un **mot d’encouragement**. Tout se coupe dans **👁 Confort visuel**. Rien de tout ça n’apparaît dans ta vidéo. |
+| **🎧 Dream Player** | Bonus : le lecteur audio-réactif 3 Wild Monkeys, dans **menu du logo › 🎧 Dream Player**. |
+
+---
+
 ## 🎤 Nouveautés V2.3 — karaoké automatique
 
 ![Karaoké : les paroles en bas de l’image, mot à mot, avec la petite boule](assets/v23-karaoke.jpg)
