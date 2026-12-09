@@ -11,6 +11,21 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🧩 Nouveautés V2.2 — écris ta scène
+
+![Compose ta scène : 8 tableaux pixel écrits en une phrase](assets/v22-compose.jpg)
+
+| | |
+|---|---|
+| **🧩 Compose ta scène** | Écris simplement ce que tu veux voir : *« un soleil, un train, des montagnes et un lac »*, *« nuit, phare et voilier sur la mer »*, *« coucher de soleil, dunes, montgolfière »*… et la scène pixel se peint toute seule (FR et EN). Ou compose-la à la main : **4 moments** (aube, jour, coucher, nuit), **soleil / lune / planète géante**, **6 reliefs** (montagnes enneigées, collines, dunes, forêt de sapins, ville, pleine mer) et **14 éléments** : lac et reflets qui ondulent, train à vapeur, voilier, phare et son faisceau, montgolfière, oiseaux, nuages, lanternes, étoiles filantes, aurore boréale, lucioles, pluie, neige, pétales. Le bouton **🎲** invente une composition. 📚 Calques › Scène › 🧩. |
+| **🌅 Ciels tramés** | Tous les ciels des scènes pixel passent en dégradé **tramé (dithering Bayer)**, comme en vrai pixel-art : plus de bandes de couleur visibles. |
+| **💎 Export MAX bien plus propre** | Profil H.264 **High** (au lieu de Baseline), encodeur réglé pour la qualité et **débit ×2** : moins d’artefacts dans le mouvement et les détails fins, les noirs restent noirs. La prise live est aussi enregistrée en meilleure qualité. |
+| **🐒 Clic sur le logo** | Un petit menu : **🎉 MOKO PARTY** (les 3 mascottes dansent ensemble), **🎲 Surprise** (scène + effet au hasard), partager le studio, voir le code, offrir un café. |
+| **🔍 Zoom sur le monde 3D** | Molette ou pincement à 2 doigts sur l’image, double-clic pour revenir. En mode dessin : clic droit ou `Alt` + glisser pour tourner autour, `Échap` pour sortir. |
+| **🎛 Pads sur toute l’image** | Les 8 pads de performance agissent aussi sur le monde 3D. |
+
+---
+
 ## ✨ Nouveautés V2 — mode full créa
 
 | | |

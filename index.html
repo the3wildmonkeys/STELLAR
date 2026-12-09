@@ -16,7 +16,7 @@
 <meta property="og:locale" content="fr_FR" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Stellar Studio — studio clip musical dans ton navigateur" />
-<meta name="twitter:description" content="Effets 3D WebGL2, 14 scènes pixel animées (ou la tienne !), mascotte voxel MOKO, mode ASMR, export MP4 Turbo, 19 langues. Gratuit, 0 installation, 100% local." />
+<meta name="twitter:description" content="Effets 3D WebGL2, 15 scènes pixel animées (compose et écris la tienne !), mascotte voxel MOKO, mode ASMR, export MP4 Turbo, 19 langues. Gratuit, 0 installation, 100% local." />
 <meta name="twitter:image" content="https://the3wildmonkeys.github.io/STELLAR/assets/og-image.jpg" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1644,7 +1644,32 @@ body[data-profile="simple"] .express-bar { display: flex; }
 .look-chip.look-scene { font-weight: 800; color: #bfe8ff; }
 .look-chip.look-scene.active { border-color: #5fd8ff; box-shadow: 0 0 16px rgba(95,216,255,0.4); }
 .look-chip.look-tsu { font-weight: 800; color: #e9fbff; border-color: rgba(95,216,255,0.5); background: rgba(14,58,80,0.85); }
+/* V2.2 · menu du logo */
+.v2-logo-pop {
+  position: fixed; z-index: 140; width: 270px; padding: 8px;
+  background: rgba(10, 14, 21, 0.97); border: 1px solid var(--line-hi); border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.55), 0 0 24px rgba(56,242,255,0.10);
+  backdrop-filter: blur(10px); animation: menuDrop 0.16s ease-out;
+}
+.v2-logo-pop[hidden] { display: none; }
+.v2-logo-pop .v2lp-head { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.v2-logo-pop .v2lp-head b { font-size: 12px; letter-spacing: 0.12em; color: var(--cyan); }
+.v2-logo-pop .v2lp-head small { font-size: 10px; color: var(--ink-muted); }
+.v2-logo-pop button {
+  display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: center; width: 100%;
+  text-align: left; padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px;
+}
+.v2-logo-pop button b { font-weight: 700; }
+.v2-logo-pop button small { grid-column: 2; font-size: 10px; color: var(--ink-dim); }
+.v2-logo-pop button:hover, .v2-logo-pop button:focus-visible { background: var(--bg-hover); outline: none; }
+.v2-logo-pop hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 .look-chip.look-moko { font-weight: 800; color: #ffe0b8; }
+/* V2.2 · éléments de « Compose ta scène » */
+.cmp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.cmp-chip { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-dim); font: inherit; font-size: 10.5px; cursor: pointer; }
+.cmp-chip:hover { border-color: var(--line-hi); color: var(--ink); }
+.cmp-chip.on { border-color: var(--gold, #ffbe55); color: var(--ink); background: rgba(255,190,85,0.14); box-shadow: inset 0 0 0 1px rgba(255,190,85,0.25); }
+body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
 .look-chip.look-moko.active { border-color: #ffb36b; box-shadow: 0 0 16px rgba(255,179,107,0.45); }
 .look-chip.look-reset { font-weight: 800; color: #ffd9a0; border-color: rgba(255,190,85,0.45); }
 .look-chip.look-reset:hover { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,190,85,0.35); }
@@ -6774,6 +6799,7 @@ const PIXEL_SCENES = [
   { v: 'synth',    l: '🌆 Horizon Rétro' },
   { v: 'space',    l: '🪐 Station Orbitale' },
   { v: 'garden',   l: '🌸 Arbre aux Pétales' },
+  { v: 'compose',  l: '🧩 Compose ta scène (écris-la !)' },
   { v: 'custom',   l: '✨ Ma Scène (ton image)' }
 ];
 const TSU_PAL = {
@@ -6800,11 +6826,37 @@ function _pxDisc(g, cx, cy, r) {
   cx = Math.round(cx); cy = Math.round(cy); r = Math.max(1, Math.round(r));
   for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
 }
-function _bands(g, W, y0, y1, c1, c2, n) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.floor(y0 + (y1 - y0) * i / n), b = Math.ceil(y0 + (y1 - y0) * (i + 1) / n);
-    g.fillStyle = _rgb(c1, c2, i / Math.max(1, n - 1)); g.fillRect(0, a, W, b - a);
+// V2.2 · QUALITÉ — real pixel-art gradients: each colour step melts into the next with a 4×4 Bayer
+// dither (the 16-bit console trick) instead of hard flat stripes. Pre-rendered once, cached, blitted.
+const _GRAD_CACHE = new Map();
+const _BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function _ditherGrad(W, h, stops, levels) {
+  W = Math.max(1, Math.round(W)); h = Math.max(1, Math.round(h));
+  const key = W + 'x' + h + '|' + levels + '|' + stops.join(';');
+  let cv = _GRAD_CACHE.get(key);
+  if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = W; cv.height = h;
+  const c = cv.getContext('2d'), img = c.createImageData(W, h), d = img.data;
+  const n = stops.length - 1, Lv = Math.max(2, levels | 0);
+  for (let y = 0; y < h; y++) {
+    const f = h > 1 ? y / (h - 1) : 0;
+    for (let x = 0; x < W; x++) {
+      const th = (_BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      const q = Math.min(Lv - 1, Math.floor(f * (Lv - 1) + th)) / (Lv - 1);
+      const s = q * n, i = Math.min(n - 1, Math.floor(s)), k = s - i, a = stops[i], b = stops[i + 1];
+      const o = (y * W + x) * 4;
+      d[o] = a[0] + (b[0] - a[0]) * k; d[o + 1] = a[1] + (b[1] - a[1]) * k; d[o + 2] = a[2] + (b[2] - a[2]) * k; d[o + 3] = 255;
+    }
   }
+  c.putImageData(img, 0, 0);
+  if (_GRAD_CACHE.size > 48) _GRAD_CACHE.delete(_GRAD_CACHE.keys().next().value);
+  _GRAD_CACHE.set(key, cv);
+  return cv;
+}
+function _bands(g, W, y0, y1, c1, c2, n) {
+  const a = Math.round(y0), b = Math.round(y1);
+  if (b <= a) return;
+  g.drawImage(_ditherGrad(W, b - a, [c1, c2], n), 0, a);
 }
 function _sprite(g, rows, x, y, pal, s = 1) {
   x = Math.round(x); y = Math.round(y);
@@ -7662,7 +7714,447 @@ function loadMySceneFile(file) {
 (function restoreMyScene() {
   try { const d = localStorage.getItem(MYSCENE_KEY); if (!d) return; const im = new Image(); im.onload = () => { MYSCENE.src = im; MYSCENE.kind = 'image'; MYSCENE.id++; }; im.src = d; } catch (_) {}
 })();
-const V2_SCENE_FN = { whale: _sceneWhale, train: _sceneTrain, lofi: _sceneLofi, lanterns: _sceneLanterns, desert: _sceneDesert, synth: _sceneSynth, space: _sceneSpace, garden: _sceneGarden, custom: _sceneCustom };
+/* ═══════════════════════════════════════════════════════════════════════════
+   V2.2 · 🧩 COMPOSE TA SCÈNE — choisis, ou ÉCRIS : « un soleil, un train, des montagnes et un lac »
+   Moment × astre × relief × éléments. Le décor fixe (reliefs, ville, forêt) est peint une fois puis mis
+   en cache ; le reste vit : reflets dans l'eau qui ondulent, scintillement sous l'astre, train à vapeur…
+   ═══════════════════════════════════════════════════════════════════════════ */
+const COMPOSE_TIMES = {
+  dawn:   { l: '🌅 Aube',    sky: [[34, 38, 88], [112, 90, 156], [244, 166, 150], [255, 216, 176]], far: [118, 102, 156], mid: [72, 62, 112], near: [36, 32, 64], water: [70, 72, 132], light: [255, 222, 184], stars: 0.35 },
+  day:    { l: '☀ Jour',     sky: [[48, 110, 210], [98, 164, 236], [182, 222, 255], [228, 244, 255]], far: [136, 170, 208], mid: [84, 132, 118], near: [42, 90, 70], water: [52, 118, 194], light: [255, 252, 226], stars: 0 },
+  sunset: { l: '🌇 Coucher', sky: [[30, 20, 70], [118, 50, 112], [234, 106, 110], [255, 190, 118]], far: [152, 86, 120], mid: [96, 48, 92], near: [42, 22, 52], water: [112, 56, 100], light: [255, 208, 130], stars: 0.18 },
+  night:  { l: '🌙 Nuit',    sky: [[4, 6, 20], [12, 18, 48], [28, 38, 86], [58, 68, 122]], far: [40, 46, 90], mid: [24, 28, 62], near: [10, 12, 30], water: [16, 26, 66], light: [214, 226, 255], stars: 1 }
+};
+const COMPOSE_ASTRES = { sun: '☀ Soleil', moon: '🌙 Lune', planet: '🪐 Planète géante', none: '— Aucun astre' };
+const COMPOSE_GROUNDS = { mountains: '🏔 Montagnes', hills: '⛰ Collines', dunes: '🏜 Dunes', forest: '🌲 Forêt de sapins', city: '🏙 Ville', sea: '🌊 Pleine mer' };
+const COMPOSE_ITEMS = {
+  water: '💧 Lac & reflets', train: '🚂 Train à vapeur', boat: '⛵ Voilier', lighthouse: '🔦 Phare', balloon: '🎈 Montgolfière',
+  birds: '🕊 Oiseaux', clouds: '☁ Nuages', lanterns: '🏮 Lanternes', shooting: '🌠 Étoiles filantes', aurora: '🌌 Aurore boréale',
+  fireflies: '✨ Lucioles', rain: '🌧 Pluie', snow: '❄ Neige', petals: '🌸 Pétales'
+};
+const COMPOSE_DEFAULT = { time: 'sunset', astre: 'sun', ground: 'mountains', items: ['water', 'train', 'birds', 'clouds'] };
+const _mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const _css = (c, a = 1) => a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, a).toFixed(3)})`;
+const _vn = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return _mixN(_h2(i, 3.7), _h2(i + 1, 3.7), u) * 2 - 1; };
+function _cmpNoise(W, U, R, oct, scale, ridged) {
+  const ph = Array.from({ length: oct }, () => R() * 500), out = new Float32Array(W);
+  let mn = 1e9, mx = -1e9;
+  for (let x = 0; x < W; x++) {
+    let v = 0, a = 1, f = 1;
+    for (let o = 0; o < oct; o++) { let n = _vn(x / U / scale * f + ph[o]); if (ridged) n = 1 - Math.abs(n) * 1.6; v += a * n; a *= 0.5; f *= 2.05; }
+    out[x] = v; mn = Math.min(mn, v); mx = Math.max(mx, v);
+  }
+  for (let x = 0; x < W; x++) out[x] = (out[x] - mn) / Math.max(1e-6, mx - mn);
+  return out;
+}
+function _cmpConfig(L) {
+  if (!L.compose || typeof L.compose !== 'object') L.compose = JSON.parse(JSON.stringify(COMPOSE_DEFAULT));
+  const c = L.compose;
+  if (!COMPOSE_TIMES[c.time]) c.time = 'sunset';
+  if (!COMPOSE_ASTRES[c.astre]) c.astre = 'sun';
+  if (!COMPOSE_GROUNDS[c.ground]) c.ground = 'mountains';
+  if (!Array.isArray(c.items)) c.items = [];
+  return c;
+}
+function _cmpAstrePos(c, W, H, hz, U) {
+  if (c.astre === 'planet') return { x: W * 0.25, y: H * 0.25 };
+  if (c.time === 'day') return { x: W * 0.72, y: H * 0.17 };
+  if (c.astre === 'moon') return { x: W * 0.74, y: c.time === 'night' ? H * 0.19 : H * 0.3 };
+  return { x: W * 0.6, y: hz - 13 * U };
+}
+
+// Static scenery (ridges, city, forest, ground) — painted once per composition, then just blitted
+let _CMP_STATIC = { key: '', cv: null };
+let _CMP_REFL = null;
+function _cmpRefl(W, h) {
+  if (!_CMP_REFL) { const cv = document.createElement('canvas'); _CMP_REFL = { cv, g: cv.getContext('2d') }; }
+  if (_CMP_REFL.cv.width !== W || _CMP_REFL.cv.height !== Math.max(1, h)) { _CMP_REFL.cv.width = W; _CMP_REFL.cv.height = Math.max(1, h); }
+  return _CMP_REFL;
+}
+// pre-built rgba() strings (building a colour string per pixel column is what makes canvas slow)
+const _AUR_STY = (() => { const o = {}; [[92, 255, 184], [196, 124, 255], [235, 255, 245]].forEach((c, i) => { o[i] = Array.from({ length: 24 }, (_, k) => `rgba(${c[0]},${c[1]},${c[2]},${(k / 23 * 0.32).toFixed(3)})`); }); return o; })();
+function _cmpStatic(W, H, U, hz, c, T, sunX, water) {
+  const key = [W, H, c.ground, c.time, c.astre, hz, water ? 1 : 0].join('|');
+  if (_CMP_STATIC.key === key) return _CMP_STATIC.cv;
+  const cv = _CMP_STATIC.cv && _CMP_STATIC.cv.width === W && _CMP_STATIC.cv.height === H ? _CMP_STATIC.cv : document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+  const R = _sceneRng(W * 7 + H * 3 + c.ground.length * 101 + 11);
+  const hor = T.sky[3], light = T.light, lit = T.stars < 0.5 || c.astre !== 'none';
+  const far = _mixc(T.far, hor, 0.34), mid = T.mid;
+  const night = T.stars > 0.15;
+  const ridge = (arr, base, h0, h1, col, o = {}) => {
+    for (let x = 0; x < W; x++) {
+      const h = Math.round(h0 + arr[x] * (h1 - h0)), top = base - h;
+      if (h <= 0) continue;
+      g.fillStyle = _css(col); g.fillRect(x, top, 1, base - top);
+      if (o.shade && lit) {
+        // slope over a wide window → whole faces get lit/shaded (a 1-px window gave barcode stripes)
+        const wnd = Math.max(3, Math.round(3 * U)), s = arr[Math.min(W - 1, x + wnd)] - arr[Math.max(0, x - wnd)];
+        const k = Math.min(1, Math.abs(s) * 7);
+        if (k > 0.12) {
+          const facing = s > 0 ? -1 : 1, depth = Math.max(1, Math.round(h * (0.35 + 0.35 * k)));
+          if ((sunX - x) * facing > 0) { g.fillStyle = _css(_mixc(col, light, 0.08 + 0.16 * k)); g.fillRect(x, top, 1, depth); }
+          else { g.fillStyle = _css(_mixc(col, [0, 0, 0], 0.05 + 0.12 * k)); g.fillRect(x, top, 1, depth); }
+          // dithered fade at the bottom of the shading (pixel-art soft edge)
+          if ((x + top) & 1) { g.fillStyle = _css(col); g.fillRect(x, top + depth - 1, 1, 1); }
+        }
+      }
+      if (o.rim) { g.fillStyle = _css(_mixc(col, light, 0.3)); g.fillRect(x, top, 1, 1); }
+      if (o.snow && h > h1 * 0.7) {
+        const sn = Math.round((h - h1 * 0.7) * 0.55) + 1;
+        g.fillStyle = _css(_mixc([232, 238, 252], light, 0.25 + (night ? -0.25 : 0)));
+        for (let yy = 0; yy < sn; yy++) if (yy < sn - 1 || ((x + yy) & 1)) g.fillRect(x, top + yy, 1, 1);
+      }
+    }
+  };
+  const pine = (x, base, h, col, litCol) => {
+    const w = Math.max(3, Math.round(h * 0.42));
+    for (let r = 0; r < h; r++) {
+      const tier = (r % Math.max(3, Math.round(h / 4))) / Math.max(3, Math.round(h / 4));
+      const hw = Math.max(0, Math.round((r / h) * w * 0.5 * (0.55 + 0.45 * tier)));
+      g.fillStyle = _css(col); g.fillRect(Math.round(x - hw), base - h + r, hw * 2 + 1, 1);
+      if (litCol && hw > 0) { g.fillStyle = _css(litCol); g.fillRect(Math.round(x + (sunX > x ? hw : -hw)), base - h + r, 1, 1); }
+    }
+    g.fillStyle = _css(_mixc(col, [0, 0, 0], 0.3)); g.fillRect(Math.round(x), base - 1, 1, Math.max(1, Math.round(U)));
+  };
+  const G = c.ground, bF = hz, bM = hz;
+  if (G === 'mountains') {
+    ridge(_cmpNoise(W, U, R, 4, 34, true), bF, 14 * U, Math.min(56 * U, hz * 0.62), far, { shade: true, snow: true, rim: true });
+    ridge(_cmpNoise(W, U, R, 3, 22, true), bM, 3 * U, 24 * U, mid, { shade: true });
+  } else if (G === 'hills') {
+    ridge(_cmpNoise(W, U, R, 2, 58, false), bF, 10 * U, 28 * U, far, { shade: true, rim: true });
+    ridge(_cmpNoise(W, U, R, 2, 40, false), bM, 3 * U, 15 * U, mid, { shade: true });
+  } else if (G === 'dunes') {
+    const sand = _mixc(T.mid, [214, 150, 96], T.stars > 0.5 ? 0.12 : 0.38), sandFar = _mixc(_mixc(T.far, [226, 170, 120], 0.3), hor, 0.3);
+    const dA = _cmpNoise(W, U, R, 2, 40, false), dB = _cmpNoise(W, U, R, 1, 26, false);
+    ridge(dA, bF, 10 * U, 34 * U, sandFar, { shade: true, rim: true });
+    ridge(dB, bM, 4 * U, 20 * U, sand, { shade: true, rim: true });
+    // wind ripples on the near dunes
+    g.fillStyle = _css(_mixc(sand, light, 0.18));
+    for (let x = 0; x < W; x++) { const top = bM - Math.round(4 * U + dB[x] * 16 * U); for (let yy = top + Math.round(3 * U); yy < bM - 1; yy += Math.round(3 * U)) if (Math.sin(x * 0.4 / U + yy * 0.9) > 0.55) g.fillRect(x, yy, 1, 1); }
+  } else if (G === 'forest') {
+    const a = _cmpNoise(W, U, R, 2, 60, false);
+    ridge(a, bF, 4 * U, 12 * U, far, { rim: true });
+    for (let x = -4; x < W + 4; x += Math.round((3 + R() * 4) * U)) pine(x, bF - Math.round(4 * U + a[Math.max(0, Math.min(W - 1, x))] * 8 * U) + 2, Math.round((8 + R() * 9) * U), far, null);
+    const b = _cmpNoise(W, U, R, 2, 44, false);
+    for (let x = -6; x < W + 6; x += Math.round((5 + R() * 6) * U)) pine(x, bM - Math.round(b[Math.max(0, Math.min(W - 1, x))] * 3 * U), Math.round((14 + R() * 14) * U), mid, lit ? _mixc(mid, light, 0.18) : null);
+  } else if (G === 'city') {
+    [[far, 10, 38, 0.16], [mid, 6, 26, 0.32]].forEach(([col, h0, h1, wp]) => {
+      let x = -2;
+      while (x < W + 4) {
+        const w = Math.round((5 + R() * 10) * U), h = Math.round((h0 + R() * (h1 - h0)) * U);
+        g.fillStyle = _css(col); g.fillRect(x, bF - h, w, h);
+        if (R() < 0.25) g.fillRect(x + (w >> 1), bF - h - Math.round(4 * U), 1, Math.round(4 * U));
+        if (lit && !night) { g.fillStyle = _css(_mixc(col, light, 0.16)); g.fillRect(sunX > x ? x + w - 1 : x, bF - h, 1, h); }
+        const step = Math.max(2, Math.round(2 * U));
+        for (let yy = bF - h + step; yy < bF - step; yy += step) for (let xx = x + 1; xx < x + w - 1; xx += step) {
+          if (R() < (night ? wp * 1.6 : wp * 0.4)) { g.fillStyle = night ? (R() < 0.8 ? 'rgb(255,206,128)' : 'rgb(170,220,255)') : _css(_mixc(col, light, 0.3)); g.fillRect(xx, yy, Math.max(1, Math.round(U * 0.8)), 1); }
+        }
+        x += w + Math.round(R() * 2 * U);
+      }
+    });
+  } else if (G === 'sea') {
+    const isl = _cmpNoise(W, U, R, 2, 18, false), x0 = Math.round(W * 0.06), x1 = Math.round(W * 0.3);
+    for (let x = x0; x < x1; x++) { const k = Math.sin(Math.PI * (x - x0) / (x1 - x0)); const h = Math.round(k * (3 + isl[x] * 6) * U); g.fillStyle = _css(far); g.fillRect(x, hz - h, 1, h); }
+  }
+  if (!water) { // the foreground ground strip (meadow / sand / street / snow-free rock)
+    const base = G === 'dunes' ? _mixc(T.near, [170, 116, 74], 0.4) : G === 'city' ? _mixc(T.near, [60, 60, 70], 0.3) : T.near;
+    g.drawImage(_ditherGrad(W, H - hz, [_mixc(base, light, 0.1), _mixc(base, [0, 0, 0], 0.45)], 7), 0, hz);
+    const tip = _mixc(base, light, 0.24), dark = _mixc(base, [0, 0, 0], 0.25);
+    if (G === 'dunes') { // sand ripples
+      g.fillStyle = _css(tip);
+      for (let y = hz + Math.round(3 * U); y < H; y += Math.round((3 + (y - hz) / (H - hz) * 4) * U)) for (let x = 0; x < W; x++) if (Math.sin(x * 0.18 / U + y * 0.7) > 0.4) g.fillRect(x, y, 1, 1);
+    } else if (G === 'city') { // a quay with lamp posts
+      g.fillStyle = _css(tip); g.fillRect(0, hz, W, 1);
+      for (let x = Math.round(12 * U); x < W; x += Math.round(40 * U)) { g.fillStyle = _css(dark); g.fillRect(x, hz - Math.round(9 * U), 1, Math.round(9 * U)); g.fillStyle = night ? 'rgb(255,214,140)' : _css(tip); g.fillRect(x - 1, hz - Math.round(10 * U), 3, Math.max(1, Math.round(U))); }
+    } else { // grass blades with a few flowers
+      for (let x = 0; x < W; x++) {
+        if (R() < 0.45) { g.fillStyle = _css(tip); g.fillRect(x, hz - 1, 1, 1 + (R() < 0.35 ? 1 : 0)); }
+        if (R() < 0.18) { const y = hz + Math.round(R() * (H - hz)); g.fillStyle = _css(R() < 0.5 ? tip : dark); g.fillRect(x, y, 1, Math.max(1, Math.round(U * (1 + R())))); }
+        if (!night && G !== 'forest' && R() < 0.015) { g.fillStyle = R() < 0.5 ? 'rgb(255,226,140)' : 'rgb(255,170,196)'; g.fillRect(x, hz + Math.round(R() * (H - hz) * 0.8), Math.max(1, Math.round(U)), Math.max(1, Math.round(U))); }
+      }
+    }
+  }
+  _CMP_STATIC = { key, cv };
+  return cv;
+}
+
+function _sceneCompose(g, W, H, t, au, C, L) {
+  const c = _cmpConfig(L), T = COMPOSE_TIMES[c.time], U = C.U, has = k => c.items.includes(k);
+  const water = has('water') || c.ground === 'sea';
+  const hz = Math.round(H * (water ? 0.62 : 0.78));
+  const A = _cmpAstrePos(c, W, H, hz, U);
+  const D = _v2c(C, 'compose', R => ({
+    clouds: Array.from({ length: 6 }, (_, i) => ({ x: R(), y: 0.08 + R() * 0.3, w: (26 + R() * 34), sp: 0.6 + R() * 1.4, far: i < 3 })),
+    lanterns: Array.from({ length: 16 }, () => ({ x: R(), sp: 2.2 + R() * 2.6, ph: R(), s: 0.7 + R() * 0.6 })),
+    flies: Array.from({ length: 28 }, () => ({ x: R(), y: R(), ph: R() * 6.28, sp: 0.3 + R() * 0.6 })),
+    petals: Array.from({ length: 46 }, () => ({ x: R(), y: R(), sp: 0.5 + R(), ph: R() * 6.28 })),
+    glints: Array.from({ length: 70 }, () => ({ x: R(), y: R(), l: 1 + R() * 5, sp: 0.4 + R() * 1.2 }))
+  }));
+  // 1 · sky (pre-rendered dithered gradient) + stars, aurora, shooting stars
+  g.drawImage(_ditherGrad(W, hz, T.sky, 22), 0, 0);
+  if (!water) g.drawImage(_ditherGrad(W, H - hz, [T.sky[3], T.near], 4), 0, hz);
+  if (T.stars > 0.05) {
+    for (const s of C.stars) {
+      if (s.y > hz * 0.8) continue;
+      const b = (0.3 + 0.45 * Math.sin(t * s.sp + s.ph) + au.highs * au.k * 0.4) * T.stars;
+      if (b < 0.2) continue;
+      g.fillStyle = `rgba(255,248,240,${Math.min(1, b).toFixed(2)})`; g.fillRect(s.x, s.y, 1, 1);
+    }
+  }
+  if (has('aurora')) {
+    const vis = T.stars > 0.5 ? 1 : T.stars > 0.1 ? 0.45 : 0.18;
+    for (let band = 0; band < 3; band++) {
+      const yb = H * (0.1 + band * 0.07), S = _AUR_STY[band === 1 ? 1 : 0], S2 = _AUR_STY[2];
+      for (let x = 0; x < W; x += 2) { // 2-px columns: same look at pixel scale, half the cost
+        const n = Math.sin(x * 0.034 / U + t * 0.35 + band * 2.1) + 0.6 * Math.sin(x * 0.012 / U - t * 0.22 + band);
+        const y = Math.round(yb + n * 7 * U), len = Math.round((9 + 7 * Math.sin(x * 0.05 / U + t * 0.6 + band)) * U * (0.85 + au.mids * au.k * 0.35));
+        const a = (0.07 + 0.06 * Math.sin(x * 0.08 / U + t * 0.9 + band)) * vis, ai = Math.min(23, Math.max(0, Math.round(a / 0.32 * 23)));
+        g.fillStyle = S[ai]; g.fillRect(x, y, 2, len);
+        g.fillStyle = S2[Math.min(23, Math.round(ai * 1.4))]; g.fillRect(x, y + len - 1, 2, 1);
+      }
+    }
+  }
+  if (has('shooting') && T.stars > 0.1) {
+    const per = 3.4, slot = Math.floor(t / per), ph = (t - slot * per) / 0.85;
+    if (ph < 1) {
+      const sx = W * (0.25 + 0.65 * _h2(slot, 1.3)), sy = H * (0.04 + 0.2 * _h2(slot, 2.7)), len = 30 * U;
+      const hx = sx - ph * len * 1.6, hy = sy + ph * len * 0.7;
+      for (let i = 0; i < 16; i++) { const k = i / 16; g.fillStyle = `rgba(255,250,235,${((1 - k) * (1 - ph * 0.6)).toFixed(2)})`; g.fillRect(Math.round(hx + k * 18 * U), Math.round(hy - k * 8 * U), 1, 1); }
+    }
+  }
+  // 2 · the star of the show: sun, moon or a giant planet
+  if (c.astre === 'sun') {
+    const r = (c.time === 'day' ? 9 : 12) * U * (1 + au.bass * au.k * 0.05);
+    const sc = c.time === 'day' ? [255, 250, 222] : c.time === 'night' ? [255, 120, 96] : [255, 214, 140];
+    _v2glow(g, A.x, A.y, r * 3.4, sc.join(','), c.time === 'day' ? 0.22 : 0.34);
+    g.fillStyle = _css(sc); _pxDisc(g, A.x, A.y, r);
+    g.fillStyle = _css(_mixc(sc, [255, 255, 255], 0.5)); _pxDisc(g, A.x - r * 0.25, A.y - r * 0.25, r * 0.45);
+  } else if (c.astre === 'moon') {
+    const r = 9 * U;
+    _v2glow(g, A.x, A.y, r * 3, '220,230,255', 0.22 + au.bass * au.k * 0.06);
+    g.fillStyle = 'rgb(238,236,222)'; _pxDisc(g, A.x, A.y, r);
+    g.fillStyle = 'rgb(206,204,194)'; _pxDisc(g, A.x - r * 0.3, A.y - r * 0.2, r * 0.22); _pxDisc(g, A.x + r * 0.35, A.y + r * 0.3, r * 0.16); _pxDisc(g, A.x + r * 0.05, A.y + r * 0.45, r * 0.1);
+    g.fillStyle = _css(T.sky[1], 0.5); _pxDisc(g, A.x + r * 0.55, A.y - r * 0.15, r * 0.92);
+  } else if (c.astre === 'planet') {
+    const r = 22 * U, ry = r * 0.28, rx = r * 1.75, tilt = -0.22;
+    const ring = (front) => { for (let i = 0; i < 260; i++) { const a = i / 260 * Math.PI * 2, s = Math.sin(a); if ((s > 0) !== front) continue; const ex = Math.cos(a) * rx, ey = s * ry; const x = A.x + ex * Math.cos(tilt) - ey * Math.sin(tilt), y = A.y + ex * Math.sin(tilt) + ey * Math.cos(tilt); g.fillStyle = front ? 'rgba(255,230,190,0.85)' : 'rgba(255,230,190,0.45)'; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(U)), 1); } };
+    ring(false);
+    const bands = [[214, 150, 110], [236, 190, 140], [186, 120, 96], [240, 206, 160]];
+    for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(r * r - dy * dy)); const bi = Math.floor((dy + r) / (r * 0.38) + Math.sin(dy * 0.4) * 0.3) % bands.length; g.fillStyle = _css(bands[Math.abs(bi)]); g.fillRect(Math.round(A.x - hw), Math.round(A.y + dy), hw * 2 + 1, 1); }
+    g.fillStyle = _css(T.sky[0], 0.45); _pxDisc(g, A.x + r * 0.45, A.y + r * 0.2, r * 0.95);
+    ring(true);
+  }
+  // 3 · clouds (far layer), balloon, lanterns, birds — all above the horizon, so the lake reflects them
+  const cloud = (cx, cy, w, far) => {
+    const body = _mixc(T.sky[far ? 2 : 1], T.sky[2], 0.5), litC = _mixc(body, T.light, c.time === 'night' ? 0.25 : 0.5), shade = _mixc(body, T.sky[0], 0.32);
+    const P = [[-0.32, 0.02, 0.24], [-0.1, -0.16, 0.32], [0.16, -0.08, 0.27], [0.36, 0.04, 0.2]];
+    const dir = A.x > cx ? 1 : -1, a = far ? 0.75 : 0.95;
+    g.fillStyle = _css(shade, a); for (const p of P) _pxDisc(g, cx + p[0] * w, cy + p[1] * w * 0.5 + U, p[2] * w * 0.5);
+    g.fillStyle = _css(body, a); for (const p of P) _pxDisc(g, cx + p[0] * w, cy + p[1] * w * 0.5, p[2] * w * 0.5);
+    g.fillStyle = _css(litC, a); for (const p of P) _pxDisc(g, cx + p[0] * w + dir * 0.8 * U, cy + p[1] * w * 0.5 - U, p[2] * w * 0.32);
+    g.fillStyle = _css(shade, a); g.fillRect(Math.round(cx - w * 0.42), Math.round(cy + w * 0.09), Math.round(w * 0.84), Math.max(1, Math.round(U)));
+  };
+  if (has('clouds')) for (const k of D.clouds) if (k.far) { const w = k.w * U * 0.8; cloud(_wrap(k.x * W + t * k.sp * U * 0.6, W + w * 2) - w, k.y * hz, w, true); }
+  if (has('balloon')) {
+    const bx = W * 0.3 + Math.sin(t * 0.07) * W * 0.12, by = hz * 0.4 + Math.sin(t * 0.23) * 5 * U, r = 10 * U;
+    const cols = [[236, 84, 92], [255, 214, 120], [92, 196, 220]];
+    for (let dy = -r; dy <= r * 1.35; dy++) {
+      const k = dy <= 0 ? Math.sqrt(1 - (dy / r) ** 2) : Math.max(0, 1 - dy / (r * 1.35)) ** 0.8 * Math.sqrt(1 - Math.min(1, (dy / r) ** 2) * 0.2);
+      const hw = Math.round(r * k);
+      for (let x = -hw; x <= hw; x++) { const st = Math.floor((x + r) / (r * 0.5)) % 3; let col = cols[st]; if ((A.x > bx) === (x > hw * 0.3)) col = _mixc(col, T.light, 0.25); else if (Math.abs(x) > hw * 0.6) col = _mixc(col, [0, 0, 0], 0.25); g.fillStyle = _css(col); g.fillRect(Math.round(bx + x), Math.round(by + dy), 1, 1); }
+    }
+    g.fillStyle = 'rgb(70,46,30)'; g.fillRect(Math.round(bx - 1.5 * U), Math.round(by + r * 1.35 + 3 * U), Math.round(3 * U), Math.round(2 * U));
+    g.fillStyle = 'rgba(60,40,30,0.8)'; g.fillRect(Math.round(bx - 1.5 * U), Math.round(by + r * 1.3), 1, Math.round(3 * U)); g.fillRect(Math.round(bx + 1.5 * U) - 1, Math.round(by + r * 1.3), 1, Math.round(3 * U));
+    if (T.stars > 0.15 && Math.sin(t * 9) > -0.3) { g.fillStyle = 'rgb(255,170,70)'; g.fillRect(Math.round(bx), Math.round(by + r * 1.35 + 1 * U), 1, 1 + Math.round(U)); }
+  }
+  if (has('lanterns')) for (const l of D.lanterns) {
+    const life = _wrap(t * l.sp * U + l.ph * hz, hz * 0.95), y = hz - life, x = l.x * W + Math.sin(t * 0.5 + l.ph * 9) * 3 * U;
+    const a = Math.min(1, life / (8 * U)) * Math.min(1, (hz * 0.95 - life) / (hz * 0.3));
+    _v2glow(g, x, y, 3.5 * U * l.s, '255,170,80', 0.35 * a * (1 + au.bass * au.k * 0.5));
+    g.fillStyle = _css([255, 176, 84], a); g.fillRect(Math.round(x - U * l.s), Math.round(y - 1.5 * U * l.s), Math.max(1, Math.round(2 * U * l.s)), Math.max(2, Math.round(3 * U * l.s)));
+    g.fillStyle = _css([255, 236, 180], a); g.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+  if (has('birds')) {
+    const span = W + 70 * U, bx = _wrap(t * 9 * U + W * 0.35, span) - 35 * U, by = hz * 0.36 + Math.sin(t * 0.5) * 6 * U;
+    const flap = 5 + au.beat * au.k * 4, s = Math.max(1, Math.round(U)), col = c.time === 'night' ? [70, 78, 120] : _mixc(T.near, T.sky[1], 0.25);
+    const UP = [[-2, 0], [-1, -1], [0, 0], [1, -1], [2, 0]], DN = [[-2, -1], [-1, 0], [0, 0], [1, 0], [2, -1]];
+    g.fillStyle = _css(col);
+    for (let i = 0; i < 7; i++) {
+      const side = i === 0 ? 0 : (i % 2 ? 1 : -1), rank = Math.ceil(i / 2);
+      const x = bx - rank * 6 * U, y = by + side * rank * 3 * U + Math.sin(t * 1.3 + i) * U;
+      for (const p of (Math.sin(t * flap + i * 1.7) > 0 ? UP : DN)) g.fillRect(Math.round(x + p[0] * s), Math.round(y + p[1] * s), s, s);
+    }
+  }
+  // 4 · static scenery (cached)
+  g.drawImage(_cmpStatic(W, H, U, hz, c, T, A.x, water), 0, 0);
+  if (has('clouds')) for (const k of D.clouds) if (!k.far) { const w = k.w * U; cloud(_wrap(k.x * W + t * k.sp * U, W + w * 2) - w, k.y * hz * 0.85, w, false); }
+  // 5 · lighthouse on the right, beam sweeping at dusk & night
+  if (has('lighthouse')) {
+    const lx = Math.round(W * 0.86), base = hz, th = Math.round(26 * U);
+    const rock = _mixc(T.near, T.mid, 0.4);
+    g.fillStyle = _css(rock); g.fillRect(Math.round(lx - 9 * U), base - Math.round(2 * U), Math.round(18 * U), Math.round(2 * U));
+    g.fillRect(Math.round(lx - 6 * U), base - Math.round(3 * U), Math.round(12 * U), Math.round(1 * U));
+    g.fillStyle = _css(_mixc(rock, T.light, 0.2)); g.fillRect(Math.round(lx - 6 * U), base - Math.round(3 * U), Math.round(12 * U), 1);
+    for (let r = 0; r < th; r++) {
+      const hw = Math.round((2.6 - (r / th) * 0.9) * U), stripe = Math.floor(r / (4 * U)) % 2;
+      let col = stripe ? [236, 232, 222] : [206, 66, 72]; col = _mixc(col, T.sky[1], T.stars * 0.45);
+      g.fillStyle = _css(col); g.fillRect(lx - hw, base - 2 * U - r, hw * 2 + 1, 1);
+      g.fillStyle = _css(_mixc(col, [0, 0, 0], 0.25)); g.fillRect(A.x > lx ? lx - hw : lx + hw, base - 2 * U - r, 1, 1);
+    }
+    const ly = base - 2 * U - th - 2 * U, lampOn = T.stars > 0.1;
+    g.fillStyle = 'rgb(40,36,48)'; g.fillRect(lx - Math.round(2 * U), ly - Math.round(3 * U), Math.round(4 * U) + 1, Math.round(1 * U));
+    g.fillStyle = lampOn ? 'rgb(255,232,160)' : 'rgb(170,200,220)'; g.fillRect(lx - Math.round(1.5 * U), ly - Math.round(2 * U), Math.round(3 * U) + 1, Math.round(2 * U));
+    if (lampOn) {
+      _v2glow(g, lx, ly - U, 5 * U, '255,232,160', 0.4);
+      const ang = t * 0.9, vis = Math.abs(Math.cos(ang)), dir = Math.cos(ang) > 0 ? 1 : -1, len = W * 0.7, spread = 0.07 + 0.05 * (1 - vis);
+      g.fillStyle = `rgba(255,236,170,${(0.16 * vis).toFixed(3)})`;
+      g.beginPath(); g.moveTo(lx, ly - U); g.lineTo(lx + dir * len, ly - U - len * spread); g.lineTo(lx + dir * len, ly - U + len * spread); g.closePath(); g.fill();
+    }
+  }
+  // 6 · the steam train (on the far shore when there's a lake, in the foreground otherwise)
+  if (has('train')) {
+    const s = water ? 0.72 : 1, P = v => Math.max(1, Math.round(v * U * s));
+    const ty = water ? hz - Math.round(1 * U) : Math.round(hz + (H - hz) * 0.42);
+    if (water) { g.fillStyle = _css(_mixc(T.near, T.mid, 0.5)); g.fillRect(0, hz - Math.round(2 * U), W, Math.round(2 * U)); }
+    else { g.fillStyle = _css(_mixc(T.near, [0, 0, 0], 0.35)); g.fillRect(0, ty, W, P(1)); for (let x = 0; x < W; x += P(4)) g.fillRect(x, ty + P(1), P(2), P(1)); }
+    const carL = P(20), carH = P(7), gap = P(2), locoL = P(24), n = 4, len = locoL + n * (carL + gap);
+    const span = W + len + 40 * U, x0 = _wrap(t * span / 30 + W * 0.45, span) - len - 20 * U;
+    const night = T.stars > 0.1, win = night ? [255, 214, 140] : [176, 214, 236], bodyC = _mixc([52, 70, 104], T.near, 0.3), roofC = _mixc(bodyC, T.light, 0.25);
+    const top = ty - carH - P(2);
+    for (let i = 0; i < n; i++) { // wagons, from the back
+      const x = Math.round(x0 + i * (carL + gap));
+      g.fillStyle = _css(bodyC); g.fillRect(x, top, carL, carH);
+      g.fillStyle = _css(roofC); g.fillRect(x, top, carL, P(1));
+      g.fillStyle = _css(_mixc(win, [255, 255, 255], au.beat * au.k * 0.25));
+      for (let w = 0; w < 4; w++) g.fillRect(x + P(2) + w * P(4.5), top + P(2), P(2.5), P(2.2));
+      g.fillStyle = 'rgb(20,18,26)'; g.fillRect(x + P(2), ty - P(2), P(3), P(2)); g.fillRect(x + carL - P(5), ty - P(2), P(3), P(2));
+      if (i > 0) { g.fillStyle = _css(_mixc(bodyC, [0, 0, 0], 0.4)); g.fillRect(x - gap, top + P(4), gap, P(1)); }
+    }
+    const lx = Math.round(x0 + n * (carL + gap)), locoC = [34, 30, 40];
+    g.fillStyle = _css(locoC); g.fillRect(lx, top - P(2), P(8), carH + P(2));           // cab
+    g.fillStyle = _css(win); g.fillRect(lx + P(2), top, P(3), P(2.5));
+    g.fillStyle = _css(_mixc(locoC, [120, 40, 40], 0.6)); g.fillRect(lx + P(8), top + P(1.5), P(14), carH - P(1.5)); // boiler
+    g.fillStyle = _css(_mixc(locoC, T.light, 0.3)); g.fillRect(lx + P(8), top + P(1.5), P(14), P(1));
+    g.fillStyle = _css(locoC); g.fillRect(lx + P(17), top - P(2.5), P(2.5), P(4));                  // chimney
+    g.fillRect(lx + P(21), ty - P(3), P(3), P(2));                                                    // cow-catcher
+    g.fillStyle = 'rgb(20,18,26)'; for (let w = 0; w < 3; w++) _pxDisc(g, lx + P(4 + w * 6.5), ty - P(1.6), P(1.6));
+    if (night) { // headlight + its beam on the rails
+      g.fillStyle = 'rgb(255,240,190)'; g.fillRect(lx + P(22), top + P(2), P(1.5), P(1.5));
+      g.fillStyle = 'rgba(255,236,170,0.13)'; g.beginPath(); g.moveTo(lx + P(23), top + P(2.5)); g.lineTo(lx + P(70), top - P(4)); g.lineTo(lx + P(70), ty + P(2)); g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 9; i++) { // steam puffs drifting back and up
+      const age = _wrap(t * 0.9 + i / 9, 1), px = lx + P(18) - age * P(26), py = top - P(3) - age * P(14) - Math.sin(age * 5 + i) * P(1);
+      g.fillStyle = _css(_mixc([236, 234, 240], T.sky[2], 0.35), (1 - age) * 0.55); _pxDisc(g, px, py, P(1 + age * 3));
+    }
+  }
+  // 7 · the lake: everything above the horizon is mirrored, rippling, with a glittering path under the sun/moon
+  if (water) {
+    const wh = H - hz;
+    // snapshot the world above the horizon ONCE (drawing a canvas onto itself row by row = a full copy per row)
+    const rc = _cmpRefl(W, hz); rc.g.clearRect(0, 0, W, hz); rc.g.drawImage(g.canvas, 0, 0, W, hz, 0, 0, W, hz);
+    g.drawImage(_ditherGrad(W, wh, [_mixc(T.water, T.sky[3], 0.35), _mixc(T.water, [0, 0, 0], 0.35)], 8), 0, hz);
+    const amp0 = (0.6 + au.mids * au.k * 0.5) * U;
+    for (let y = hz; y < H; y++) {
+      const d = (y - hz) / wh, src = Math.max(0, Math.round(hz - 1 - (y - hz) * 1.2));
+      const amp = (0.35 + d * 2.4) * amp0, dx = Math.round(Math.sin(y * 0.9 / U + t * 1.6) * amp + Math.sin(y * 0.33 / U - t * 0.9) * amp * 0.6);
+      g.globalAlpha = 0.78 - d * 0.28;
+      g.drawImage(rc.cv, 0, src, W, 1, dx, y, W, 1);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = _css(T.water, 0.28); g.fillRect(0, hz, W, wh);
+    g.fillStyle = _css(_mixc(T.sky[3], T.light, 0.5), 0.5); g.fillRect(0, hz, W, 1);
+    for (const k of D.glints) { // drifting light ripples
+      const y = hz + 1 + Math.floor(k.y * k.y * (wh - 2)), x = _wrap(k.x * W + t * k.sp * 4 * U, W + 10) - 5, l = Math.round(k.l * U * (0.6 + (y - hz) / wh));
+      g.fillStyle = _css(_mixc(T.sky[3], T.light, 0.6), 0.18 + 0.2 * Math.sin(t * 2 + k.x * 30)); g.fillRect(Math.round(x), y, l, 1);
+    }
+    if (c.astre === 'sun' || c.astre === 'moon') { // the glittering path
+      const fr = Math.floor(t * 7), col = c.astre === 'moon' ? [235, 240, 255] : (c.time === 'day' ? [255, 252, 230] : [255, 210, 140]);
+      for (let y = hz + 1; y < H; y++) {
+        const d = (y - hz) / wh, wdt = (4 + d * 20) * U;
+        for (let q = 0; q < 2; q++) { const h = _h2(y * 3 + q, fr + q * 7); if (h < 0.35) continue; g.fillStyle = _css(col, (0.75 - d * 0.4) * h); g.fillRect(Math.round(A.x + (_h2(y, fr * 2 + q) - 0.5) * wdt), y, Math.max(1, Math.round((1 + h * 2) * U)), 1); }
+      }
+    }
+    if (has('boat')) {
+      const bx = _wrap(t * 2.2 * U + W * 0.28, W + 40 * U) - 20 * U, by = Math.round(hz + wh * 0.4 + Math.sin(t * 1.3) * 0.8 * U), P = v => Math.max(1, Math.round(v * U));
+      const hull = _mixc(T.near, [60, 30, 30], 0.4), sail = _mixc([242, 236, 222], T.light, 0.35), sailSh = _mixc(sail, T.sky[1], 0.35);
+      g.save(); g.globalAlpha = 0.28; g.translate(0, by * 2 + P(2)); g.scale(1, -1); // reflection
+      g.fillStyle = _css(sail); g.beginPath(); g.moveTo(bx, by - P(16)); g.lineTo(bx, by - P(2)); g.lineTo(bx + P(9), by - P(2)); g.closePath(); g.fill();
+      g.restore();
+      for (let r = 0; r < P(3); r++) { const hw = P(8) - r; g.fillStyle = _css(hull); g.fillRect(Math.round(bx - hw), by - P(3) + r + P(1), hw * 2, 1); }
+      g.fillStyle = 'rgb(40,30,30)'; g.fillRect(Math.round(bx), by - P(17), 1, P(15));
+      g.fillStyle = _css(sail); g.beginPath(); g.moveTo(bx + 1, by - P(17)); g.lineTo(bx + 1, by - P(3)); g.lineTo(bx + P(10), by - P(3)); g.closePath(); g.fill();
+      g.fillStyle = _css(sailSh); g.beginPath(); g.moveTo(bx - 1, by - P(14)); g.lineTo(bx - 1, by - P(3)); g.lineTo(bx - P(6), by - P(3)); g.closePath(); g.fill();
+      if (T.stars > 0.1) { _v2glow(g, bx + 1, by - P(9), 3 * U, '255,200,110', 0.5); g.fillStyle = 'rgb(255,214,130)'; g.fillRect(Math.round(bx + 1), by - P(9), 1, 1); }
+    }
+  }
+  // 8 · close-up life & weather
+  if (has('fireflies')) for (const f of D.flies) {
+    const x = _wrap(f.x * W + Math.sin(t * f.sp + f.ph) * 10 * U, W), y = H * (0.55 + f.y * 0.4) + Math.cos(t * f.sp * 0.8 + f.ph) * 5 * U;
+    const b = Math.max(0, Math.sin(t * (1.2 + f.sp) + f.ph * 3)) * (T.stars > 0.1 ? 1 : 0.35);
+    if (b < 0.1) continue;
+    _v2glow(g, x, y, 2.5 * U, '214,255,120', 0.25 * b); g.fillStyle = `rgba(236,255,170,${b.toFixed(2)})`; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+  if (has('petals')) for (const p of D.petals) {
+    const x = _wrap(p.x * W + t * (6 + p.sp * 6) * U + Math.sin(t * 1.4 + p.ph) * 6 * U, W), y = _wrap(p.y * H + t * (4 + p.sp * 5) * U, H);
+    g.fillStyle = p.sp > 1 ? 'rgb(255,214,230)' : 'rgb(255,160,196)';
+    if (Math.sin(t * 3 + p.ph) > 0) g.fillRect(Math.round(x), Math.round(y), Math.max(2, Math.round(2 * U)), Math.max(1, Math.round(U))); else g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(U)), Math.max(2, Math.round(2 * U)));
+  }
+  if (has('rain')) {
+    g.fillStyle = 'rgba(10,14,30,0.18)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(200,214,240,0.42)';
+    for (const d of C.drops) { const y = _wrap(d.y + t * d.v * 1.1, H + 8) - 4, x = _wrap(d.x - y * 0.25, W); g.fillRect(Math.round(x), Math.round(y), 1, Math.max(2, Math.round(3 * U))); }
+    if (water) { g.fillStyle = 'rgba(220,232,255,0.35)'; for (let i = 0; i < 18; i++) { const h = _h2(i, Math.floor(t * 5)); g.fillRect(Math.round(_h2(i, 9.1 + Math.floor(t * 5)) * W), Math.round(hz + h * (H - hz)), Math.max(2, Math.round(3 * U)), 1); } }
+  }
+  if (has('snow')) {
+    g.fillStyle = 'rgba(248,250,255,0.9)';
+    for (let i = 0; i < C.drops.length; i += 2) { const d = C.drops[i], y = _wrap(d.y + t * d.v * 0.12, H), x = _wrap(d.x + Math.sin(t * 0.8 + d.v) * 6 * U, W), s = i % 6 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), s, s); }
+  }
+}
+
+// ✍ « Écris ta scène » — FR / EN keywords → composition (accents & plurals tolerated)
+function composeFromText(txt, base) {
+  const s = ' ' + String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ') + ' ';
+  const has = re => re.test(s);
+  const c = JSON.parse(JSON.stringify(base || COMPOSE_DEFAULT));
+  let timeSet = false;
+  if (has(/ (aube|matin|dawn|morning|lever) /)) { c.time = 'dawn'; timeSet = true; }
+  if (has(/ (jour|midi|journee|day|noon|ensoleille|sunny) /)) { c.time = 'day'; timeSet = true; }
+  if (has(/ (coucher|couchant|soir|crepuscule|sunset|dusk|evening) /)) { c.time = 'sunset'; timeSet = true; }
+  if (has(/ (nuit|night|minuit|midnight|nocturne) /)) { c.time = 'night'; timeSet = true; }
+  if (has(/ (soleils?|sun) /)) { c.astre = 'sun'; if (!timeSet && c.time === 'night') c.time = 'sunset'; }
+  if (has(/ (lunes?|moon) /)) { c.astre = 'moon'; if (!timeSet) c.time = 'night'; }
+  if (has(/ (planetes?|planet|saturne|saturn) /)) c.astre = 'planet';
+  // « la nuit » without naming a star → a moon, not a red midnight sun
+  if (c.time === 'night' && c.astre === 'sun' && !has(/ (soleils?|sun) /)) c.astre = 'moon';
+  if (has(/ (sans|no|without) (astre|soleil|lune|sun|moon) /)) c.astre = 'none';
+  const grounds = [[/ (montagnes?|mountains?|alpes|sommets?|pics?) /, 'mountains'], [/ (collines?|hills?|prairies?|campagne|meadow) /, 'hills'], [/ (dunes?|desert|sable|sand) /, 'dunes'],
+    [/ (forets?|sapins?|forest|pines?|bois|arbres?|trees?) /, 'forest'], [/ (villes?|city|immeubles?|buildings?|skyline) /, 'city'], [/ (mer|ocean|sea|plage|beach|large) /, 'sea']];
+  for (const [re, gname] of grounds) if (has(re)) { c.ground = gname; break; }
+  const items = [[/ (lacs?|lake|eau|water|riviere|river|reflets?|reflection) /, 'water'], [/ (trains?|locomotive|vapeur|steam) /, 'train'], [/ (bateaux?|voiliers?|boat|sail|barque) /, 'boat'],
+    [/ (phares?|lighthouse) /, 'lighthouse'], [/ (montgolfieres?|ballons?|balloon) /, 'balloon'], [/ (oiseaux|oiseau|birds?|mouettes?) /, 'birds'], [/ (nuages?|clouds?) /, 'clouds'],
+    [/ (lanternes?|lanterns?|lampions?) /, 'lanterns'], [/ (filantes?|shooting|meteores?) /, 'shooting'], [/ (aurores?|aurora|boreale) /, 'aurora'], [/ (lucioles?|fireflies|firefly) /, 'fireflies'],
+    [/ (pluie|pluvieux|rain|rainy|orage) /, 'rain'], [/ (neige|neigeux|snow|flocons?|hiver|winter) /, 'snow'], [/ (petales?|sakura|cerisiers?|fleurs?|petals?|blossom) /, 'petals']];
+  const found = items.filter(([re]) => has(re)).map(([, k]) => k);
+  if (found.length) c.items = found;
+  if (c.ground === 'sea' || found.includes('boat') || found.includes('lighthouse')) { if (!c.items.includes('water') && c.ground !== 'sea') c.items.push('water'); }
+  if (found.includes('aurora') && !timeSet) c.time = 'night';
+  return c;
+}
+function composeRandom() {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const time = pick(Object.keys(COMPOSE_TIMES));
+  const astre = time === 'night' ? pick(['moon', 'moon', 'planet', 'none']) : time === 'day' ? pick(['sun', 'sun', 'planet']) : pick(['sun', 'sun', 'moon']);
+  const ground = pick(Object.keys(COMPOSE_GROUNDS));
+  const pool = ['train', 'birds', 'clouds', 'balloon', 'lighthouse', 'boat', 'lanterns', 'petals', ...(time === 'night' ? ['shooting', 'aurora', 'fireflies', 'lanterns'] : []), ...(Math.random() < 0.25 ? [pick(['rain', 'snow'])] : [])];
+  const items = new Set(Math.random() < 0.6 || ground === 'sea' ? ['water'] : []);
+  while (items.size < 3 + Math.floor(Math.random() * 2)) items.add(pick(pool));
+  if (!items.has('water')) { items.delete('boat'); }
+  return { time, astre, ground, items: [...items] };
+}
+
+const V2_SCENE_FN = { whale: _sceneWhale, train: _sceneTrain, lofi: _sceneLofi, lanterns: _sceneLanterns, desert: _sceneDesert, synth: _sceneSynth, space: _sceneSpace, garden: _sceneGarden, custom: _sceneCustom, compose: _sceneCompose };
 
 // ═══ V81 · TITRES TOUJOURS LISIBLES ═══
 // Mesure le fond derrière un titre (quelques pixels, 1 fois sur 10) et, si la couleur du titre en est
@@ -8223,6 +8715,16 @@ function renderLayerInspector() {
       <div class="slider-row compact"><label>Ligne de l’eau</label><input type="range" class="gold" id="inspMyWaterLine" min="30" max="95" value="${Math.round((L.myWaterLine || 0.66) * 100)}" /><output id="inspMyWaterLineOut" style="color:var(--gold)">${Math.round((L.myWaterLine || 0.66) * 100)}%</output></div>
       <div class="slider-row compact"><label>Cadrage ↔</label><input type="range" class="gold" id="inspMyPan" min="-100" max="100" value="${Math.round((L.myPanX || 0) * 100)}" /><output id="inspMyPanOut" style="color:var(--gold)">${Math.round((L.myPanX || 0) * 100)}</output></div>
       <div class="micro-note">🔒 Ton image reste sur ton appareil (jamais envoyée). Une photo de ta ville, ta chambre, ta pochette… devient un tableau pixel vivant.</div>` : ''}
+      ${L.scene === 'compose' ? (() => { const cc = _cmpConfig(L); const opt = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${typeof x === 'string' ? x : x.l}</option>`).join(''); return `
+      <div class="ctrl-row" style="gap:4px"><input type="text" id="inspCmpText" class="txt" style="flex:1;min-width:0;width:auto" placeholder="Écris ta scène : un soleil, un train, des montagnes…" /><button id="inspCmpGo" class="btn xs primary" title="Composer à partir de ta phrase">✨</button></div>
+      <div class="ctrl-row" style="gap:4px">
+        <select id="inspCmpTime" class="sel compact" style="flex:1" title="Moment">${opt(COMPOSE_TIMES, cc.time)}</select>
+        <select id="inspCmpAstre" class="sel compact" style="flex:1" title="Astre">${opt(COMPOSE_ASTRES, cc.astre)}</select>
+      </div>
+      <select id="inspCmpGround" class="sel compact" style="width:100%" title="Relief">${opt(COMPOSE_GROUNDS, cc.ground)}</select>
+      <div class="cmp-chips">${Object.entries(COMPOSE_ITEMS).map(([k, l]) => `<button type="button" class="cmp-chip ${cc.items.includes(k) ? 'on' : ''}" data-cmp-item="${k}" aria-pressed="${cc.items.includes(k)}">${l}</button>`).join('')}</div>
+      <button id="inspCmpRnd" class="btn xs" style="width:100%">🎲 Composition au hasard</button>
+      <div class="micro-note">Exemples : « nuit, lune, phare et voilier sur la mer » · « coucher de soleil, dunes, montgolfière » · « aube, forêt, lac, oiseaux ».</div>`; })() : ''}
       <div class="slider-row compact">
         <label>Calme ↔ Intense</label>
         <input type="range" class="gold" id="inspSceneEnergy" min="0" max="100" value="${L.energy ?? 35}" />
@@ -8327,6 +8829,21 @@ function renderLayerInspector() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
     inp.onchange = () => loadMySceneFile(inp.files && inp.files[0]); inp.click();
   };
+  if ($('inspCmpTime')) {
+    const cc = _cmpConfig(L), redraw = () => renderLayerInspector();
+    $('inspCmpTime').onchange = e => { cc.time = e.target.value; };
+    $('inspCmpAstre').onchange = e => { cc.astre = e.target.value; };
+    $('inspCmpGround').onchange = e => { cc.ground = e.target.value; };
+    document.querySelectorAll('[data-cmp-item]').forEach(b => b.onclick = () => {
+      const k = b.dataset.cmpItem, i = cc.items.indexOf(k);
+      if (i >= 0) cc.items.splice(i, 1); else cc.items.push(k);
+      b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', String(i < 0));
+    });
+    const go = () => { const v = $('inspCmpText').value.trim(); if (!v) return; L.compose = composeFromText(v, cc); redraw(); showToast('🧩 Scène composée ! Ajuste les éléments si besoin'); };
+    $('inspCmpGo').onclick = go;
+    $('inspCmpText').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    $('inspCmpRnd').onclick = () => { L.compose = composeRandom(); redraw(); showToast('🎲 Nouvelle composition'); };
+  }
   if ($('inspMyPal')) $('inspMyPal').onchange = e => { L.myPal = e.target.value; };
   if ($('inspMyFx')) $('inspMyFx').onchange = e => { L.myFx = e.target.value; };
   if ($('inspMyDither')) $('inspMyDither').onchange = e => { L.myDither = e.target.checked; };
@@ -8674,9 +9191,11 @@ const REC = {
 
 function pickBestRecordMime(pref) {
   if (!window.MediaRecorder) return null;
+  // V2.2: High profile first (≈ 30 % better than Baseline at the same bitrate on fine detail + motion)
   const mp4Candidates = [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4;codecs=avc1.640028,mp4a.40.2',
+    'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4;codecs=avc1,mp4a.40.2',
     'video/mp4'
   ];
@@ -8758,7 +9277,9 @@ async function toggleRecording() {
   }
 
   // V80: bitrate from real pixel throughput (particles = fine detail that low bitrates smear into mush)
-  const bitrate = Math.round(Math.max(4_000_000, Math.min(40_000_000, stageCanvas.width * stageCanvas.height * STATE.fps * 0.17)));
+  // V2.2: the live take is the MASTER the export re-encodes → record it generously (1080p30 ≈ 19 Mb/s)
+  //       so grids, ASCII, particles and fast motion survive the 2nd encode.
+  const bitrate = Math.round(Math.max(6_000_000, Math.min(50_000_000, stageCanvas.width * stageCanvas.height * STATE.fps * 0.3)));
   try {
     REC.recorder = new MediaRecorder(REC.stream, {
       mimeType: picked.mime || undefined,
@@ -9257,7 +9778,7 @@ function tickEditPreview() {
   if (!EDIT.exporting && $('editExportEstimate') && nowT - (tickEditPreview._estT || 0) > 400) {
     tickEditPreview._estT = nowT;
     const q = ($('editExportQuality') && $('editExportQuality').value) || 'std';
-    const bpp = q === 'light' ? 0.06 : q === 'max' ? 0.2 : 0.11;
+    const bpp = q === 'light' ? 0.06 : q === 'max' ? 0.36 : 0.16; // keep in sync with turboExportEditedMaster
     const turbo = $('editExportFormat') && $('editExportFormat').value === 'auto' && TURBO.supported();
     const lk = (turbo && q === 'light') ? Math.min(1, 720 / Math.min(c.width, c.height)) : 1;
     const ow = Math.round(c.width * lk) & ~1, oh = Math.round(c.height * lk) & ~1;
@@ -9647,13 +10168,19 @@ const TURBO = {
     if (d instanceof ArrayBuffer) return new Uint8Array(d.slice(0));
     return new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength));
   },
-  async pickVideo(w, h, bitrate, fps) {
+  async pickVideo(w, h, bitrate, fps, quality) {
     const mbs = Math.ceil(w / 16) * Math.ceil(h / 16);
     const levels = mbs <= 3600 ? ['1f', '28', '33'] : mbs <= 8192 ? ['28', '2a', '32', '33'] : mbs <= 8704 ? ['2a', '32', '33'] : ['33', '34'];
     // 1) GPU hardware encoder (fastest + best quality) — High → Main → Baseline
     for (const p of ['6400', '4d00', '42e0']) for (const l of levels) {
       const config = { codec: `avc1.${p}${l}`, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: 'prefer-hardware', latencyMode: 'quality', bitrateMode: 'variable' };
       try { const r = await VideoEncoder.isConfigSupported(config); if (r.supported) { TURBO.engine = 'GPU'; return r.config || config; } } catch (_) {}
+    }
+    // 1b) 💎 MAX without a GPU encoder: software High profile in QUALITY mode — slower, but no more
+    //     smearing on motion / fine grids (the fast Baseline-realtime path below was the cause).
+    if (quality === 'max') for (const p of ['6400', '4d00']) for (const l of levels) {
+      const config = { codec: `avc1.${p}${l}`, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: 'prefer-software', latencyMode: 'quality', bitrateMode: 'variable' };
+      try { const r = await VideoEncoder.isConfigSupported(config); if (r.supported) { TURBO.engine = 'CPU·HQ'; return r.config || config; } } catch (_) {}
     }
     // 2) Software fallback: Baseline + realtime is ~6× faster than High/quality in software (measured),
     //    +20 % bitrate compensates its lower efficiency → same look, way faster export.
@@ -9743,9 +10270,10 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
   // "Léger" = 720p short side → ~2.2× fewer pixels to paint & encode: much faster, much smaller file
   const lightK = q === 'light' ? Math.min(1, 720 / Math.min(dims.w, dims.h)) : 1;
   const W = Math.round(dims.w * lightK) & ~1, H = Math.round(dims.h * lightK) & ~1, FPS = 30;
-  const bpp = q === 'light' ? 0.06 : q === 'max' ? 0.2 : 0.11;
+  // V2.2: MAX = ~22 Mb/s in 1080p30 (was 12) · Standard ~10 Mb/s (was 7)
+  const bpp = q === 'light' ? 0.06 : q === 'max' ? 0.36 : 0.16;
   const vBitrate = Math.round(Math.max(1_500_000, Math.min(60_000_000, W * H * FPS * bpp)));
-  const vConfig = await TURBO.pickVideo(W, H, vBitrate, FPS);
+  const vConfig = await TURBO.pickVideo(W, H, vBitrate, FPS, q);
   if (!vConfig) throw new Error('TURBO_NO_H264');
   const aPick = await TURBO.pickAudio(q === 'light' ? 128_000 : 192_000);
 
@@ -10057,7 +10585,7 @@ async function renderAndExportEditedMasterLegacy() {
     const qSel = ($('editExportQuality') && $('editExportQuality').value) || 'std';
     const mr = new MediaRecorder(stream, {
       mimeType: picked?.mime || undefined,
-      videoBitsPerSecond: Math.round(Math.max(1_500_000, Math.min(40_000_000, dims.w * dims.h * 30 * (qSel === 'light' ? 0.06 : qSel === 'max' ? 0.2 : 0.11)))),
+      videoBitsPerSecond: Math.round(Math.max(1_500_000, Math.min(50_000_000, dims.w * dims.h * 30 * (qSel === 'light' ? 0.06 : qSel === 'max' ? 0.36 : 0.16)))),
       audioBitsPerSecond: 192_000
     });
     mr.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
@@ -12027,7 +12555,10 @@ function drawCompanions(ctx, w, h, t) {
       gl.addColorStop(0, (i % 2 ? violet : accent) + '55'); gl.addColorStop(1, 'transparent');
       ctx.fillStyle = gl; ctx.fillRect(cx - vs * 0.6, cy + vs * 0.2, vs * 1.2, vs * 0.5);
       const energy = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.6);
-      voxDraw(ctx, C.type, cx, cy, vs, voxPose(t, i, beat, energy, C.layout === 'dance'));
+      const kind = C.party ? ['neko', 'moko', 'hibou'][i % 3] : C.type; // 🎉 MOKO PARTY = one of each
+      // party: they always dance, even in silence (a gentle groove at 120 BPM)
+      const pBeat = C.party ? Math.max(beat, Math.pow(Math.max(0, Math.sin(t * Math.PI * 4)), 6)) : beat;
+      voxDraw(ctx, kind, cx, cy, vs, voxPose(t, i, pBeat, C.party ? Math.max(energy, 0.7) : energy, C.layout === 'dance'));
       ctx.restore();
       continue;
     }
@@ -12813,7 +13344,8 @@ function initV75Community() {
     logo.classList.add('wink');
     setTimeout(() => logo.classList.remove('wink'), 1200);
   }
-  if ($('topBrandLogo')) $('topBrandLogo').onclick = triggerLogoWink;
+  window.__v2LogoWink = triggerLogoWink;
+  if ($('topBrandLogo')) $('topBrandLogo').onclick = triggerLogoWink; // V2.2: replaced by the logo menu (initV2Creative)
   setInterval(() => {
     if (!document.hidden && !STATE.master.safeMode) triggerLogoWink();
   }, 60000);
@@ -13550,6 +14082,7 @@ function initV75Community() {
           text: l.text, textStyle: l.textStyle, textAnim: l.textAnim, hudStyle: l.hudStyle, color: l.color,
           scene: l.scene, energy: l.energy, speed: l.speed, res: l.res, autoTsu: l.autoTsu,
           myPal: l.myPal, myFx: l.myFx, myDither: l.myDither, myWater: l.myWater, myWaterLine: l.myWaterLine, myPanX: l.myPanX,
+          compose: l.compose ? JSON.parse(JSON.stringify(l.compose)) : undefined,
           // a parked 3D world/bokeh is saved as "visible" so it comes back if the scene is later removed
           ...((l.kind === 'world' || l.kind === 'particles') && typeof SCENE !== 'undefined' && SCENE.parked.includes(l.id) ? { visible: true, parked: true } : {})
         }))
@@ -14182,7 +14715,7 @@ function initV80Ux() {
     // 👾 PIXEL SCENES: one tap = a living pixel-art backdrop; each tap = next scene; last tap = back to the 3D world
     const scn = document.createElement('button');
     scn.type = 'button'; scn.className = 'look-chip look-scene';
-    scn.title = '14 scènes pixel-art animées qui réagissent au son (Océan, Baleine des Nuages, Train de Nuit, Lo-fi, Lanternes…) + Ma Scène avec TON image. Re-clique pour la suivante.';
+    scn.title = '15 scènes pixel-art animées qui réagissent au son (Océan, Baleine des Nuages, Train de Nuit, Lo-fi, Lanternes…) + 🧩 Compose ta scène (écris-la !) + Ma Scène avec TON image. Re-clique pour la suivante.';
     const tsuChip = document.createElement('button');
     tsuChip.type = 'button'; tsuChip.className = 'look-chip look-tsu';
     tsuChip.innerHTML = '🌊 TSUNAMI';
@@ -14477,6 +15010,62 @@ function initV2Creative() {
   // stays "pinching" until every finger is up, so the last finger neither orbits nor draws by surprise
   const lift = e => { pts.delete(e.pointerId); if (!pts.size) window.__v2Pinching = false; };
   ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, lift));
+
+  // 🐒 LOGO MENU — the logo was only a wink: now a little "Stellar" menu with surprises
+  const logo = $('topBrandLogo');
+  if (logo) {
+    logo.title = 'Menu Stellar : surprises, MOKO PARTY, partager, soutenir';
+    logo.style.cursor = 'pointer';
+    logo.setAttribute('role', 'button'); logo.tabIndex = 0;
+    const pop = document.createElement('div');
+    pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
+    pop.innerHTML = `
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.2 · 3 Wild Monkeys × SHILL</small></div>
+      <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
+      <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
+      <button type="button" data-lp="wink">✨ <b>Clin d’œil</b><small>Le logo te fait un signe</small></button>
+      <hr>
+      <button type="button" data-lp="share">📲 <b>Partager le studio</b><small>Lien, QR code, ton look</small></button>
+      <button type="button" data-lp="github">⭐ <b>Le projet sur GitHub</b><small>Code libre, idées, bugs</small></button>
+      <button type="button" data-lp="coffee">☕ <b>Offrir un café</b><small>Gratuit, sans pub, sans filigrane : merci !</small></button>`;
+    document.body.appendChild(pop);
+    const place = () => { const r = logo.getBoundingClientRect(); pop.style.left = Math.max(8, r.left) + 'px'; pop.style.top = (r.bottom + 8) + 'px'; };
+    const close = () => { pop.hidden = true; };
+    const toggle = () => { if (pop.hidden) { place(); pop.hidden = false; window.__v2LogoWink && window.__v2LogoWink(); } else close(); };
+    logo.onclick = e => { e.stopPropagation(); toggle(); };
+    logo.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !logo.contains(e.target)) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    let partyTimer = 0;
+    const ACT = {
+      party() {
+        const before = { ...EXP.comp };
+        Object.assign(EXP.comp, { enabled: true, layout: 'dance', count: 3, type: 'moko' });
+        EXP.comp.party = true; // drawCompanions: one of each mascot
+        STATE.pads.nova = 1; STATE.particles.manualBurst = 1.3;
+        updateExpDot();
+        showToast('🎉 MOKO PARTY ! MOKO, NEKO et HIBOU sont sur scène');
+        clearTimeout(partyTimer);
+        partyTimer = setTimeout(() => { delete EXP.comp.party; Object.assign(EXP.comp, before); updateExpDot(); }, 10000);
+      },
+      surprise() {
+        const sc = PIXEL_SCENES.filter(s => s.v !== 'custom');
+        const pick = sc[Math.floor(Math.random() * sc.length)];
+        if (pick) ensureSceneLayer(pick.v);
+        const fxKeys = ['mirror', 'liquid', 'mosaic', 'super8', 'duotone', 'bubbles'];
+        Object.keys(V2FX_IDS).forEach(id => V2FX[V2FX_IDS[id]] = false);
+        if (Math.random() < 0.7) V2FX[fxKeys[Math.floor(Math.random() * fxKeys.length)]] = true;
+        window.__v2SyncFx(); updateExpDot(); renderLayerList();
+        STATE.pads.kaleido = 0.8;
+        showToast('🎲 SURPRISE : ' + (pick ? pick.l : '') + ' · ↺ RESET pour revenir');
+      },
+      wink() { window.__v2LogoWink && window.__v2LogoWink(); },
+      share() { $('openShareBtn') && $('openShareBtn').click(); },
+      github() { window.open(COMMUNITY_CONFIG.githubUrl, '_blank', 'noopener'); },
+      coffee() { window.open(COMMUNITY_CONFIG.coffeeUrl, '_blank', 'noopener'); }
+    };
+    pop.addEventListener('click', e => { const b = e.target.closest('[data-lp]'); if (!b) return; close(); ACT[b.dataset.lp] && ACT[b.dataset.lp](); });
+  }
 
   // 🐒 MOKO chip: the mascot dances at the bottom of the frame, one tap on / off
   const strip = $('lookStrip'), reset = strip && strip.querySelector('.look-reset');
