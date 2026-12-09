@@ -51,7 +51,7 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **Calques :** titres, images/logos, spectre, paroles synchronisées `.lrc` / `.srt`.
 - **Post-Studio Cut & Mix :** timeline avec forme d’onde, découpe multi-segments, piste de mix avec fondus, recadrage `9:16` / `1:1` / `16:9` (remplir ou fond flou), titre de pochette, export MP4.
 - **Partage :** lien `#look=…` qui ouvre le studio avec ton réglage exact, QR code, partage natif sur mobile.
-- **Confort :** 4 thèmes, 4 profils (Express → Pro), 6 langues, **Mode Doux** anti-flash (épilepsie).
+- **Confort :** 4 thèmes, 4 profils (Express → Pro), **10 langues** (français, anglais, espagnol, portugais, italien, allemand, néerlandais, arabe, japonais, coréen), **Mode Doux** anti-flash (épilepsie).
 
 ---
 
