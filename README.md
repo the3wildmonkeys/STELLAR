@@ -1,0 +1,103 @@
+# 🐒 STELLAR STUDIO V80 — ton studio clip musical, dans le navigateur
+
+> **1 lien · 0 installation · 0 compte · 0 filigrane · 100 % local.**
+> Filme, synchronise ton son, ajoute des effets 3D et des titres animés, coupe et exporte un **vrai MP4** — sans quitter ton navigateur.
+
+**▶ Essayer en ligne : [the3wildmonkeys.github.io/STELLAR](https://the3wildmonkeys.github.io/STELLAR/)**
+
+Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un seul fichier `index.html`** (~610 Ko). Pensé pour les musiciens, beatmakers, DJs, chanteurs, créateurs ASMR et TikTok / Reels / Shorts.
+
+---
+
+## 🆕 Nouveautés V80
+
+| | |
+|---|---|
+| **⚡ Export MP4 Turbo** | Nouveau moteur d’export (WebCodecs H.264 + AAC) : l’export n’est plus lié au temps réel ni au MediaRecorder. MP4 *faststart* propre, **navigable partout** (on peut se déplacer dans la timeline sur n’importe quel lecteur), 30 images/s régulières, **sans saccade** (une image ratée est rattrapée automatiquement). |
+| **🎚 Qualité au choix** | 🪶 **Léger · 720p** (le plus rapide et le plus petit, idéal WhatsApp/TikTok) · ⚖ **Standard** · 💎 **Max**. La taille estimée du fichier s’affiche **avant** d’exporter. |
+| **🎯 Aperçu = résultat** | Le rendu GPU utilise la même résolution de travail en aperçu et en export : ce que tu vois est ce que tu obtiens (particules incluses). |
+| **🔤 Moteur de texte** | **19 styles** (Holo, Feu, Relief, Pop, Surligneur, Karaoké, Murmure, Pixel 8-bit…) et **17 animations** (Montée, Scramble, Espacement, Glisse, Zoom, Rebond, Secousse, Respiration…). Retour à la ligne automatique, le texte ne déborde **jamais** du cadre. |
+| **🖼 Mode Pochette** | Titre en bas ou en haut à gauche, dans la zone sûre TikTok/Reels. Tu peux le réduire, mais il garde une **taille minimale lisible** sur téléphone : il passe sur 2-3 lignes plutôt que de devenir illisible. |
+| **🎨 Galerie de looks** | Tous les looks en **1 tap**, directement sur l’image. |
+| **🎛 AUTO-DJ visuel** *(inédit)* | Le studio « mixe » les looks tout seul **sur le beat de ta musique** : un nouveau look toutes les 4 mesures, pile sur le temps. Lance un REC et laisse-le faire le montage visuel. |
+| **👾 Scènes pixel-art animées** | Des fonds d’écran vivants **sans image ni caméra**, qui respirent avec ton son : **🌊 Nuit Océan** (phare, lune, méduses, tortue), **⌨ Vagues ASCII**, **🌲 Forêt Lucioles**, **🌧 Ville sous la Pluie**, **🏔 Aurore Boréale**. Réglages *Calme ↔ Intense*, vitesse, taille des pixels. Et quand le son reste **à fond**… un **🌊 TSUNAMI** pixel traverse l’écran (ou au clic). Titres par-dessus en style **👾 Pixel 8-bit**. |
+| **🌙 Mode ASMR / Relax** | 1 tap : réactions au son ultra lentes, lumière douce, particules qui flottent, **zéro flash** (et 1 tap pour retrouver tes réglages). 4 ambiances : *Lune Douce, Bougie Chaude, Soie Aurore, Nuage Pastel*. Textes **🌙 Murmure** et **☁ Pastel**, animations **Respiration lente**, **Dérive douce** et **Apparition floue**. L’AUTO-DJ y reste dans les ambiances douces et change 2× moins souvent. |
+| **💡 Guide pas-à-pas** | Une bulle te dit toujours **la prochaine étape** : Source → Look → REC → Coupe & Export. |
+| **✨ Démo 1 clic** | Musique de démo + look + titre animé, **sans caméra ni micro** : parfait pour découvrir le studio en 2 secondes. |
+| **📱 Vraie version mobile** | Barre de commandes en bas avec un gros bouton **REC**, panneaux **Effets / Son / Calques** en volets coulissants, format **9:16** par défaut, Cut & Mix sur une colonne. |
+
+---
+
+## ✨ Ce que fait le studio
+
+- **Sources :** caméra (2 caméras A/B), micro, fichier MP3/WAV/MP4 (glisser-déposer), son d’un onglet ou d’un logiciel (YouTube, Spotify, Ableton, FL Studio…) sur ordinateur.
+- **Effets :** mondes 3D WebGL2 audio-réactifs, particules GPU, effets caméra (RGB Split, Glitch, Néon, Kaléidoscope, VHS, LUTs…), détourage IA sans fond vert, pads de performance en live.
+- **Calques :** titres, images/logos, spectre, paroles synchronisées `.lrc` / `.srt`.
+- **Post-Studio Cut & Mix :** timeline avec forme d’onde, découpe multi-segments, piste de mix avec fondus, recadrage `9:16` / `1:1` / `16:9` (remplir ou fond flou), titre de pochette, export MP4.
+- **Partage :** lien `#look=…` qui ouvre le studio avec ton réglage exact, QR code, partage natif sur mobile.
+- **Confort :** 4 thèmes, 4 profils (Express → Pro), 6 langues, **Mode Doux** anti-flash (épilepsie).
+
+---
+
+## 🚀 Démarrer
+
+1. Ouvre le lien du studio dans **Chrome** ou **Edge** (recommandés). Les versions récentes de Firefox et Safari fonctionnent aussi ; si l’export Turbo n’y est pas disponible, le studio bascule tout seul sur l’export temps réel.
+2. Clique **✨ Démo 1 clic** pour voir, ou **GO DIRECT · CAM + MICRO** pour filmer.
+3. Choisis un look dans la galerie (ou active **🎛 AUTO-DJ**).
+4. **● REC** (touche `R`), puis **R** pour arrêter → le **Cut & Mix** s’ouvre.
+5. Coupe, ajoute ton titre, choisis la qualité → **⚡ EXPORT VIDÉO**.
+
+> **Astuce son d’ordinateur :** clique **🔊 SON DAW / WEB**, choisis l’onglet ou l’écran et coche **« Partager l’audio »**.
+
+> **Pendant l’export Turbo**, garde l’onglet du studio visible (pas réduit) : le navigateur met en pause les onglets cachés.
+
+### Hors-ligne
+Tu peux aussi télécharger `index.html` et l’ouvrir directement. La caméra et le micro exigent `https://` ou `localhost` : en ligne (GitHub Pages), tout marche sans rien faire.
+
+---
+
+## ⌨️ Raccourcis
+
+| Touche | Action |
+|---|---|
+| `R` | Démarrer / arrêter l’enregistrement |
+| `H` | Mode clean plein écran |
+| `Espace` | Lecture / pause (piste audio ou Cut & Mix) |
+| `1` → `8` | Pads de performance (Bass Drop, Glitch, Strobe…) |
+| `D` | Pinceau néon |
+| `S` *(Cut & Mix)* | Couper au curseur |
+
+---
+
+## 🔒 Vie privée
+
+Tout tourne dans ton navigateur (WebGL2, WebAudio, WebCodecs). **Ta caméra, ton micro, ta musique et tes vidéos ne sont envoyés nulle part.** Aucun compte, aucun traceur.
+Seule exception : si tu actives le **détourage IA**, le modèle MediaPipe est téléchargé depuis jsDelivr (le code du modèle seulement, ton image reste sur ton appareil).
+
+---
+
+## 🛠 Personnaliser
+
+Tout est dans `index.html`. Cherche `COMMUNITY_CONFIG` pour mettre tes liens :
+
+```js
+const COMMUNITY_CONFIG = {
+  publicUrl: 'https://the3wildmonkeys.github.io/STELLAR/',
+  githubUrl: 'https://github.com/the3wildmonkeys/STELLAR',
+  coffeeUrl: 'https://buymeacoffee.com/TON-PSEUDO',
+  // logoDataUri: '...'  // optionnel : ton logo
+};
+```
+
+- **Thèmes :** cherche `body[data-theme="rose"]` dans le `<style>`.
+- **Langues :** ajoute un bloc dans `const I18N = { … }`.
+- **Styles de texte :** `const TEXT_STYLES` et `const TEXT_ANIMS`.
+- **Looks de la galerie :** `CURATED_LOOKS`.
+
+---
+
+## ☕ Soutenir
+
+Gratuit, sans pub, **jamais de filigrane**. Si le studio te fait gagner du temps : une ⭐ sur le dépôt ou un café via la soucoupe en bas à droite.
+
+*Fait avec passion par **3 Wild Monkeys × SHILL**.*
