@@ -14952,7 +14952,7 @@ function initV75Community() {
   let introMotionRaf = 0;
   const introPtr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
 
-  const shards = Array.from({ length: 13 }, (_, i) => ({
+  const shards = Array.from({ length: 8 }, (_, i) => ({ // V2.7: fewer small shards, the two hero crystals take the stage
     x: ((i * 0.19 + 0.08) % 0.94) + 0.03,
     y: ((i * 0.27 + 0.11) % 0.88) + 0.06,
     z: 0.45 + (i % 4) * 0.22,
@@ -15067,6 +15067,9 @@ function initV75Community() {
         bctx.restore();
       }
 
+      // 2b. V2.7 · 💎 the two hero crystals
+      try { v27HeroCrystals(bctx, bw, bh, t, dpr, introPtr); } catch (e) { console.warn('[hero crystals]', e); }
+
       // 3. Interactive Luminous Stardust Particles
       for (const p of dust) {
         const dx = introPtr.x - p.x, dy = introPtr.y - p.y;
@@ -15108,6 +15111,12 @@ function initV75Community() {
   $('welcomeOverlay').addEventListener('pointermove', e => {
     introPtr.tx = e.clientX / Math.max(1, window.innerWidth);
     introPtr.ty = e.clientY / Math.max(1, window.innerHeight);
+    if (e.pointerType === 'mouse' && typeof HERO !== 'undefined') HERO.ptrAt = performance.now();
+  });
+  // V2.7 · 💎 tap a hero crystal → it spins and bursts into shards
+  $('welcomeOverlay').addEventListener('pointerdown', e => {
+    if (e.target !== $('welcomeOverlay') || !introMotionOn || typeof v27HeroTap !== 'function') return;
+    v27HeroTap(e.clientX, e.clientY, Math.min(window.devicePixelRatio || 1, 1.5));
   });
   if ($('welcomeMotionToggle')) {
     $('welcomeMotionToggle').onclick = () => {
@@ -17264,6 +17273,167 @@ function initV2Creative() {
     if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
       e.preventDefault(); const r = cv.getBoundingClientRect(); openRadial(r.left + r.width / 2, r.top + r.height / 2);
     }
+  });
+}
+
+/* ═══ V2.7 · 💎 CRISTAUX HÉROS DE L'ACCUEIL — un vrai amas de quartz 3D et un diamant taillé :
+   facettes éclairées par ta souris (ou une lumière qui tourne seule au doigt), arêtes arc-en-ciel,
+   rayons de lumière, éclats, reflet irisé au sol… et ils éclatent en paillettes si tu les touches. ═══ */
+const HERO = { meshes: null, bursts: [], spin: [0, 0], flash: [0, 0], ptrAt: -1e9, pos: [] };
+function _heroMeshes() {
+  const rnd = s => { const x = Math.sin(s * 91.7 + 3.1) * 43758.5453; return x - Math.floor(x); };
+  const add = (M, v, f, ox, oy, oz, tz, tx) => { // place one sub-crystal in the mesh
+    const base = M.v.length, part = M.parts.length, cz = Math.cos(tz), sz = Math.sin(tz), cx = Math.cos(tx), sx = Math.sin(tx);
+    let mx = 0, my = 0, mz = 0;
+    for (const [x0, y0, z0] of v) {
+      let x = x0 * cz - y0 * sz, y = x0 * sz + y0 * cz, z = z0;
+      const y2 = y * cx - z * sx; z = y * sx + z * cx; y = y2;
+      M.v.push([x + ox, y + oy, z + oz]); mx += x + ox; my += y + oy; mz += z + oz;
+    }
+    M.parts.push([mx / v.length, my / v.length, mz / v.length]);
+    for (const fc of f) M.f.push({ i: fc.map(k => k + base), p: part });
+  };
+  const quartz = (r, h, tip, seed) => {
+    const v = [], f = [], n = 6;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * (0.86 + rnd(seed + i) * 0.28); v.push([Math.cos(a) * rr, -h, Math.sin(a) * rr]); }
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * (0.8 + rnd(seed + i + 9) * 0.3); v.push([Math.cos(a) * rr, h * (0.9 + rnd(seed + i + 4) * 0.2), Math.sin(a) * rr]); }
+    v.push([(rnd(seed + 20) - 0.5) * r * 0.3, h + tip, (rnd(seed + 21) - 0.5) * r * 0.3]);
+    v.push([0, -h - tip * 0.3, 0]);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; f.push([i, j, n + j, n + i], [n + i, n + j, 2 * n], [j, i, 2 * n + 1]); }
+    return [v, f];
+  };
+  const cluster = { v: [], f: [], parts: [] };
+  let q = quartz(0.3, 0.5, 0.5, 1); add(cluster, q[0], q[1], 0, 0.05, 0, 0.06, 0.05);
+  q = quartz(0.17, 0.28, 0.3, 7); add(cluster, q[0], q[1], -0.36, -0.3, 0.08, 0.62, 0.15);
+  q = quartz(0.15, 0.22, 0.26, 13); add(cluster, q[0], q[1], 0.36, -0.36, -0.05, -0.72, -0.1);
+  q = quartz(0.09, 0.14, 0.16, 19); add(cluster, q[0], q[1], 0.12, -0.5, 0.3, -0.3, 0.7);
+  const gem = { v: [], f: [], parts: [] }, gv = [], gf = [], N = 8;
+  for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * Math.PI * 2; gv.push([Math.cos(a) * 0.52, 0.34, Math.sin(a) * 0.52]); } // table
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; gv.push([Math.cos(a), 0.06, Math.sin(a)]); }                         // girdle top
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; gv.push([Math.cos(a), -0.02, Math.sin(a)]); }                        // girdle bottom
+  gv.push([0, -0.98, 0]);
+  gf.push([...Array(N).keys()].reverse());
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; gf.push([i, N + j, N + i], [i, j, N + j], [N + i, N + j, 2 * N + j, 2 * N + i], [2 * N + i, 2 * N + j, 3 * N]); }
+  add(gem, gv, gf, 0, 0, 0, 0, 0);
+  return [cluster, gem];
+}
+function _heroDraw(g, M, cx, cy, S, ry, rx, rz, hue, t, lp, dpr, glow) {
+  const D = 3.2, cY = Math.cos(ry), sY = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), cZ = Math.cos(rz), sZ = Math.sin(rz);
+  const tr = ([x, y, z]) => { let x1 = x * cY + z * sY, z1 = -x * sY + z * cY, y1 = y; const y2 = y1 * cX - z1 * sX; z1 = y1 * sX + z1 * cX; y1 = y2; const x2 = x1 * cZ - y1 * sZ; y1 = x1 * sZ + y1 * cZ; x1 = x2; return [x1, y1, z1]; };
+  const V = M.v.map(tr), PC = M.parts.map(tr);
+  const P = V.map(([x, y, z]) => { const k = S * D / (D - z); return [cx + x * k, cy - y * k]; });
+  let L = [(lp[0] - cx) / (S * 2.2), -(lp[1] - cy) / (S * 2.2), 1]; const ll = Math.hypot(...L); L = L.map(a => a / ll);
+  // halo + god rays behind
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const pul = 0.75 + 0.25 * Math.sin(t * 1.3 + hue);
+  let gr = g.createRadialGradient(cx, cy, 0, cx, cy, S * 1.9);
+  gr.addColorStop(0, `hsla(${hue},100%,62%,${0.2 * pul * glow})`); gr.addColorStop(0.45, `hsla(${hue + 50},100%,55%,${0.07 * glow})`); gr.addColorStop(1, 'transparent');
+  g.fillStyle = gr; g.fillRect(cx - S * 2, cy - S * 2, S * 4, S * 4);
+  for (let k = 0; k < 7; k++) {
+    const a = t * 0.07 * (k % 2 ? 1 : -1) + k * 0.9, wA = 0.035 + 0.02 * Math.sin(t * 0.8 + k), len = S * (2.2 + 0.6 * Math.sin(t * 0.5 + k * 2));
+    const rg = g.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    rg.addColorStop(0, `hsla(${hue + k * 25},100%,75%,${0.12 * glow})`); rg.addColorStop(1, 'transparent');
+    g.fillStyle = rg; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a - wA) * len, cy + Math.sin(a - wA) * len); g.lineTo(cx + Math.cos(a + wA) * len, cy + Math.sin(a + wA) * len); g.closePath(); g.fill();
+  }
+  g.restore();
+  // faces, far to near
+  const F = M.f.map(fc => {
+    const a = V[fc.i[0]], b = V[fc.i[1]], c = V[fc.i[2]];
+    let n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const nl = Math.hypot(...n) || 1; n = n.map(x => x / nl);
+    let mx = 0, my = 0, mz = 0; for (const k of fc.i) { mx += V[k][0]; my += V[k][1]; mz += V[k][2]; } const m = fc.i.length; mx /= m; my /= m; mz /= m;
+    const pc = PC[fc.p]; if (n[0] * (mx - pc[0]) + n[1] * (my - pc[1]) + n[2] * (mz - pc[2]) < 0) n = n.map(x => -x); // outward
+    return { i: fc.i, n, z: mz };
+  }).sort((p, q) => p.z - q.z);
+  g.save(); g.lineJoin = 'round';
+  F.forEach((fc, fi) => {
+    const n = fc.n, front = n[2] > 0, lam = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]), fres = Math.pow(1 - Math.abs(n[2]), 1.6);
+    const ndl = n[0] * L[0] + n[1] * L[1] + n[2] * L[2], spec = Math.pow(Math.max(0, 2 * ndl * n[2] - L[2]), 22);
+    const hf = hue + n[0] * 55 + n[1] * 35 + Math.sin(t * 0.6 + fi * 0.7) * 14;
+    g.beginPath(); fc.i.forEach((k, j) => j ? g.lineTo(P[k][0], P[k][1]) : g.moveTo(P[k][0], P[k][1])); g.closePath();
+    g.globalCompositeOperation = 'source-over';
+    if (front) { // glass: lit side → shadow side across the facet
+      let lo = fc.i[0], hi = fc.i[0], dmin = 1e9, dmax = -1e9;
+      for (const k of fc.i) { const d = P[k][0] * L[0] - P[k][1] * L[1]; if (d < dmin) { dmin = d; lo = k; } if (d > dmax) { dmax = d; hi = k; } }
+      const fg = g.createLinearGradient(P[hi][0], P[hi][1], P[lo][0], P[lo][1]), A = 0.34 + lam * 0.3 + fres * 0.2;
+      fg.addColorStop(0, `hsla(${hf - 10},95%,${46 + lam * 34}%,${Math.min(0.95, A + 0.18)})`);
+      fg.addColorStop(0.55, `hsla(${hf + 15},90%,${24 + lam * 26}%,${A})`);
+      fg.addColorStop(1, `hsla(${hf + 45},85%,12%,${A * 0.8})`);
+      g.fillStyle = fg;
+    } else g.fillStyle = `hsla(${hf + 30},80%,32%,0.16)`;
+    g.fill();
+    if (!front) { g.globalCompositeOperation = 'lighter'; g.strokeStyle = `hsla(${hf},100%,70%,0.08)`; g.lineWidth = dpr; g.stroke(); } // the back edges seen through the glass
+    if (front) {
+      g.globalCompositeOperation = 'lighter';
+      if (spec > 0.02) { g.fillStyle = `hsla(${hf},100%,82%,${Math.min(0.85, spec)})`; g.fill(); }
+      const al = 0.22 + fres * 0.55 + spec * 0.4;
+      [[-1.1, 0, 345], [0, 0, hf], [1.1, 0, 185]].forEach(([ox, oy, hh], pass) => { // chromatic edges
+        g.save(); g.translate(ox * dpr, oy * dpr); g.strokeStyle = `hsla(${hh},100%,${pass === 1 ? 86 : 64}%,${al * (pass === 1 ? 0.9 : 0.5)})`; g.lineWidth = (pass === 1 ? 1.1 : 0.9) * dpr; g.stroke(); g.restore();
+      });
+    }
+  });
+  // inner light
+  g.globalCompositeOperation = 'lighter';
+  gr = g.createRadialGradient(cx, cy - S * 0.05, 0, cx, cy, S * 0.55);
+  gr.addColorStop(0, `hsla(${hue + 20},100%,80%,${0.22 * pul})`); gr.addColorStop(1, 'transparent');
+  g.fillStyle = gr; g.fillRect(cx - S, cy - S, S * 2, S * 2);
+  // ✦ glints on the brightest corners
+  V.forEach((v, k) => {
+    const pc = PC[0]; let nn = [v[0] - pc[0], v[1] - pc[1], v[2] - pc[2]]; const nl = Math.hypot(...nn) || 1; nn = nn.map(x => x / nl);
+    const d = nn[0] * L[0] + nn[1] * L[1] + nn[2] * L[2], tw = Math.max(0, Math.sin(t * 1.7 + k * 2.3)), sp = Math.max(Math.pow(Math.max(0, 2 * d * nn[2] - L[2]), 14), Math.pow(tw, 40) * 0.9) * (0.65 + 0.35 * Math.sin(t * 3 + k));
+    if (sp < 0.22 || nn[2] < -0.1) return;
+    const [x, y] = P[k], r = S * 0.2 * sp;
+    const hg = g.createRadialGradient(x, y, 0, x, y, r * 0.9); hg.addColorStop(0, `hsla(${hue},100%,85%,${0.5 * sp})`); hg.addColorStop(1, 'transparent');
+    g.fillStyle = hg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.fillStyle = `rgba(255,255,255,${Math.min(1, sp)})`;
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.12, y - r * 0.12); g.lineTo(x + r, y); g.lineTo(x + r * 0.12, y + r * 0.12); g.lineTo(x, y + r); g.lineTo(x - r * 0.12, y + r * 0.12); g.lineTo(x - r, y); g.lineTo(x - r * 0.12, y - r * 0.12); g.closePath(); g.fill();
+  });
+  g.restore();
+}
+function v27HeroCrystals(g, w, h, t, dpr, ptr) {
+  if (!HERO.meshes) HERO.meshes = _heroMeshes();
+  const now = performance.now(), m = Math.min(w, h), wide = w > h * 1.15;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, sp = reduce ? 0.35 : 1;
+  // positions: around the card on a computer, peeking at the corners on a phone
+  HERO.pos = wide ? [[w * 0.135, h * 0.6, m * 0.27], [w * 0.875, h * 0.3, m * 0.13]] : [[w * 0.17, h * 0.8, m * 0.34], [w * 0.14, h * 0.075, m * 0.15]];
+  // light: follows the pointer, or turns slowly by itself (phones)
+  const auto = now - HERO.ptrAt > 3500;
+  const lpx = auto ? w * (0.5 + 0.42 * Math.cos(t * 0.45)) : ptr.x * w, lpy = auto ? h * (0.35 + 0.3 * Math.sin(t * 0.33)) : ptr.y * h;
+  // iridescent light streak on the "floor" under the cluster
+  const [hx, hy, hs] = HERO.pos[0];
+  g.save(); g.globalCompositeOperation = 'lighter'; g.translate(hx - (lpx - hx) * 0.12, hy + hs * 0.95); g.scale(1, 0.2);
+  const spread = hs * (0.18 + 0.06 * Math.sin(t * 0.7)); // light split into a rainbow, like through a prism
+  [[330, -2], [35, -1], [120, 0], [190, 1], [270, 2]].forEach(([hh, k]) => {
+    const bx = k * spread, rg = g.createRadialGradient(bx, 0, 0, bx, 0, hs * 0.9);
+    rg.addColorStop(0, `hsla(${hh},100%,62%,${0.16 + 0.05 * Math.sin(t * 1.1 + k)})`); rg.addColorStop(1, 'transparent');
+    g.fillStyle = rg; g.fillRect(bx - hs, -hs, hs * 2, hs * 2);
+  });
+  g.restore();
+  HERO.pos.forEach(([x, y, s], i) => {
+    HERO.spin[i] *= 0.965; HERO.flash[i] *= 0.92;
+    const bob = Math.sin(t * (0.6 + i * 0.2) + i) * s * 0.06;
+    const ry = t * (i ? 0.5 : 0.18) * sp + HERO.spin[i] + (ptr.x - 0.5) * 0.6, rx = (i ? 0.42 : 0.12) + (ptr.y - 0.5) * 0.35, rz = Math.sin(t * 0.3 + i) * 0.06;
+    _heroDraw(g, HERO.meshes[i], x, y + bob, s, ry, rx, rz, i ? 275 : 188, t, [lpx, lpy], dpr, 1 + HERO.flash[i] * 2.5);
+  });
+  // ✨ burst of prismatic shards
+  g.save(); g.globalCompositeOperation = 'lighter';
+  HERO.bursts = HERO.bursts.filter(b => now - b.t0 < 1600);
+  for (const b of HERO.bursts) {
+    const a = (now - b.t0) / 1600, x = b.x + b.vx * a * 1.6, y = b.y + b.vy * a * 1.6 + a * a * b.s * 1.4;
+    g.save(); g.translate(x, y); g.rotate(b.r + a * b.vr); g.globalAlpha = (1 - a) * 0.95;
+    g.fillStyle = `hsl(${b.hue},100%,72%)`; g.beginPath(); g.moveTo(0, -b.sz); g.lineTo(b.sz * 0.5, 0); g.lineTo(0, b.sz * 0.9); g.lineTo(-b.sz * 0.4, 0); g.closePath(); g.fill();
+    g.restore();
+  }
+  g.restore();
+}
+function v27HeroTap(clientX, clientY, dpr) {
+  const x = clientX * dpr, y = clientY * dpr;
+  HERO.pos.forEach(([cx, cy, s], i) => {
+    if (Math.hypot(x - cx, y - cy) > s * 1.1) return;
+    HERO.spin[i] += 2.6; HERO.flash[i] = 1;
+    for (let k = 0; k < 30; k++) { const a = Math.random() * Math.PI * 2, v = s * (0.8 + Math.random() * 1.6);
+      HERO.bursts.push({ t0: performance.now(), x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - s * 0.6, s, r: Math.random() * 6, vr: (Math.random() - 0.5) * 9, sz: s * (0.04 + Math.random() * 0.06), hue: Math.random() * 360 }); }
+    if (window.__v27moko) { const fr = ((typeof STATE !== 'undefined' && STATE.lang) || 'fr') === 'fr'; window.__v27moko.speak(fr ? (i ? '💎 Ooooh, ça brille !' : '✨ Woaaah, encore !') : (i ? '💎 Ooooh, shiny!' : '✨ Woaaah, again!'), 2400); window.__v27moko.hop(); }
   });
 }
 
