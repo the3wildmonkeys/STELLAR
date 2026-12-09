@@ -84,6 +84,9 @@ html, body {
 .studio-app.clean-mode .left-rack,
 .studio-app.clean-mode .right-rack,
 .studio-app.clean-mode .perf-deck { display: none !important; }
+/* V2.2 fix: with the top bar & racks hidden, the stage column was auto-placed into the 0×0 first cell → blank screen */
+.studio-app.clean-mode .center-col,
+body[data-profile="simple"] .studio-app .center-col { grid-row: 2; grid-column: 1 / -1; }
 
 /* Floating Restore UI button in clean mode */
 .clean-exit-btn {
@@ -1087,6 +1090,28 @@ body[data-profile="simple"] .right-rack,
 body[data-profile="simple"] .perf-deck,
 body[data-profile="simple"] .signal-flow-strip { display: none !important; }
 body[data-profile="simple"] .express-bar { display: flex; }
+/* V2.2 · 🌱 MODE DÉBUTANT : only what you need to make a clip — everything else is one tap away (🎛 Complet) */
+body[data-profile="simple"] #toggleLeftBtn,
+body[data-profile="simple"] #toggleRightBtn,
+body[data-profile="simple"] #openShareBtn,
+body[data-profile="simple"] .topbar .top-group ~ .top-group,
+body[data-profile="simple"] #expSimpleAiBtn { display: none !important; }
+@media (pointer: fine) { body[data-profile="simple"] #expSimpleFlipCamBtn { display: none !important; } }
+.mode-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); margin-left: 10px; flex-shrink: 0; }
+.mode-switch button { border: 0; background: transparent; color: var(--ink-dim); font: 700 10.5px var(--font-mono); letter-spacing: 0.04em; padding: 5px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.mode-switch button:hover { color: var(--ink); }
+.mode-switch button.active { background: var(--gold, #ffbe55); color: #140c02; }
+.mode-switch button[data-pick-profile="simple"].active { background: #57e3a8; color: #04140c; }
+@media (max-width: 760px) { .mode-switch { display: none; } }
+/* the choice on the welcome screen */
+.welcome-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 4px; }
+.welcome-mode .wm-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--ink); cursor: pointer; font: inherit; }
+.welcome-mode .wm-opt b { font-size: 14px; }
+.welcome-mode .wm-opt small { color: var(--ink-dim); font-size: 11px; }
+.welcome-mode .wm-opt:hover { border-color: var(--line-hi); }
+.welcome-mode .wm-opt.active { border-color: #57e3a8; background: rgba(87,227,168,0.1); box-shadow: 0 0 0 1px rgba(87,227,168,0.35), 0 0 22px rgba(87,227,168,0.15); }
+.welcome-mode .wm-opt[data-pick-profile="pro"].active { border-color: var(--gold, #ffbe55); background: rgba(255,190,85,0.1); box-shadow: 0 0 0 1px rgba(255,190,85,0.35), 0 0 22px rgba(255,190,85,0.15); }
+body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mode-switch button.active::after { content: ' ✓'; }
 
 /* ═══════════ 2ADVANCED × DARK CRYSTAL MOTION INTRO OVERLAY ═══════════ */
 .welcome-overlay {
@@ -1995,6 +2020,10 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         <div class="brand-title">STELLAR STUDIO</div>
         <div class="brand-sub">LIVE CLIP · AUDIO LAB</div>
       </div>
+      <div class="mode-switch" role="radiogroup" aria-label="Mode de l’interface">
+        <button type="button" role="radio" data-pick-profile="simple" title="Interface allégée : juste l’essentiel, gros boutons">🌱 DÉBUTANT</button>
+        <button type="button" role="radio" data-pick-profile="pro" title="Tous les réglages : sources, effets, calques, audio, labo">🎛 COMPLET</button>
+      </div>
     </div>
 
     <div class="top-group">
@@ -2820,6 +2849,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <button id="expSimpleDawBtn" class="btn audio-cta">🔊 CAPTER SON</button>
       <button id="expSimpleMp3Btn" class="btn">♪ MON MP3</button>
       <button id="expSimpleLookBtn" class="btn gold">✨ CHANGER LOOK</button>
+      <button id="expSimpleSceneBtn" class="btn" title="Une scène pixel animée qui bouge sur ton son (re-clique pour la suivante)">🎬 SCÈNE</button>
       <button id="expSimpleAiBtn" class="btn">🤖 FOND IA</button>
       <button id="expSimpleCompBtn" class="btn">👾 COMPAGNONS</button>
       <button id="expSimpleRecBtn" class="btn rec-btn">● FILMER</button>
@@ -3397,6 +3427,11 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <small id="goDawSub">YouTube, Spotify, Ableton, carte son…</small>
         </span>
       </button>
+    </div>
+
+    <div class="welcome-mode" role="radiogroup" aria-label="Choisis ton mode">
+      <button type="button" role="radio" class="wm-opt" data-pick-profile="simple"><b>🌱 Je débute</b><small>Interface allégée, gros boutons, l’essentiel</small></button>
+      <button type="button" role="radio" class="wm-opt" data-pick-profile="pro"><b>🎛 Studio complet</b><small>Tous les réglages, calques, audio, labo</small></button>
     </div>
 
     <div class="welcome-steps" aria-label="Comment ça marche">
@@ -12082,7 +12117,11 @@ function applyProfile(profile) {
   PREFS.profile = profile || 'pro';
   savePrefs();
   document.body.dataset.profile = PREFS.profile;
-  document.querySelectorAll('[data-pick-profile]').forEach(b => b.classList.toggle('active', b.dataset.pickProfile === PREFS.profile));
+  document.querySelectorAll('[data-pick-profile]').forEach(b => {
+    const on = b.dataset.pickProfile === PREFS.profile || (b.closest('.mode-switch, .welcome-mode') && b.dataset.pickProfile === 'pro' && PREFS.profile !== 'simple');
+    b.classList.toggle('active', on);
+    if (b.getAttribute('role') === 'radio') b.setAttribute('aria-checked', String(on));
+  });
 
   if (profile === 'creator') {
     STATE.aspect = '9:16'; $('aspectSelect').value = '9:16';
@@ -12927,7 +12966,7 @@ function initV75Community() {
   if (PREFS.customAccent) { $('customAccentPick').value = PREFS.customAccent; applyCustomAccent(PREFS.customAccent); }
   const isBootMobile = window.innerWidth <= 900 || (window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 1100);
   const hadSavedProfile = !!PREFS.profile;
-  applyProfile(PREFS.profile || (isBootMobile ? 'simple' : 'pro'));
+  applyProfile(PREFS.profile || 'simple'); // V2.2: first visit → 🌱 Débutant (one tap to 🎛 Complet)
   if (PREFS.skipWelcome) $('welcomeOverlay').classList.add('hidden');
   $('rememberWelcomeChk').checked = !!PREFS.skipWelcome;
 
@@ -13681,7 +13720,15 @@ function initV75Community() {
     showToast(EXP.comp.enabled ? '👾 COMPAGNONS ACTIVÉS' : 'COMPAGNONS OFF');
   };
   $('expSimpleRecBtn').onclick = toggleRecording;
-  $('expSwitchProBtn').onclick = () => { applyProfile('pro'); showToast('🎛 MODE STUDIO PRO ACTIVÉ'); };
+  $('expSwitchProBtn').onclick = () => { applyProfile('pro'); showToast('🎛 MODE COMPLET · tous les réglages'); };
+  if ($('expSimpleSceneBtn')) { // 🎬 one tap = the next animated pixel scene
+    let si = 0;
+    $('expSimpleSceneBtn').onclick = () => {
+      const list = PIXEL_SCENES.filter(s => s.v !== 'custom');
+      const s = list[si++ % list.length];
+      ensureSceneLayer(s.v); showToast('🎬 ' + s.l);
+    };
+  }
 
   $('expAiEnabled').onchange = e => {
     if (e.target.checked) setCamWorldFusion('aiBg');
