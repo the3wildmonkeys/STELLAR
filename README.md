@@ -24,6 +24,7 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 | **🎛 AUTO-DJ visuel** *(inédit)* | Le studio « mixe » les looks tout seul **sur le beat de ta musique** : un nouveau look toutes les 4 mesures, pile sur le temps. Lance un REC et laisse-le faire le montage visuel. |
 | **👾 Scènes pixel-art animées** | Des fonds d’écran vivants **sans image ni caméra**, qui respirent avec ton son : **🌊 Nuit Océan** (phare, lune, méduses, tortue), **⌨ Vagues ASCII**, **🌲 Forêt Lucioles**, **🌧 Ville sous la Pluie**, **🏔 Aurore Boréale**. Réglages *Calme ↔ Intense*, vitesse, taille des pixels. Et quand le son reste **à fond**… un **🌊 TSUNAMI** pixel traverse l’écran (ou au clic). Titres par-dessus en style **👾 Pixel 8-bit**. |
 | **🌙 Mode ASMR / Relax** | 1 tap : réactions au son ultra lentes, lumière douce, particules qui flottent, **zéro flash** (et 1 tap pour retrouver tes réglages). 4 ambiances : *Lune Douce, Bougie Chaude, Soie Aurore, Nuage Pastel*. Textes **🌙 Murmure** et **☁ Pastel**, animations **Respiration lente**, **Dérive douce** et **Apparition floue**. L’AUTO-DJ y reste dans les ambiances douces et change 2× moins souvent. |
+| **👁 Confort visuel** *(pensé pour tout le monde)* | Bouton **👁** en haut : interface en **100 / 125 / 150 %**, **contraste renforcé** (chaque bouton allumé affiche aussi « ON » ou un contour : jamais seulement une couleur), **titres toujours lisibles** (contour automatique si le titre se confond avec le fond, aussi dans l’export), **3 palettes lisibles par les personnes daltoniennes**, et **« Voir mon clip comme… »** : aperçu sans le rouge, sans le vert, sans le bleu, en noir & blanc ou en vue floue, pour vérifier que ton clip est lisible par tout ton public (l’export n’est pas modifié). Suit le réglage « plus de contraste » de ton appareil. |
 | **💡 Guide pas-à-pas** | Une bulle te dit toujours **la prochaine étape** : Source → Look → REC → Coupe & Export. |
 | **✨ Démo 1 clic** | Musique de démo + look + titre animé, **sans caméra ni micro** : parfait pour découvrir le studio en 2 secondes. |
 | **📱 Vraie version mobile** | Barre de commandes en bas avec un gros bouton **REC**, panneaux **Effets / Son / Calques** en volets coulissants, format **9:16** par défaut, Cut & Mix sur une colonne. |
@@ -51,7 +52,7 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **Calques :** titres, images/logos, spectre, paroles synchronisées `.lrc` / `.srt`.
 - **Post-Studio Cut & Mix :** timeline avec forme d’onde, découpe multi-segments, piste de mix avec fondus, recadrage `9:16` / `1:1` / `16:9` (remplir ou fond flou), titre de pochette, export MP4.
 - **Partage :** lien `#look=…` qui ouvre le studio avec ton réglage exact, QR code, partage natif sur mobile.
-- **Confort :** 4 thèmes, 4 profils (Express → Pro), **10 langues** (français, anglais, espagnol, portugais, italien, allemand, néerlandais, arabe, japonais, coréen), **Mode Doux** anti-flash (épilepsie).
+- **Confort :** 4 thèmes, 4 profils (Express → Pro), **10 langues** (français, anglais, espagnol, portugais, italien, allemand, néerlandais, arabe, japonais, coréen), **Mode Doux** anti-flash (épilepsie), **👁 Confort visuel** (taille du texte, contraste, daltonisme), respect du réglage « réduire les animations ».
 
 ---
 

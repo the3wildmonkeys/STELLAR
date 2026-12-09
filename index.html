@@ -1749,9 +1749,180 @@ body[data-profile="simple"] .express-bar { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .coach-pill, .look-strip, .left-rack, .right-rack { transition: none !important; }
 }
+
+/* ═══ V81 · CONFORT VISUEL (accessibilité) ═══ */
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* 1 · Taille de l'interface (le rendu vidéo n'est jamais touché) */
+body { --uiz: 1; }
+body[data-ui-scale="125"] { --uiz: 1.25; }
+body[data-ui-scale="150"] { --uiz: 1.5; }
+body[data-ui-scale="125"] .studio-app, body[data-ui-scale="150"] .studio-app {
+  grid-template-rows: calc(50px * var(--uiz)) 1fr;
+  grid-template-columns: calc(332px * var(--uiz)) 1fr calc(318px * var(--uiz));
+}
+body[data-ui-scale="125"] .studio-app.hide-left, body[data-ui-scale="150"] .studio-app.hide-left { grid-template-columns: 0px 1fr calc(318px * var(--uiz)); }
+body[data-ui-scale="125"] .studio-app.hide-right, body[data-ui-scale="150"] .studio-app.hide-right { grid-template-columns: calc(332px * var(--uiz)) 1fr 0px; }
+body[data-ui-scale="125"] .studio-app.hide-left.hide-right, body[data-ui-scale="150"] .studio-app.hide-left.hide-right { grid-template-columns: 0px 1fr 0px; }
+body[data-ui-scale] .studio-app.clean-mode { grid-template-rows: 0px 1fr; grid-template-columns: 0px 1fr 0px; }
+body[data-ui-scale="125"] .topbar, body[data-ui-scale="150"] .topbar { zoom: var(--uiz); overflow-x: auto; scrollbar-width: none; }
+body[data-ui-scale="125"] .left-rack, body[data-ui-scale="150"] .left-rack,
+body[data-ui-scale="125"] .right-rack, body[data-ui-scale="150"] .right-rack,
+body[data-ui-scale="125"] .look-strip, body[data-ui-scale="150"] .look-strip,
+body[data-ui-scale="125"] .coach-pill, body[data-ui-scale="150"] .coach-pill,
+body[data-ui-scale="125"] .stage-draw-dock, body[data-ui-scale="150"] .stage-draw-dock,
+body[data-ui-scale="125"] .a11y-pop, body[data-ui-scale="150"] .a11y-pop,
+body[data-ui-scale="125"] .edit-inspector, body[data-ui-scale="150"] .edit-inspector,
+body[data-ui-scale="125"] .edit-header, body[data-ui-scale="150"] .edit-header { zoom: var(--uiz); }
+@media (min-width: 901px) {
+  body[data-ui-scale="125"] .edit-shell, body[data-ui-scale="150"] .edit-shell {
+    max-width: calc(1460px * var(--uiz));
+    grid-template-rows: calc(52px * var(--uiz)) 1fr 196px; grid-template-columns: 1fr calc(350px * var(--uiz));
+  }
+}
+@media (max-width: 900px) {
+  body[data-ui-scale="125"] .studio-app, body[data-ui-scale="150"] .studio-app { grid-template-columns: 1fr !important; }
+  body[data-ui-scale] .left-rack, body[data-ui-scale] .right-rack { width: min(330px, calc(90vw / var(--uiz))); }
+}
+@media (max-width: 760px) {
+  body[data-ui-scale="125"] .studio-app, body[data-ui-scale="150"] .studio-app { grid-template-rows: calc(50px * var(--uiz)) 1fr !important; }
+  body[data-ui-scale] .left-rack, body[data-ui-scale] .right-rack,
+  body[data-ui-scale] .studio-app.hide-left .left-rack, body[data-ui-scale] .studio-app.hide-right .right-rack {
+    width: calc(100vw / var(--uiz)) !important;
+    height: calc(min(64dvh, 560px) / var(--uiz)) !important;
+    bottom: calc((64px + env(safe-area-inset-bottom)) / var(--uiz)) !important;
+  }
+  body[data-ui-scale] .mobile-dock button { font-size: calc(9.5px * var(--uiz)); }
+  body[data-ui-scale] .mobile-dock button .ic { font-size: calc(19px * var(--uiz)); }
+}
+
+/* 2 · Contraste renforcé + repères écrits (jamais seulement la couleur) */
+body.a11y-contrast {
+  --ink: #ffffff; --ink-dim: #dbe7f2; --ink-muted: #b3c3d3;
+  --line: rgba(200, 238, 255, 0.42); --line-hi: rgba(225, 247, 255, 0.8);
+  --bg-1: #05080d; --bg-2: #0b1019;
+}
+body.a11y-contrast :focus-visible { outline: 3px solid #ffd54a !important; outline-offset: 2px; }
+body.a11y-contrast .btn, body.a11y-contrast .fx-chip, body.a11y-contrast .sel,
+body.a11y-contrast select, body.a11y-contrast .world-btn, body.a11y-contrast .rack-tab,
+body.a11y-contrast .look-chip, body.a11y-contrast .pick-card { border-width: 1.5px !important; }
+body.a11y-contrast .btn.active, body.a11y-contrast .btn[aria-pressed="true"],
+body.a11y-contrast .fx-chip.on, body.a11y-contrast .world-btn.active, body.a11y-contrast .pal-swatch.active,
+body.a11y-contrast .look-chip.active, body.a11y-contrast .look-chip.on, body.a11y-contrast .rack-tab.active,
+body.a11y-contrast .pick-card.active {
+  outline: 2px solid #ffffff; outline-offset: 1px; color: #ffffff !important;
+}
+body.a11y-contrast .rack-tab.active, body.a11y-contrast .fx-chip.on > span:first-child { text-decoration: underline 2px; text-underline-offset: 3px; }
+body.a11y-contrast .fx-chip .led {
+  width: auto; height: auto; border-radius: 3px; padding: 1px 4px; opacity: 1;
+  background: transparent !important; box-shadow: none !important; border: 1px solid var(--ink-muted);
+  font: 700 8.5px/1.2 var(--font-mono); color: var(--ink-muted);
+}
+body.a11y-contrast .fx-chip .led::before { content: 'OFF'; }
+body.a11y-contrast .fx-chip.on .led { color: #05080d; background: #ffffff !important; border-color: #ffffff; }
+body.a11y-contrast .fx-chip.on .led::before { content: 'ON'; }
+body.a11y-contrast .pal-swatch.active::before { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 900 13px var(--font-ui); text-shadow: 0 0 3px #000, 0 0 2px #000; }
+body.a11y-contrast .pal-swatch { position: relative; }
+body.a11y-contrast .stage-audio-pill, body.a11y-contrast .coach-pill, body.a11y-contrast .look-strip,
+body.a11y-contrast .stage-draw-dock, body.a11y-contrast .stage-rec-pill { background: rgba(0, 0, 0, 0.9) !important; border-color: var(--line-hi) !important; }
+body.a11y-contrast small, body.a11y-contrast .hint, body.a11y-contrast .ctrl-label { color: var(--ink-dim) !important; }
+
+/* 3 · Palettes « lisibles par tous » */
+.pal-swatch.a11y { position: relative; }
+.pal-swatch.a11y::after { content: '👁'; position: absolute; right: -4px; bottom: -5px; font-size: 9px; line-height: 1; filter: drop-shadow(0 0 2px #000); }
+
+/* 4 · Voir mon clip comme… (aperçu uniquement, jamais exporté) */
+body[data-see="prot"] #stageCanvas, body[data-see="prot"] #editPreviewCanvas { filter: url(#cvdProt); }
+body[data-see="deut"] #stageCanvas, body[data-see="deut"] #editPreviewCanvas { filter: url(#cvdDeut); }
+body[data-see="trit"] #stageCanvas, body[data-see="trit"] #editPreviewCanvas { filter: url(#cvdTrit); }
+body[data-see="gray"] #stageCanvas, body[data-see="gray"] #editPreviewCanvas { filter: grayscale(1); }
+body[data-see="blur"] #stageCanvas, body[data-see="blur"] #editPreviewCanvas { filter: blur(3px) contrast(0.85); }
+.see-badge {
+  position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis;
+  z-index: 14; display: none; padding: 4px 10px; border-radius: 99px; background: rgba(5, 8, 13, 0.88); border: 1px solid rgba(255, 213, 74, 0.7);
+  color: #ffe9a6; font: 700 10.5px var(--font-mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer;
+}
+body[data-see]:not([data-see="none"]) .see-badge { display: block; }
+
+/* Panneau Confort visuel */
+.a11y-pop {
+  /* positions divisées par --uiz : le panneau reste centré et dans l'écran même agrandi */
+  position: fixed; top: calc(58px / var(--uiz)); left: calc(50vw / var(--uiz)); transform: translateX(-50%); z-index: 120;
+  width: min(440px, calc(94vw / var(--uiz)));
+  max-height: calc((100dvh - 80px) / var(--uiz)); overflow-y: auto;
+  background: var(--bg-1); border: 1px solid var(--line-hi); border-radius: 14px; padding: 14px 14px 12px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75); color: var(--ink); user-select: none;
+}
+.a11y-pop[hidden] { display: none; }
+.a11y-pop h3 { margin: 0 0 2px; font: 800 13px var(--font-ui); letter-spacing: .03em; display: flex; justify-content: space-between; align-items: center; }
+.a11y-pop .a11y-sub { color: var(--ink-dim); font-size: 11px; margin: 0 0 10px; }
+.a11y-pop .a11y-sec { margin-top: 12px; }
+.a11y-pop .a11y-lbl { font: 700 10px var(--font-mono); letter-spacing: .08em; color: var(--ink-dim); margin-bottom: 6px; text-transform: uppercase; }
+.a11y-seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.a11y-seg button {
+  appearance: none; flex: 1 1 auto; min-height: 34px; padding: 6px 9px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line-hi); background: var(--bg-2); color: var(--ink); font: 600 11.5px var(--font-ui);
+}
+.a11y-seg button[aria-pressed="true"] { background: var(--cyan-dim); border-color: var(--cyan); color: #fff; box-shadow: inset 0 0 0 1px var(--cyan); }
+.a11y-seg button[aria-pressed="true"]::before { content: '✓ '; }
+.a11y-pop .a11y-check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg-2); cursor: pointer; margin-top: 6px; font-size: 12px; line-height: 1.35; }
+.a11y-pop .a11y-check input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--cyan); }
+.a11y-pop .a11y-check small { display: block; color: var(--ink-dim); font-size: 10.5px; margin-top: 2px; }
+.a11y-pal-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.a11y-pal-row button { display: flex; align-items: center; gap: 7px; }
+.a11y-pal-row i { width: 30px; height: 16px; border-radius: 5px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.4); }
+.welcome-a11y-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11px; color: var(--ink-dim); }
+.welcome-a11y-row .a11y-seg button { min-height: 28px; flex: 0 0 auto; }
 </style>
 </head>
 <body>
+<!-- V81 · Simulation daltonisme (Machado 2009, sévérité 100 %) : appliquée à l'APERÇU seulement -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="cvdProt" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="cvdDeut" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="cvdTrit" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+  </defs>
+</svg>
+
+<div class="a11y-pop" id="a11yPop" role="dialog" aria-modal="false" aria-labelledby="a11yTitle" hidden>
+  <h3><span id="a11yTitle">👁 CONFORT VISUEL</span><button type="button" class="btn xs" id="a11yCloseBtn" aria-label="Fermer">✕</button></h3>
+  <p class="a11y-sub">Pour que tout le monde puisse utiliser le studio, et que ton clip soit lisible par tout ton public.</p>
+
+  <div class="a11y-sec">
+    <div class="a11y-lbl">Taille de l'interface</div>
+    <div class="a11y-seg">
+      <button type="button" data-ui-scale-pick="100" aria-pressed="true">100 %</button>
+      <button type="button" data-ui-scale-pick="125" aria-pressed="false">125 %</button>
+      <button type="button" data-ui-scale-pick="150" aria-pressed="false">150 %</button>
+    </div>
+  </div>
+
+  <label class="a11y-check"><input type="checkbox" id="a11yContrastChk" />
+    <span><b>Contraste renforcé</b><small>Textes et contours bien visibles. Chaque bouton allumé affiche aussi « ON » ou un contour blanc : jamais seulement une couleur.</small></span>
+  </label>
+  <label class="a11y-check"><input type="checkbox" id="a11yLegibleChk" checked />
+    <span><b>Titres toujours lisibles</b><small>Si la couleur d'un titre est trop proche du fond, le studio ajoute tout seul un contour (aussi dans la vidéo exportée).</small></span>
+  </label>
+
+  <div class="a11y-sec">
+    <div class="a11y-lbl">Voir mon clip comme…</div>
+    <div class="a11y-seg" id="a11ySeeSeg">
+      <button type="button" data-see-pick="none" aria-pressed="true">Vue normale</button>
+      <button type="button" data-see-pick="prot" aria-pressed="false">Sans le rouge</button>
+      <button type="button" data-see-pick="deut" aria-pressed="false">Sans le vert</button>
+      <button type="button" data-see-pick="trit" aria-pressed="false">Sans le bleu</button>
+      <button type="button" data-see-pick="gray" aria-pressed="false">Noir &amp; blanc</button>
+      <button type="button" data-see-pick="blur" aria-pressed="false">Vue floue</button>
+    </div>
+    <p class="a11y-sub" style="margin:6px 0 0">Simule protanopie, deutéranopie, tritanopie, absence de couleur et basse vision. <b>Aperçu seulement</b> : ta vidéo exportée ne change pas.</p>
+  </div>
+
+  <div class="a11y-sec">
+    <div class="a11y-lbl">Couleurs lisibles par tous (mondes 3D)</div>
+    <div class="a11y-seg a11y-pal-row" id="a11yPalRow"></div>
+  </div>
+</div>
+
 <!-- Hidden media sinks -->
 <video id="camAVideo" class="hidden-media" autoplay muted playsinline></video>
 <video id="camBVideo" class="hidden-media" autoplay muted playsinline></video>
@@ -1783,6 +1954,7 @@ body[data-profile="simple"] .express-bar { display: flex; }
       <button id="cleanModeBtn" class="btn sm" title="Plein écran propre (H)">⛶</button>
       <button id="openStyleBtn" class="btn sm gold" title="Thème, Style & Profil (Simple / Rose / Pixel / Pro)">🎨 STYLE</button>
       <button id="safeModeTopBtn" class="btn sm emerald" title="Mode Doux / Anti-Épilepsie (bloque stroboscopes & flashs brusques)" aria-pressed="false">🛡</button>
+      <button id="a11yTopBtn" class="btn sm" title="Confort visuel : texte plus grand, contraste, daltonisme, voir mon clip comme…" aria-label="Confort visuel" aria-haspopup="dialog" aria-expanded="false">👁</button>
       <button id="openShareBtn" class="btn sm" title="Partager le studio, copier ton Look ou générer un QR Code">📲</button>
       <button id="openGuideBtn" class="btn sm" title="Guide & Raccourcis">?</button>
       <select id="langSelect" class="sel compact" aria-label="Langue" title="Changer la langue en direct (Alt+L)">
@@ -2500,6 +2672,7 @@ body[data-profile="simple"] .express-bar { display: flex; }
       </div>
       <div class="stage-viewport" id="stageViewport">
         <canvas id="stageCanvas" width="1280" height="720"></canvas>
+        <div class="see-badge" id="seeBadge" role="status" aria-live="polite" title="Cliquer pour revenir à la vue normale"></div>
         <div id="stageHandles"></div>
         <div class="stage-safe-guide" id="stageSafeGuide" aria-hidden="true">
           <div class="safe-zone-right">ICÔNES TIKTOK/REELS</div>
@@ -3198,6 +3371,20 @@ body[data-profile="simple"] .express-bar { display: flex; }
           <span>🛡 <b>Mode Doux / Anti-Épilepsie</b> (désactive stroboscopes, flashs &amp; tremblements)</span>
           <input type="checkbox" id="welcomeSafeModeChk" />
         </label>
+
+        <div class="welcome-sec-label" style="margin-top:12px">3 · 👁 CONFORT VISUEL</div>
+        <div class="welcome-a11y-row">
+          <span>Taille du texte :</span>
+          <span class="a11y-seg">
+            <button type="button" data-ui-scale-pick="100" aria-pressed="true">100 %</button>
+            <button type="button" data-ui-scale-pick="125" aria-pressed="false">125 %</button>
+            <button type="button" data-ui-scale-pick="150" aria-pressed="false">150 %</button>
+          </span>
+          <span class="a11y-seg">
+            <button type="button" data-a11y-contrast-pick aria-pressed="false">Contraste renforcé</button>
+            <button type="button" data-a11y-open>👁 Daltonisme &amp; plus…</button>
+          </span>
+        </div>
       </div>
     </details>
 
@@ -3368,7 +3555,12 @@ const PALETTES = [
   { name: 'MAGMA GOLD',  c1: [1.00, 0.38, 0.16], c2: [1.00, 0.82, 0.32], c3: [0.92, 0.16, 0.42] },
   { name: 'ACID TOXIC',  c1: [0.22, 1.00, 0.62], c2: [0.72, 1.00, 0.25], c3: [0.14, 0.78, 0.92] },
   { name: 'CATHEDRAL',   c1: [0.82, 0.94, 1.00], c2: [0.50, 0.72, 1.00], c3: [1.00, 0.86, 0.64] },
-  { name: 'SYNTH VAPOR', c1: [1.00, 0.28, 0.76], c2: [0.24, 0.94, 1.00], c3: [0.64, 0.32, 1.00] }
+  { name: 'SYNTH VAPOR', c1: [1.00, 0.28, 0.76], c2: [0.24, 0.94, 1.00], c3: [0.64, 0.32, 1.00] },
+  // V81 · « Lisibles par tous » : couleurs Okabe-Ito, distinctes pour les 3 types de daltonisme,
+  // + une palette jouée uniquement sur la lumière (clair ↔ sombre)
+  { name: '👁 TOUS · BLEU OR',     c1: [0.34, 0.71, 0.91], c2: [0.90, 0.62, 0.00], c3: [0.94, 0.89, 0.26], a11y: true },
+  { name: '👁 TOUS · BLEU CORAIL', c1: [0.00, 0.45, 0.70], c2: [0.84, 0.37, 0.00], c3: [0.96, 0.96, 0.98], a11y: true },
+  { name: '👁 TOUS · LUMIÈRE',     c1: [1.00, 1.00, 1.00], c2: [0.45, 0.52, 0.66], c3: [1.00, 0.82, 0.48], a11y: true }
 ];
 
 const CAM_FX_LIST = [
@@ -3507,7 +3699,8 @@ const STATE = {
     halftone: 0,
     duotone: 0,
     duotoneStyle: 0,
-    safeMode: false
+    safeMode: false,
+    legibleText: true
   },
 
   pads: { drop: 0, glitch: 0, strobe: 0, nova: 0, kaleido: 0, invert: 0, zoom: 0 },
@@ -6918,6 +7111,83 @@ function removeSceneLayer() {
   restoreParkedLayers();
 }
 
+// ═══ V81 · TITRES TOUJOURS LISIBLES ═══
+// Mesure le fond derrière un titre (quelques pixels, 1 fois sur 10) et, si la couleur du titre en est
+// trop proche (contraste WCAG < 2.5 sur une bonne partie de la zone), dessine un contour opposé
+// (sombre sous un titre clair, clair sous un titre foncé). Marche avec tous les styles de texte.
+const LEGIBLE = { cache: new Map(), smp: null, off: null, tint: null };
+function _srgbLum(r, g, b) {
+  const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function _hexLum(hex) {
+  let h = String(hex || '').replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return 0.6;
+  return _srgbLum(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16));
+}
+function drawLegibleText(ctx, key, rx, ry, rw, rh, color, fs, drawFn) {
+  if (STATE.master.legibleText === false || !ctx.canvas) return drawFn(ctx);
+  const cw = ctx.canvas.width, ch = ctx.canvas.height;
+  const x0 = Math.max(0, Math.floor(rx)), y0 = Math.max(0, Math.floor(ry));
+  const x1 = Math.min(cw, Math.ceil(rx + rw)), y1 = Math.min(ch, Math.ceil(ry + rh));
+  if (x1 - x0 < 4 || y1 - y0 < 4) return drawFn(ctx);
+  let c = LEGIBLE.cache.get(key);
+  if (!c) { c = { n: 0, score: 0, low: false, halo: 'rgba(4,6,12,0.92)' }; LEGIBLE.cache.set(key, c); }
+  const measure = c.n++ % 10 === 0;
+  if (!measure && !c.low) return drawFn(ctx);
+  // Rendu du titre à part (sert à la mesure ET au contour)
+  const pad = Math.ceil(fs * 0.14);
+  const ox = x0 - pad, oy = y0 - pad, ow = (x1 - x0) + pad * 2, oh = (y1 - y0) + pad * 2;
+  const grow = cv => { if (cv.width < ow) cv.width = ow; if (cv.height < oh) cv.height = oh; return cv; };
+  const off = grow(LEGIBLE.off || (LEGIBLE.off = document.createElement('canvas')));
+  const tint = grow(LEGIBLE.tint || (LEGIBLE.tint = document.createElement('canvas')));
+  const o = off.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+  o.clearRect(0, 0, ow, oh);
+  o.translate(-ox, -oy);
+  drawFn(o);
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  if (measure) {
+    // Compare, point par point, la VRAIE couleur du titre dessiné (holo, feu… inclus) au fond juste derrière
+    try {
+      const SW = 64, SH = 16;
+      const s = LEGIBLE.smp || (LEGIBLE.smp = Object.assign(document.createElement('canvas'), { width: SW, height: SH * 2 }));
+      const sx = s.getContext('2d', { willReadFrequently: true });
+      sx.clearRect(0, 0, SW, SH * 2);
+      sx.drawImage(ctx.canvas, x0, y0, x1 - x0, y1 - y0, 0, 0, SW, SH);
+      sx.drawImage(off, pad, pad, x1 - x0, y1 - y0, 0, SH, SW, SH);
+      const d = sx.getImageData(0, 0, SW, SH * 2).data, half = SW * SH * 4;
+      let low = 0, n = 0, sumT = 0;
+      for (let i = 0; i < half; i += 4) {
+        const a = d[half + i + 3];
+        if (a < 110) continue;                          // pas de lettre ici
+        const lt = _srgbLum(d[half + i], d[half + i + 1], d[half + i + 2]);
+        const lb = _srgbLum(d[i], d[i + 1], d[i + 2]);
+        if ((Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05) < 2.5) low++;
+        sumT += lt; n++;
+      }
+      if (n >= 4) {
+        c.score = c.score * 0.5 + (low / n) * 0.5;
+        c.low = c.low ? c.score > 0.22 : c.score > 0.34;   // hystérésis : pas de clignotement
+        c.halo = (sumT / n) > 0.3 ? 'rgba(4,6,12,0.92)' : 'rgba(255,255,255,0.95)';
+      }
+    } catch (e) { c.low = false; }
+    if (!c.low) return drawFn(ctx);   // rendu direct : les styles gardent leurs fondus sur le fond
+  }
+  const tc = tint.getContext('2d');
+  tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, ow, oh);
+  tc.drawImage(off, 0, 0, ow, oh, 0, 0, ow, oh);
+  tc.globalCompositeOperation = 'source-in'; tc.fillStyle = c.halo; tc.fillRect(0, 0, ow, oh);
+  tc.globalCompositeOperation = 'source-over';
+  const r = Math.max(1.5, fs * 0.045);
+  for (let k = 0; k < 10; k++) {
+    const a = k / 10 * Math.PI * 2;
+    ctx.drawImage(tint, 0, 0, ow, oh, ox + Math.cos(a) * r, oy + Math.sin(a) * r, ow, oh);
+  }
+  ctx.drawImage(off, 0, 0, ow, oh, ox, oy, ow, oh);
+}
+
 function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
   const txt = layer.kind === 'lyrics'
     ? (getCurrentLyric() || STATE.audio.trackTitle || '♪ LYRICS READY')
@@ -6925,7 +7195,7 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
   const fs = Math.max(18, Math.round(bh * 0.54));
   if (layer.animT0 == null) layer.animT0 = t;
   const shortSide = Math.min(stageCanvas.width, stageCanvas.height);
-  renderStyledText(ctx, txt, x + bw / 2, y + bh / 2, fs, {
+  drawLegibleText(ctx, 'L' + layer.id, x - bw * 0.1, y - bh, bw * 1.2, bh * 3, layer.color || '#38f2ff', fs, c2 => renderStyledText(c2, txt, x + bw / 2, y + bh / 2, fs, {
     style: layer.textStyle || 'neon',
     anim: layer.textAnim || (layer.textStyle === 'wave' ? 'wave' : 'none'),
     font: layer.textFont || 'sans',
@@ -6938,7 +7208,7 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
     maxWidth: Math.max(bw * 0.98, shortSide * 0.12),
     minFs: Math.max(12, Math.round(shortSide * 0.02)),
     progress: layer.kind === 'lyrics' ? getCurrentLyricProgress() : null
-  });
+  }));
 }
 
 function getAudioModValue(bind) {
@@ -8239,7 +8509,7 @@ function paintEditFrame(ctx, w, h, curTime, totalKept, elapsedKept) {
       // Pochette: stays inside the TikTok/Reels safe zone (away from the UI buttons on the right)
       tx = w * 0.06; ty = EDIT.textPos === 'cornerTop' ? h * 0.12 : h * 0.84; align = 'left'; maxW = w * (w < h ? 0.72 : 0.6);
     }
-    renderStyledText(ctx, EDIT.overlayText, tx, ty, baseFs, {
+    drawLegibleText(ctx, 'edit', 0, ty - baseFs * 2.6, w, baseFs * 5.2, EDIT.textColor || '#38f2ff', baseFs, c2 => renderStyledText(c2, EDIT.overlayText, tx, ty, baseFs, {
       maxWidth: maxW,
       minFs,
       style: EDIT.textStyle || 'crystal',
@@ -8251,7 +8521,7 @@ function paintEditFrame(ctx, w, h, curTime, totalKept, elapsedKept) {
       elapsed: elapsedKept || curTime || 0,
       totalDur: totalKept || EDIT.duration || 10,
       beat: 0
-    });
+    }));
   }
 
   // Optional Watermark / Handle stamp
@@ -9389,9 +9659,10 @@ function buildDynamicControls() {
   const pr = $('worldPaletteRow');
   PALETTES.forEach((p, idx) => {
     const sw = document.createElement('button');
-    sw.className = 'pal-swatch' + (idx === STATE.world.palette ? ' active' : '');
+    sw.className = 'pal-swatch' + (p.a11y ? ' a11y' : '') + (idx === STATE.world.palette ? ' active' : '');
     sw.dataset.pal = idx;
-    sw.title = p.name;
+    sw.title = p.a11y ? p.name + ' — lisible par les personnes daltoniennes' : p.name;
+    sw.setAttribute('aria-label', 'Palette ' + p.name);
     const rgb = c => `rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`;
     sw.style.background = `linear-gradient(135deg, ${rgb(p.c1)}, ${rgb(p.c2)}, ${rgb(p.c3)})`;
     sw.onclick = () => setWorldPalette(idx);
@@ -12992,12 +13263,103 @@ function initV80Ux() {
   updateCoach(true);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   V81 · CONFORT VISUEL — taille de l'interface, contraste renforcé, titres lisibles,
+   « voir mon clip comme… » (daltonisme / N&B / vue floue), palettes lisibles par tous.
+   Réglages mémorisés sur l'appareil. Rien de tout ça ne change la vidéo exportée,
+   sauf « Titres toujours lisibles » (le contour automatique fait partie du rendu).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const A11Y_KEY = 'stellar_studio_a11y_v1';
+const A11Y = { scale: 100, contrast: false, legible: true, see: 'none' };
+const SEE_LABELS = {
+  prot: '👁 VUE SANS LE ROUGE (protanopie)', deut: '👁 VUE SANS LE VERT (deutéranopie)',
+  trit: '👁 VUE SANS LE BLEU (tritanopie)', gray: '👁 VUE NOIR & BLANC', blur: '👁 VUE FLOUE (basse vision)'
+};
+function applyA11y(save = true) {
+  const b = document.body;
+  if (A11Y.scale === 100) delete b.dataset.uiScale; else b.dataset.uiScale = String(A11Y.scale);
+  b.classList.toggle('a11y-contrast', !!A11Y.contrast);
+  b.dataset.see = A11Y.see;
+  STATE.master.legibleText = !!A11Y.legible;
+  document.querySelectorAll('[data-ui-scale-pick]').forEach(el => el.setAttribute('aria-pressed', String(Number(el.dataset.uiScalePick) === A11Y.scale)));
+  document.querySelectorAll('[data-a11y-contrast-pick]').forEach(el => el.setAttribute('aria-pressed', String(!!A11Y.contrast)));
+  document.querySelectorAll('[data-see-pick]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.seePick === A11Y.see)));
+  if ($('a11yContrastChk')) $('a11yContrastChk').checked = !!A11Y.contrast;
+  if ($('a11yLegibleChk')) $('a11yLegibleChk').checked = !!A11Y.legible;
+  const badge = $('seeBadge');
+  if (badge) badge.textContent = A11Y.see !== 'none' ? (SEE_LABELS[A11Y.see] + ' · aperçu seulement ✕') : '';
+  const on = A11Y.scale !== 100 || A11Y.contrast || A11Y.see !== 'none';
+  $('a11yTopBtn')?.classList.toggle('active', on);
+  if (save) { try { localStorage.setItem(A11Y_KEY, JSON.stringify(A11Y)); } catch (e) {} }
+  requestAnimationFrame(() => { try { layoutStageViewport(); } catch (e) {} });
+}
+function initV81Access() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(A11Y_KEY) || 'null'); } catch (e) {}
+  if (saved && typeof saved === 'object') {
+    if ([100, 125, 150].includes(saved.scale)) A11Y.scale = saved.scale;
+    A11Y.contrast = !!saved.contrast;
+    A11Y.legible = saved.legible !== false;
+    if (saved.see === 'none' || SEE_LABELS[saved.see]) A11Y.see = saved.see;
+  } else if (window.matchMedia?.('(prefers-contrast: more)').matches) {
+    A11Y.contrast = true;   // l'appareil demande déjà plus de contraste : on suit
+  }
+
+  // Panneau
+  const pop = $('a11yPop'), topBtn = $('a11yTopBtn');
+  const openPop = (open) => {
+    const show = open == null ? pop.hidden : open;
+    pop.hidden = !show;
+    topBtn.setAttribute('aria-expanded', String(show));
+    if (show) pop.querySelector('[data-ui-scale-pick][aria-pressed="true"]')?.focus();
+  };
+  topBtn.onclick = () => openPop();
+  $('a11yCloseBtn').onclick = () => { openPop(false); topBtn.focus(); };
+  document.querySelectorAll('[data-a11y-open]').forEach(el => el.onclick = () => openPop(true));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { openPop(false); topBtn.focus(); } });
+  addEventListener('pointerdown', e => {
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#a11yTopBtn, [data-a11y-open]')) openPop(false);
+  });
+
+  // Réglages
+  document.querySelectorAll('[data-ui-scale-pick]').forEach(el => el.onclick = () => { A11Y.scale = Number(el.dataset.uiScalePick); applyA11y(); });
+  document.querySelectorAll('[data-a11y-contrast-pick]').forEach(el => el.onclick = () => { A11Y.contrast = !A11Y.contrast; applyA11y(); });
+  $('a11yContrastChk').onchange = e => { A11Y.contrast = e.target.checked; applyA11y(); };
+  $('a11yLegibleChk').onchange = e => { A11Y.legible = e.target.checked; applyA11y(); };
+  document.querySelectorAll('[data-see-pick]').forEach(el => el.onclick = () => {
+    A11Y.see = el.dataset.seePick; applyA11y();
+    if (A11Y.see !== 'none') showToast('Aperçu « ' + el.textContent.trim() + ' » : ta vidéo exportée reste normale');
+  });
+  $('seeBadge').onclick = () => { A11Y.see = 'none'; applyA11y(); };
+
+  // Palettes lisibles par tous
+  const row = $('a11yPalRow');
+  const rgb = c => `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`;
+  PALETTES.forEach((p, idx) => {
+    if (!p.a11y) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.dataset.a11yPal = idx;
+    btn.setAttribute('aria-pressed', String(STATE.world.palette === idx));
+    btn.innerHTML = `<i style="background:linear-gradient(90deg, ${rgb(p.c1)}, ${rgb(p.c2)}, ${rgb(p.c3)})"></i>${p.name.replace('👁 TOUS · ', '')}`;
+    btn.onclick = () => { setWorldPalette(idx); showToast('🎨 Palette « ' + p.name.replace('👁 ', '') + ' » : lisible par tous'); };
+    row.appendChild(btn);
+  });
+  const _setPal = setWorldPalette;
+  setWorldPalette = function (idx) {
+    _setPal(idx);
+    document.querySelectorAll('[data-a11y-pal]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.a11yPal) === idx)));
+  };
+
+  applyA11y(false);
+}
+
 (function boot() {
   buildDynamicControls();
   wireEvents();
   initWebGL2();
   initV75Community();
   try { initV80Ux(); } catch (e) { console.warn('[V80 UX]', e); }
+  try { initV81Access(); } catch (e) { console.warn('[V81 Accès]', e); }
   layoutStageViewport();
   renderLayerList();
   updateSignalFlowBar();
