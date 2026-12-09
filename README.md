@@ -1,4 +1,4 @@
-# 🐒 STELLAR STUDIO V80 — ton studio clip musical, dans le navigateur
+# 🐒 STELLAR STUDIO V2 — ton studio clip musical, dans le navigateur
 
 > **1 lien · 0 installation · 0 compte · 0 filigrane · 100 % local.**
 > Filme, synchronise ton son, ajoute des effets 3D et des titres animés, coupe et exporte un **vrai MP4** — sans quitter ton navigateur.
@@ -7,7 +7,23 @@
 
 [![Stellar Studio : scène pixel Nuit Océan et son tsunami](assets/og-image.jpg)](https://the3wildmonkeys.github.io/STELLAR/)
 
-Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un seul fichier `index.html`** (~610 Ko). Pensé pour les musiciens, beatmakers, DJs, chanteurs, créateurs ASMR et TikTok / Reels / Shorts.
+Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un seul fichier `index.html`**. Pensé pour les musiciens, beatmakers, DJs, chanteurs, créateurs ASMR et TikTok / Reels / Shorts.
+
+---
+
+## ✨ Nouveautés V2 — mode full créa
+
+| | |
+|---|---|
+| **👾 8 nouvelles scènes pixel** | Des tableaux poétiques « hors du temps », animés et sensibles au son : **🐋 Baleine des Nuages**, **🚂 Train de Nuit**, **🕯 Chambre Lo-fi** (avec son chat qui dort), **🏮 Lanternes du Lac**, **🐪 Caravane des Dunes**, **🌆 Horizon Rétro**, **🪐 Station Orbitale**, **🌸 Arbre aux Pétales**. 14 scènes au total. |
+| **🖼 Ma Scène** | **Ta propre image ou vidéo** transformée en scène pixel-art vivante : palettes (Rétro 16, Game Boy, Coucher de soleil, Nuit, N&B), tramage, **reflet d’eau** qui ondule, météo (pluie, neige, étoiles, lucioles, pétales, poussière). Glisse-la sur la fenêtre (avec `Shift`) ou passe par 📚 Calques. Elle reste sur ton appareil. |
+| **🐒 MOKO, la mascotte voxel 3D** | Un petit singe en cubes avec son casque néon qui **danse sur ton beat** (bras levés sur le kick, tête qui balance, il cligne des yeux). Avec ses amis **🐈‍⬛ NEKO** et **🦉 HIBOU**. Moteur 3D voxel maison : zéro librairie, zéro téléchargement. 1 tap sur **🐒 MOKO** dans la barre des looks. |
+| **🎨 6 effets créatifs** | Miroir kaléido, Onde liquide, Mosaïque, Pellicule Super 8, Bulles qui montent sur le son, **Bichromie** (2 couleurs au choix ou au hasard). |
+| **⌨ 8 nouveaux filtres ASCII** | Braille, Binaire, Machine à écrire, Néon, Runes, Trame (halftone), Briques, Point de croix. |
+| **↺ Looks réversibles + RESET** | Re-clique un look pour **l’enlever** et retrouver tes réglages d’avant. Le bouton **↺ RESET** remet le rendu à zéro (tes textes, médias et ta caméra restent). |
+| **📚 Calques plus complets** | Chaque calque a son inspecteur : monde 3D (mode, palette, vitesse, zoom…), particules, mix caméra, ma scène. **Réinitialiser**, **Dupliquer** ou **Masquer** un calque en 1 clic. |
+| **🌍 19 langues** | + 中文, हिन्दी, Русский, Українська, Polski, Türkçe, Bahasa Indonesia, Tiếng Việt, Kiswahili. |
+| **📱 Mobile réparé** | L’interface s’affiche sur les vrais téléphones, aussi **en paysage** et sur les navigateurs plus anciens. |
 
 ---
 
@@ -33,6 +49,14 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ## 🖼 En images
 
+**✨ V2 · les 8 nouveaux tableaux pixel** (Baleine des Nuages, Train de Nuit, Chambre Lo-fi, Lanternes du Lac, Caravane des Dunes, Horizon Rétro, Station Orbitale, Arbre aux Pétales)
+
+![Les 8 nouvelles scènes pixel de la V2](assets/v2-scenes.jpg)
+
+**🐒 MOKO, 🐈‍⬛ NEKO et 🦉 HIBOU, les mascottes voxel qui dansent sur ton son**
+
+![Les mascottes voxel MOKO, NEKO et HIBOU](assets/v2-mascottes.jpg)
+
 | 👾 Scènes pixel qui réagissent au son | |
 |---|---|
 | ![Nuit Océan : phare, lune, méduses](assets/scene-ocean.jpg) | ![Le tsunami quand le son reste à fond](assets/tsunami.jpg) |
@@ -52,7 +76,7 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **Calques :** titres, images/logos, spectre, paroles synchronisées `.lrc` / `.srt`.
 - **Post-Studio Cut & Mix :** timeline avec forme d’onde, découpe multi-segments, piste de mix avec fondus, recadrage `9:16` / `1:1` / `16:9` (remplir ou fond flou), titre de pochette, export MP4.
 - **Partage :** lien `#look=…` qui ouvre le studio avec ton réglage exact, QR code, partage natif sur mobile.
-- **Confort :** 4 thèmes, 4 profils (Express → Pro), **10 langues** (français, anglais, espagnol, portugais, italien, allemand, néerlandais, arabe, japonais, coréen), **Mode Doux** anti-flash (épilepsie), **👁 Confort visuel** (taille du texte, contraste, daltonisme), respect du réglage « réduire les animations ».
+- **Confort :** 4 thèmes, 4 profils (Express → Pro), **19 langues** (français, anglais, espagnol, portugais, italien, allemand, néerlandais, arabe, japonais, coréen, chinois, hindi, russe, ukrainien, polonais, turc, indonésien, vietnamien, swahili), **Mode Doux** anti-flash (épilepsie), **👁 Confort visuel** (taille du texte, contraste, daltonisme), respect du réglage « réduire les animations ».
 
 ---
 
@@ -88,7 +112,7 @@ Tu peux aussi télécharger `index.html` et l’ouvrir directement. La caméra e
 
 ## 🧪 Sous le capot
 
-Zéro dépendance, zéro build : **WebGL2 écrit à la main** (pas de Three.js), WebAudio pour l'analyse du son, **WebCodecs** + un petit muxer MP4 maison pour l'export Turbo. Les scènes pixel sont générées par le code (aucune image), dessinées en basse résolution puis agrandies sans lissage. Le tout dans un seul fichier HTML.
+Zéro dépendance, zéro build : **WebGL2 écrit à la main** (pas de Three.js), WebAudio pour l'analyse du son, **WebCodecs** + un petit muxer MP4 maison pour l'export Turbo. Les scènes pixel sont générées par le code (aucune image), dessinées en basse résolution puis agrandies sans lissage. Les mascottes voxel sont dessinées par un mini moteur 3D maison (squelette d'os en cubes, faces cachées retirées, tri de profondeur) sur le canvas 2D. Le tout dans un seul fichier HTML.
 
 ---
 
