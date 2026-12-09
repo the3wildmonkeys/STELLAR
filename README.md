@@ -11,6 +11,21 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🎤 Nouveautés V2.3 — karaoké automatique
+
+![Karaoké : les paroles en bas de l’image, mot à mot, avec la petite boule](assets/v23-karaoke.jpg)
+
+| | |
+|---|---|
+| **🎤 Karaoké auto** | Charge ta chanson, clique **🎤 KARAOKÉ** : le studio **écoute la voix et écrit les paroles** en bas de l’image. Chaque mot s’allume en doré au moment où il est chanté, **la petite boule rebondit de mot en mot**, la ligne suivante s’affiche en dessous, et 3 points font le décompte après un long passage instrumental. En vidéo verticale, les lignes longues passent sur 2 rangées. |
+| **📝 Tes paroles, calées toutes seules** | Tu connais tes paroles ? Colle-les (une ligne = une ligne à l’écran) : le studio ne fait que **les caler sur ta voix**, mot à mot. Sinon il les devine, et tu peux **corriger** chaque ligne (✏️), régler un **décalage** et **enregistrer le .LRC** pour la prochaine fois. |
+| **🌍 Langues** | Français par défaut, et anglais, espagnol, italien, portugais, allemand ou détection automatique. Deux oreilles au choix : **⚡ Rapide** (~80 Mo) ou **🎯 Précis** (~250 Mo, mieux pour le chant). |
+| **🔒 Privé** | La reconnaissance (Whisper) tourne **dans ton navigateur** : ta chanson n’est envoyée nulle part. Seul le modèle est téléchargé, une fois. |
+
+Où le trouver : **🎤 KARAOKÉ** dans la barre du Mode Débutant, **menu du logo › 🎤 Karaoké** (aussi sur téléphone), **SON › 🎤 KARAOKÉ AUTO**, et tous les réglages dans **Calques › 🎤 KARAOKÉ**.
+
+---
+
 ## 🧩 Nouveautés V2.2 — écris ta scène
 
 ![Compose ta scène : 8 tableaux pixel écrits en une phrase](assets/v22-compose.jpg)
@@ -136,7 +151,7 @@ Zéro dépendance, zéro build : **WebGL2 écrit à la main** (pas de Three.js),
 ## 🔒 Vie privée
 
 Tout tourne dans ton navigateur (WebGL2, WebAudio, WebCodecs). **Ta caméra, ton micro, ta musique et tes vidéos ne sont envoyés nulle part.** Aucun compte, aucun traceur.
-Seule exception : si tu actives le **détourage IA**, le modèle MediaPipe est téléchargé depuis jsDelivr (le code du modèle seulement, ton image reste sur ton appareil).
+Seules exceptions : si tu actives le **détourage IA**, le modèle MediaPipe est téléchargé depuis jsDelivr (le code du modèle seulement, ton image reste sur ton appareil). Pour le **🎤 karaoké**, la librairie transformers.js (jsDelivr) et le modèle Whisper (Hugging Face) sont téléchargés une fois ; ta chanson reste sur ton appareil.
 
 ---
 

@@ -1691,6 +1691,15 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .look-chip.look-moko { font-weight: 800; color: #ffe0b8; }
 /* V2.2 · éléments de « Compose ta scène » */
 .cmp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+/* V2.3 · karaoké */
+.kara-box { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.kara-ta { width: 100%; box-sizing: border-box; resize: vertical; background: rgba(0,0,0,0.35); color: var(--ink, #eef7ff); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 500 11px/1.45 var(--font-mono, monospace); }
+.kara-edit summary { cursor: pointer; font-size: 11px; color: var(--ink-dim); padding: 2px 0; }
+.kara-edit[open] summary { margin-bottom: 4px; }
+.kara-note { font-size: 10px; color: var(--ink-dim); line-height: 1.35; }
+#karaPill { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 9999; min-width: 280px; max-width: 92vw; padding: 9px 16px 11px; border-radius: 14px; background: rgba(12,10,24,0.92); border: 1px solid rgba(255,210,63,0.5); color: #fff; font: 700 13px system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; pointer-events: none; }
+#karaPill i { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+#karaPill b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff4fa3); transition: width .3s; }
 .cmp-chip { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-dim); font: inherit; font-size: 10.5px; cursor: pointer; }
 .cmp-chip:hover { border-color: var(--line-hi); color: var(--ink); }
 .cmp-chip.on { border-color: var(--gold, #ffbe55); color: var(--ink); background: rgba(255,190,85,0.14); box-shadow: inset 0 0 0 1px rgba(255,190,85,0.25); }
@@ -2850,6 +2859,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <button id="expSimpleMp3Btn" class="btn">♪ MON MP3</button>
       <button id="expSimpleLookBtn" class="btn gold">✨ CHANGER LOOK</button>
       <button id="expSimpleSceneBtn" class="btn" title="Une scène pixel animée qui bouge sur ton son (re-clique pour la suivante)">🎬 SCÈNE</button>
+      <button id="expSimpleKaraBtn" class="btn" title="Les paroles de ta chanson en bas de l’écran, mot à mot, avec la petite boule">🎤 KARAOKÉ</button>
       <button id="expSimpleAiBtn" class="btn">🤖 FOND IA</button>
       <button id="expSimpleCompBtn" class="btn">👾 COMPAGNONS</button>
       <button id="expSimpleRecBtn" class="btn rec-btn">● FILMER</button>
@@ -3034,6 +3044,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           </div>
           <div class="ctrl-row">
             <button id="loadLyricsBtn" class="btn xs" style="flex:1">📝 CHARGER PAROLES (.LRC/.SRT)</button>
+            <button id="karaokeAutoBtn" class="btn xs gold" title="Le studio écoute ta chanson et affiche les paroles en bas, mot à mot, avec la petite boule">🎤 KARAOKÉ AUTO</button>
           </div>
         </div>
 
@@ -6814,6 +6825,365 @@ function getCurrentLyricProgress() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   V2.3 · 🎤 KARAOKÉ AUTO — the words of the song, detected and timed word by word,
+   with the little bouncing ball. Whisper runs IN the browser (transformers.js): the song
+   never leaves the computer (only the model is downloaded once, then cached).
+   If the singer pastes their own lyrics, the detection only serves to time them.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const KARA = { busy: false, pipe: null, pipeKey: '', lang: 'french', size: 'base' };
+const KARA_LANGS = [['french', 'Français'], ['english', 'English'], ['spanish', 'Español'], ['italian', 'Italiano'], ['portuguese', 'Português'], ['german', 'Deutsch'], ['auto', 'Auto (devine)']];
+const KARA_JUNK = /sous[- ]?titr|amara\.org|merci d.avoir regard|abonnez[- ]vous|radio[- ]canada|subtitles by|thanks for watching|transcri|♪/i;
+const _karaNorm = w => (w || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9À-ɏЀ-ӿ]+/g, '');
+
+function karaPill(msg, p) { // a small progress pill above the stage (DOM: never in the exported video)
+  let el = document.getElementById('karaPill');
+  if (msg == null) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'karaPill'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<span></span><i><b></b></i>'; document.body.appendChild(el);
+  }
+  el.querySelector('span').textContent = msg;
+  el.querySelector('b').style.width = Math.round(Math.max(0, Math.min(1, p || 0)) * 100) + '%';
+}
+
+async function karaokeLoadPipe(size, onProg) {
+  if (KARA.pipe && KARA.pipeKey === size) return KARA.pipe;
+  const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  T.env.allowLocalModels = false;
+  if (KARA.pipe && KARA.pipe.dispose) { try { await KARA.pipe.dispose(); } catch (_) {} }
+  // q8 on the CPU (wasm): works on every computer, as fast as the GPU for a song,
+  // and gives the right words (the q4 GPU decoder garbles Whisper).
+  KARA.pipe = await T.pipeline('automatic-speech-recognition', `onnx-community/whisper-${size}_timestamped`, {
+    device: 'wasm', dtype: 'q8', progress_callback: onProg
+  });
+  KARA.pipeKey = size;
+  return KARA.pipe;
+}
+
+// the song as 16 kHz mono, band-limited to the voice (less kick & cymbals for the recogniser)
+async function karaokeAudio16k() {
+  const ab = await (await fetch(AUDIO._deckUrl)).arrayBuffer();
+  const buf = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(ab);
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = buf;
+  const hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 140;
+  const lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5500;
+  src.connect(hp).connect(lp).connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+
+// windows of ≤ 28 s, cut in the quietest 0.4 s between 18 and 28 s (so a word is rarely split)
+function karaokeWindows(x) {
+  const SR = 16000, out = []; let a = 0;
+  while (a < x.length) {
+    if (x.length - a <= 28 * SR) { out.push([a, x.length]); break; }
+    let best = a + 28 * SR, bestE = Infinity;
+    for (let s = a + 18 * SR; s < a + 28 * SR - 0.4 * SR; s += 0.1 * SR) {
+      let e = 0; for (let i = s; i < s + 0.4 * SR; i += 4) e += x[i] * x[i];
+      if (e < bestE) { bestE = e; best = s + 0.2 * SR; }
+    }
+    best = Math.round(best); out.push([a, best]); a = best;
+  }
+  return out;
+}
+
+// recognised words → lines a singer reads at a glance
+function karaokeLinesFromWords(words) {
+  const MAX = 38, chars = ws => ws.reduce((n, x) => n + x.w.length + 1, 0) - 1;
+  // 1 · sung phrases: cut on punctuation, on a breath (gap), or after 7 s
+  const phrases = []; let cur = null;
+  for (const wd of words) {
+    const prev = cur && cur[cur.length - 1];
+    if (!cur || wd.t - prev.e > 0.6 || /[.!?;:…,]$/.test(prev.w) || wd.t - cur[0].t > 10) { cur = []; phrases.push(cur); }
+    cur.push(wd);
+  }
+  // 2 · a tiny phrase sticks to its neighbour when both fit on one line
+  for (let k = phrases.length - 1; k > 0; k--) {
+    const a = phrases[k - 1], b = phrases[k];
+    if ((chars(b) < 12 || chars(a) < 12) && chars(a) + chars(b) + 1 <= MAX && b[0].t - a[a.length - 1].e < 0.8) { a.push(...b); phrases.splice(k, 1); }
+  }
+  // 3 · a long phrase splits into balanced lines
+  const lines = [];
+  for (const ph of phrases) {
+    const n = Math.ceil(chars(ph) / MAX);
+    if (n <= 1) { lines.push(ph); continue; }
+    let start = 0;
+    for (let part = 1; part < n; part++) {
+      const target = chars(ph) * part / n; let acc = 0, best = start + 1, bd = Infinity;
+      for (let k = 0; k < ph.length - 1; k++) {
+        acc += ph[k].w.length + 1;
+        // close to the middle, and better where the singer breathes (a gap between two words)
+        const d = Math.abs(acc - target) - 30 * Math.min(0.5, Math.max(0, ph[k + 1].t - ph[k].e));
+        if (k >= start && d < bd) { bd = d; best = k + 1; }
+      }
+      lines.push(ph.slice(start, best)); start = best;
+    }
+    lines.push(ph.slice(start));
+  }
+  return lines.filter(ws => ws.length).map((ws, k, all) => {
+    const prevLine = all[k - 1];
+    if (!prevLine || /[.!?…]$/.test(prevLine[prevLine.length - 1].w)) ws[0].w = ws[0].w.charAt(0).toUpperCase() + ws[0].w.slice(1);
+    return { time: ws[0].t, end: ws[ws.length - 1].e, text: ws.map(x => x.w).join(' '), words: ws };
+  });
+}
+
+// the singer's own lyrics, timed with the recognised words (word alignment, like a diff)
+function karaokeAlignRef(refText, hyp) {
+  const refLines = refText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const R = []; refLines.forEach((ln, li) => ln.split(/\s+/).forEach(w => R.push({ w, li, n: _karaNorm(w) })));
+  const H = hyp.map(h => ({ ...h, n: _karaNorm(h.w) }));
+  const n = R.length, m = H.length;
+  if (!n) return null;
+  const sub = (a, b) => a === b ? 0 : (a.length > 2 && b.length > 2 && (a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3)))) ? 0.6 : 1.2;
+  const D = new Float64Array((n + 1) * (m + 1)), W = m + 1; // 64-bit: the backtrack compares sums exactly
+  for (let i = 0; i <= n; i++) D[i * W] = i; for (let j = 0; j <= m; j++) D[j] = j;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    D[i * W + j] = Math.min(D[(i - 1) * W + j - 1] + sub(R[i - 1].n, H[j - 1].n), D[(i - 1) * W + j] + 1, D[i * W + j - 1] + 1);
+  let i = n, j = m, hits = 0;
+  while (i > 0 && j > 0) {
+    const d = D[i * W + j], s = sub(R[i - 1].n, H[j - 1].n);
+    if (d === D[(i - 1) * W + j - 1] + s) { if (s < 1) { R[i - 1].t = H[j - 1].t; R[i - 1].e = H[j - 1].e; hits += s === 0 ? 1 : 0.5; } i--; j--; }
+    else if (d === D[(i - 1) * W + j] + 1) i--; else j--;
+  }
+  // words without a match: spread between their timed neighbours
+  const anch = R.map((r, k) => r.t != null ? k : -1).filter(k => k >= 0);
+  if (!anch.length) return { lines: null, score: 0 };
+  for (let k = 0; k < n; k++) if (R[k].t == null) {
+    const a = anch.filter(x => x < k).pop(), b = anch.find(x => x > k);
+    if (a == null) { R[k].t = R[b].t - (b - k) * 0.4; }
+    else if (b == null) { R[k].t = R[a].e + (k - a - 1) * 0.4; }
+    else { R[k].t = R[a].e + (R[b].t - R[a].e) * (k - a) / (b - a); }
+    R[k].e = R[k].t + 0.3;
+  }
+  for (let k = 1; k < n; k++) if (R[k].t < R[k - 1].t) R[k].t = R[k - 1].t + 0.05;
+  for (let k = 0; k < n; k++) R[k].e = Math.max(R[k].t + 0.08, Math.min(R[k].e, k + 1 < n ? R[k + 1].t : R[k].e));
+  const lines = refLines.map((_, li) => {
+    const ws = R.filter(r => r.li === li).map(r => ({ w: r.w, t: Math.max(0, r.t), e: Math.max(0, r.e) }));
+    return { time: ws[0].t, end: ws[ws.length - 1].e, text: ws.map(x => x.w).join(' '), words: ws };
+  });
+  return { lines, score: hits / n };
+}
+
+function karaokeLayer() {
+  let L = STATE.layers.find(l => l.kind === 'lyrics');
+  if (!L) { $('addLyricsLayerBtn').click(); L = STATE.layers.find(l => l.kind === 'lyrics'); }
+  if (L && L.karaoke == null) Object.assign(L, { karaoke: true, x: 0.5, y: 0.86, w: 0.9, h: 0.16, color: '#ffd23f', name: '🎤 KARAOKÉ' });
+  if (L) { L.visible = true; STATE.selectedLayerId = L.id; }
+  renderLayerList();
+  return L;
+}
+
+async function karaokeAuto() {
+  if (KARA.busy) return;
+  if (!AUDIO.deckLoaded || !AUDIO._deckUrl) {
+    showToast('🎵 Charge d’abord ta chanson (♪ MON MP3), puis 🎤 KARAOKÉ');
+    $('audioFileInput').click(); return;
+  }
+  const L = karaokeLayer(); if (!L) return;
+  KARA.busy = true;
+  try {
+    karaPill('🎤 Prépare la chanson…', 0.02);
+    const x = await karaokeAudio16k();
+    const files = {};
+    const pipe = await karaokeLoadPipe(KARA.size, e => {
+      if (e.status !== 'progress' || !e.total) return;
+      files[e.file] = [e.loaded, e.total];
+      const v = Object.values(files), got = v.reduce((s, f) => s + f[0], 0), tot = v.reduce((s, f) => s + f[1], 0);
+      karaPill(`🧠 Télécharge l’oreille du studio (1re fois) · ${Math.round(got / 1048576)} / ${Math.round(tot / 1048576)} Mo`, 0.05 + 0.25 * got / tot);
+    });
+    const wins = karaokeWindows(x), words = [];
+    for (let k = 0; k < wins.length; k++) {
+      const [a, b] = wins[k], off = a / 16000;
+      karaPill(`🎤 J’écoute la chanson… ${Math.round(100 * k / wins.length)} %`, 0.3 + 0.68 * k / wins.length);
+      const opts = { return_timestamps: 'word', task: 'transcribe' };
+      if (KARA.lang !== 'auto') opts.language = KARA.lang;
+      const r = await pipe(x.subarray(a, b), opts);
+      const ws = [];
+      for (const c of r.chunks || []) {
+        const raw = c.text || '', w = raw.trim(), t = off + (c.timestamp?.[0] ?? 0), e = off + (c.timestamp?.[1] ?? c.timestamp?.[0] ?? 0);
+        if (!w || e < t) continue;
+        const last = ws[ws.length - 1];
+        // a piece without a leading space (or after an apostrophe) belongs to the previous word: jusqu' + au, au + -dessus
+        if (last && (!/^\s/.test(raw) || /^[-'’]/.test(w) || /['’]$/.test(last.w))) { last.w += w; last.e = e; continue; }
+        ws.push({ w, t, e });
+      }
+      for (let n = ws.length - 1; n >= 0; n--) if (ws[n].e - ws[n].t >= 6) ws.splice(n, 1);
+      const txt = ws.map(c => c.w).join(' ');
+      const uniq = new Set(ws.map(c => _karaNorm(c.w))).size;
+      if (!ws.length || KARA_JUNK.test(txt) || (ws.length > 12 && uniq / ws.length < 0.25)) continue; // silence / hallucination
+      words.push(...ws.filter(c => c.t >= (words.length ? words[words.length - 1].t : -1)));
+    }
+    // Whisper lets the first word of a phrase start during the silence before it: start it when it is sung
+    words.forEach((wd, k) => {
+      const maxDur = 0.3 + 0.11 * wd.w.length, prev = words[k - 1];
+      if (wd.e - wd.t > maxDur * 2.2 && (!prev || /[.!?;:…,]$/.test(prev.w))) wd.t = wd.e - maxDur * 1.3;
+    });
+    let lines, msg;
+    const ref = (L.karaRef || '').trim();
+    if (ref) {
+      const al = karaokeAlignRef(ref, words);
+      if (al && al.lines && al.score >= 0.12) { lines = al.lines; msg = `🎤 TES PAROLES SONT CALÉES · ${lines.length} lignes (${Math.round(al.score * 100)} % des mots reconnus)`; }
+    }
+    if (!lines) {
+      lines = karaokeLinesFromWords(words);
+      msg = lines.length ? `🎤 ${lines.length} LIGNES DÉTECTÉES · corrige-les si besoin (✏️ dans le calque)` : '🎤 Aucune voix reconnue… essaie « Précis » ou colle tes paroles';
+      if (ref) msg = '🎤 Paroles collées difficiles à caler : voici ce que j’ai entendu';
+    }
+    if (lines.length) { STATE.audio.lyrics = lines; L.karaoke = true; }
+    karaPill(null); showToast(msg);
+    renderLayerInspector();
+  } catch (err) {
+    console.warn('karaoke', err);
+    karaPill(null);
+    showToast('🎤 Détection impossible ici (' + (err && err.message ? err.message.slice(0, 60) : 'erreur') + ') · charge un .LRC à la place');
+  } finally { KARA.busy = false; }
+}
+
+const _karaT = s => { const m = Math.floor(s / 60), r = s - m * 60; return `[${String(m).padStart(2, '0')}:${r.toFixed(2).padStart(5, '0')}]`; };
+function karaokeToLrc() { return STATE.audio.lyrics.map(l => _karaT(l.time) + ' ' + l.text).join('\n'); }
+// the singer fixed a line: keep the word timing when the word count did not change, else spread the words in the line
+function karaokeApplyEdit(raw) {
+  const old = STATE.audio.lyrics;
+  STATE.audio.lyrics = parseLyricsText(raw).map(l => {
+    const prev = old.find(o => Math.abs(o.time - l.time) < 0.06);
+    const ws = l.text.split(/\s+/).filter(Boolean);
+    if (prev && prev.words && prev.words.length === ws.length) return { ...l, end: prev.end, words: prev.words.map((w, k) => ({ ...w, w: ws[k] })) };
+    return { ...l, end: prev ? prev.end : undefined };
+  });
+}
+
+// words of a line, with times (evenly spread when the line came from a plain .LRC)
+function _karaWords(list, i) {
+  const l = list[i];
+  if (l.words && l.words.length) return l.words;
+  if (l._w && l._wKey === l.text) return l._w;
+  const next = list[i + 1], end = l.end || (next ? Math.min(next.time - 0.15, l.time + 6) : l.time + 4);
+  const ws = l.text.split(/\s+/).filter(Boolean), tot = ws.reduce((s, w) => s + w.length + 1, 0);
+  let acc = 0;
+  l._w = ws.map(w => { const t = l.time + (end - l.time) * acc / tot; acc += w.length + 1; return { w, t, e: l.time + (end - l.time) * acc / tot }; });
+  l._wKey = l.text;
+  return l._w;
+}
+
+function drawKaraokeLayer(ctx, layer, x, y, bw, bh) {
+  const list = STATE.audio.lyrics;
+  const cur = (AUDIO.deckEl.currentTime || 0) + (layer.karaOffset || 0) / 1000;
+  const safe = !!STATE.master.safeMode;
+  const sungCol = layer.color || '#ffd23f', ballCol = layer.ballColor || '#ff4fa3';
+  const font = fs => `900 ${fs}px "Segoe UI Black","Arial Black","Segoe UI",system-ui,sans-serif`;
+  if (!list.length) {
+    const msg = AUDIO.deckLoaded ? '🎤 KARAOKÉ · clique DÉTECTER' : '🎤 KARAOKÉ · charge ta chanson';
+    let fs = Math.round(bh * 0.24); ctx.save(); ctx.font = font(fs);
+    const mw = ctx.measureText(msg).width; if (mw > bw * 0.95) { fs = Math.floor(fs * bw * 0.95 / mw); ctx.font = font(fs); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillText(msg, x + bw / 2, y + bh / 2); ctx.restore();
+    return;
+  }
+  // the line on screen: the one being sung, or the next one when it is less than 2.5 s away
+  let i = -1; for (let k = 0; k < list.length; k++) { if (list[k].time <= cur + 0.0001) i = k; else break; }
+  const endOf = k => { const ws = _karaWords(list, k); return ws[ws.length - 1].e; };
+  if (i < 0 || (cur > endOf(i) + 0.6 && list[i + 1] && list[i + 1].time - cur < 2.5)) i = Math.min(list.length - 1, i + 1);
+  if (i >= 0 && cur > endOf(i) + 1.4 && !(list[i + 1] && list[i + 1].time - cur < 2.5)) i = -1; // instrumental: screen clear
+  if (i < 0 || (i === 0 && list[0].time - cur > 2.5)) return;
+  const words = _karaWords(list, i);
+  const fadeIn = Math.max(0, Math.min(1, 1 - (words[0].t - cur - 2.2) / 0.3));
+  const fadeOut = Math.max(0, Math.min(1, 1 - (cur - endOf(i) - 1.0) / 0.4));
+  const A = Math.min(fadeIn, fadeOut);
+  if (A <= 0.01) return;
+
+  ctx.save(); ctx.globalAlpha *= A;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  // sizes: the sung line big, the next one smaller below
+  const maxW = bw * 0.96;
+  let fs = Math.round(bh * 0.4);
+  ctx.font = font(fs);
+  const lineW = ws => ws.reduce((s, w) => s + ctx.measureText(w.w).width, 0) + ctx.measureText(' ').width * (ws.length - 1);
+  // one row, or two balanced rows when one row would make the words too small (vertical video)
+  let rows = [words], tw = lineW(words);
+  if (tw > maxW && fs * maxW / tw < bh * 0.3 && words.length > 1) {
+    const tot = tw; let best = 1, bd = Infinity;
+    for (let s = 1; s < words.length; s++) { const d = Math.abs(lineW(words.slice(0, s)) - tot / 2); if (d < bd) { bd = d; best = s; } }
+    rows = [words.slice(0, best), words.slice(best)];
+    fs = Math.round(bh * 0.3); ctx.font = font(fs);
+  }
+  tw = Math.max(...rows.map(lineW));
+  if (tw > maxW) { fs = Math.max(12, Math.floor(fs * maxW / tw)); ctx.font = font(fs); tw = Math.max(...rows.map(lineW)); }
+  const nextL = list[i + 1] && list[i + 1].time - endOf(i) < 8 ? list[i + 1] : null;
+  const rowH = fs * 1.55, nfs = Math.round(fs * 0.62); // room for the ball between the two rows
+  const blockH = rowH * (rows.length - 1) + (nextL ? fs * 0.95 : 0);
+  const baseY = y + bh * 0.62 - blockH / 2; // first row's baseline: the whole block stays centred on the layer
+  // a soft band behind the words so they read on any picture
+  const padX = fs * 0.6;
+  ctx.save(); ctx.globalAlpha *= 0.42; ctx.fillStyle = '#05060d';
+  ctx.beginPath(); ctx.roundRect(x + bw / 2 - tw / 2 - padX, baseY - fs * 1.05, tw + padX * 2, fs * 1.4 + blockH + (nextL ? nfs * 0.2 : 0), fs * 0.45); ctx.fill(); ctx.restore();
+
+  const sp = ctx.measureText(' ').width, pos = [];
+  rows.forEach((row, ri) => {
+    let wx = x + bw / 2 - lineW(row) / 2; const ry = baseY + ri * rowH;
+    row.forEach(w => {
+      const ww = ctx.measureText(w.w).width; pos.push([wx, ww, ry]);
+      ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = Math.max(3, fs * 0.12); ctx.strokeText(w.w, wx, ry);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(w.w, wx, ry);
+      const p = Math.max(0, Math.min(1, (cur - w.t) / Math.max(0.08, w.e - w.t)));
+      if (p > 0) { // the sung part of the word turns gold
+        ctx.save(); ctx.beginPath(); ctx.rect(wx - 2, ry - fs * 1.2, (ww + 4) * p, fs * 1.6); ctx.clip();
+        if (!safe) { ctx.shadowColor = sungCol; ctx.shadowBlur = fs * 0.35; }
+        ctx.fillStyle = sungCol; ctx.fillText(w.w, wx, ry); ctx.restore();
+      }
+      wx += ww + sp;
+    });
+  });
+
+  // the little ball hops onto each word as it starts
+  const r = Math.max(6, fs * 0.2), hop = Math.min(fs * 1.0, bh * 0.5);
+  let bx, by, squash = 0, ballA = 1;
+  const cx = k => pos[k][0] + pos[k][1] / 2, cy = k => pos[k][2] - fs * 0.92;
+  const k = words.findIndex((w, n) => cur >= w.t && (n + 1 >= words.length || cur < words[n + 1].t));
+  if (cur < words[0].t) { // arrives from the left during the last 0.7 s
+    const u = Math.max(0, Math.min(1, 1 - (words[0].t - cur) / 0.7));
+    const sx = pos[0][0] - fs * 1.2;
+    bx = sx + (cx(0) - sx) * u; by = cy(0) - hop * 4 * u * (1 - u) - (1 - u) * hop * 0.3; ballA = Math.min(1, u * 3);
+  } else if (k >= 0 && k + 1 < words.length) {
+    const a = words[k].t, b = words[k + 1].t, u = Math.max(0, Math.min(1, (cur - a) / Math.max(0.05, b - a)));
+    const h = Math.min(hop, Math.abs(cx(k + 1) - cx(k)) * 0.9 + fs * 0.25);
+    bx = cx(k) + (cx(k + 1) - cx(k)) * u; by = cy(k) + (cy(k + 1) - cy(k)) * u - h * 4 * u * (1 - u);
+    squash = Math.max(0, 1 - (cur - a) / 0.09);
+  } else { // last word: the ball settles, then fades with the line
+    bx = cx(words.length - 1); by = cy(words.length - 1); squash = Math.max(0, 1 - (cur - words[words.length - 1].t) / 0.09);
+  }
+  ctx.save(); ctx.globalAlpha *= ballA;
+  ctx.translate(bx, by);
+  ctx.scale(1 + squash * 0.2, 1 - squash * 0.18);
+  if (!safe) { ctx.shadowColor = ballCol; ctx.shadowBlur = r * 2.2; }
+  const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4 - r, r * 0.15, 0, -r, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, ballCol); g.addColorStop(1, '#7a0f45');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -r, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // countdown dots before a line that starts after a long silence
+  const prevEnd = i > 0 ? endOf(i - 1) : -99, lead = words[0].t - cur;
+  if (words[0].t - prevEnd > 3 && lead > 0 && lead < 2.2) {
+    const n = Math.ceil(lead / 0.7), dr = Math.max(4, fs * 0.14);
+    for (let d = 0; d < 3; d++) {
+      ctx.fillStyle = d < n ? sungCol : 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.arc(x + bw / 2 - tw / 2 + d * dr * 3.2 + dr, baseY - fs * 1.6, dr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // the next line, smaller and dimmer, to see what comes
+  if (nextL) {
+    const nws = _karaWords(list, i + 1);
+    ctx.font = font(nfs);
+    const ntxt = nws.map(w => w.w).join(' ');
+    let ntw = ctx.measureText(ntxt).width, s = 1; if (ntw > maxW) { s = maxW / ntw; ntw = maxW; }
+    ctx.save(); ctx.translate(x + bw / 2 - ntw / 2, baseY + rowH * (rows.length - 1) + fs * 0.95); ctx.scale(s, s);
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = Math.max(2, nfs * 0.1); ctx.strokeText(ntxt, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fillText(ntxt, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    V80 · PIXEL SCENES — animated pixel-art & ASCII backdrops that breathe with the sound.
    Calm by default (ASMR-friendly, no flashes); "Calme ↔ Intense" sets the reactivity,
    and when the music stays loud long enough… a pixel TSUNAMI rolls across the screen. 🌊
@@ -8269,6 +8639,7 @@ function drawLegibleText(ctx, key, rx, ry, rw, rh, color, fs, drawFn) {
 }
 
 function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
+  if (layer.kind === 'lyrics' && layer.karaoke) { drawKaraokeLayer(ctx, layer, x, y, bw, bh); return; }
   const txt = layer.kind === 'lyrics'
     ? (getCurrentLyric() || STATE.audio.trackTitle || '♪ LYRICS READY')
     : (layer.text || 'STELLAR STUDIO');
@@ -8731,7 +9102,29 @@ function renderLayerInspector() {
     html += `
       <div class="ctrl-row">
         <button id="inspLoadLrcBtn" class="btn xs emerald" style="flex:1">📁 CHARGER .LRC / .SRT</button>
-        <input type="color" id="inspColor" value="${L.color || '#eef7ff'}" style="width:36px;height:26px;border:1px solid var(--line);background:none;cursor:pointer" />
+        <input type="color" id="inspColor" value="${L.color || '#eef7ff'}" title="Couleur des mots chantés" style="width:36px;height:26px;border:1px solid var(--line);background:none;cursor:pointer" />
+      </div>
+      <label class="toggle-line"><span>🎤 Mode karaoké (mot à mot + petite boule)</span><input type="checkbox" id="inspKaraOn" ${L.karaoke ? 'checked' : ''} /></label>
+      <div class="kara-box">
+        <textarea id="inspKaraRef" class="kara-ta" rows="4" placeholder="Facultatif : colle ici tes paroles (une ligne = une ligne à l’écran). Sinon le studio les devine en écoutant.">${(L.karaRef || '').replace(/</g, '&lt;')}</textarea>
+        <div class="ctrl-row">
+          <select id="inspKaraLang" class="sel compact" title="Langue chantée">${KARA_LANGS.map(([v, l]) => `<option value="${v}" ${KARA.lang === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <select id="inspKaraSize" class="sel compact" title="Rapide : ~80 Mo à télécharger une fois · Précis : ~250 Mo, mieux pour le chant">
+            <option value="base" ${KARA.size === 'base' ? 'selected' : ''}>⚡ Rapide</option>
+            <option value="small" ${KARA.size === 'small' ? 'selected' : ''}>🎯 Précis</option>
+          </select>
+        </div>
+        <button id="inspKaraGo" class="btn sm gold" style="width:100%" ${KARA.busy ? 'disabled' : ''}>🎤 DÉTECTER LES PAROLES</button>
+        <div class="slider-row compact"><label title="Si les mots s’allument trop tôt ou trop tard">Décalage</label>
+          <input type="range" id="inspKaraOff" min="-800" max="800" step="20" value="${L.karaOffset || 0}" />
+          <output id="inspKaraOffOut">${(L.karaOffset || 0) > 0 ? '+' : ''}${L.karaOffset || 0} ms</output></div>
+        ${STATE.audio.lyrics.length ? `
+        <details class="kara-edit"><summary>✏️ Corriger les paroles (${STATE.audio.lyrics.length} lignes)</summary>
+          <textarea id="inspKaraLrc" class="kara-ta" rows="7" spellcheck="true">${karaokeToLrc().replace(/</g, '&lt;')}</textarea>
+          <div class="ctrl-row"><button id="inspKaraApply" class="btn xs emerald" style="flex:1">✔ APPLIQUER</button>
+          <button id="inspKaraSave" class="btn xs" title="Garder les paroles calées pour la prochaine fois">⬇ .LRC</button></div>
+        </details>` : ''}
+        <small class="kara-note">🔒 La chanson reste sur ton ordi : l’oreille du studio tourne dans ton navigateur.</small>
       </div>`;
   } else if (L.kind === 'scene') {
     html += `
@@ -8858,6 +9251,21 @@ function renderLayerInspector() {
   if ($('inspHudStyle')) $('inspHudStyle').onchange = e => { L.hudStyle = e.target.value; };
   if ($('inspColor')) $('inspColor').oninput = e => { L.color = e.target.value; };
   if ($('inspLoadLrcBtn')) $('inspLoadLrcBtn').onclick = () => $('lyricsFileInput').click();
+  if ($('inspKaraOn')) {
+    $('inspKaraOn').onchange = e => { L.karaoke = e.target.checked; };
+    $('inspKaraRef').oninput = e => { L.karaRef = e.target.value; };
+    $('inspKaraLang').onchange = e => { KARA.lang = e.target.value; };
+    $('inspKaraSize').onchange = e => { KARA.size = e.target.value; };
+    $('inspKaraGo').onclick = () => karaokeAuto();
+    $('inspKaraOff').oninput = e => { L.karaOffset = Number(e.target.value); $('inspKaraOffOut').textContent = (L.karaOffset > 0 ? '+' : '') + L.karaOffset + ' ms'; };
+    if ($('inspKaraApply')) $('inspKaraApply').onclick = () => { karaokeApplyEdit($('inspKaraLrc').value); showToast('✔ PAROLES MISES À JOUR'); renderLayerInspector(); };
+    if ($('inspKaraSave')) $('inspKaraSave').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([karaokeToLrc()], { type: 'text/plain' }));
+      a.download = (STATE.audio.trackTitle || 'paroles') + '.lrc'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  }
   if ($('inspScene')) $('inspScene').onchange = e => { ensureSceneLayer(e.target.value); renderLayerList(); };
   if ($('inspTsunamiBtn')) $('inspTsunamiBtn').onclick = () => triggerTsunami();
   if ($('inspMySceneBtn')) $('inspMySceneBtn').onclick = () => {
@@ -11207,6 +11615,7 @@ function wireEvents() {
   bindSlider('beatSensitivity', 'beatSensitivityOut', v => { STATE.audio.sensitivity = v; });
 
   $('loadLyricsBtn').onclick = () => $('lyricsFileInput').click();
+  $('karaokeAutoBtn').onclick = () => karaokeAuto();
   $('lyricsFileInput').onchange = async e => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
@@ -13729,6 +14138,7 @@ function initV75Community() {
       ensureSceneLayer(s.v); showToast('🎬 ' + s.l);
     };
   }
+  if ($('expSimpleKaraBtn')) $('expSimpleKaraBtn').onclick = () => karaokeAuto();
 
   $('expAiEnabled').onchange = e => {
     if (e.target.checked) setCamWorldFusion('aiBg');
@@ -14127,6 +14537,7 @@ function initV75Community() {
           id: l.id, kind: l.kind, name: l.name, visible: l.visible, solo: false, opacity: l.opacity,
           blend: l.blend, audioBind: l.audioBind, x: l.x, y: l.y, w: l.w, h: l.h,
           text: l.text, textStyle: l.textStyle, textAnim: l.textAnim, hudStyle: l.hudStyle, color: l.color,
+          karaoke: l.karaoke, karaOffset: l.karaOffset,
           scene: l.scene, energy: l.energy, speed: l.speed, res: l.res, autoTsu: l.autoTsu,
           myPal: l.myPal, myFx: l.myFx, myDither: l.myDither, myWater: l.myWater, myWaterLine: l.myWaterLine, myPanX: l.myPanX,
           compose: l.compose ? JSON.parse(JSON.stringify(l.compose)) : undefined,
@@ -15067,8 +15478,9 @@ function initV2Creative() {
     const pop = document.createElement('div');
     pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
     pop.innerHTML = `
-      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.2 · 3 Wild Monkeys × SHILL</small></div>
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.3 · 3 Wild Monkeys × SHILL</small></div>
       <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
+      <button type="button" data-lp="kara">🎤 <b>Karaoké</b><small>Les paroles de ta chanson en bas, avec la petite boule</small></button>
       <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
       <button type="button" data-lp="wink">✨ <b>Clin d’œil</b><small>Le logo te fait un signe</small></button>
       <hr>
@@ -15095,6 +15507,7 @@ function initV2Creative() {
         clearTimeout(partyTimer);
         partyTimer = setTimeout(() => { delete EXP.comp.party; Object.assign(EXP.comp, before); updateExpDot(); }, 10000);
       },
+      kara() { karaokeAuto(); },
       surprise() {
         const sc = PIXEL_SCENES.filter(s => s.v !== 'custom');
         const pick = sc[Math.floor(Math.random() * sc.length)];
