@@ -11,6 +11,22 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🌧 Nouveautés V2.5 — scènes réalistes (ASMR, romantique) et fêtes
+
+![Pluie sur la vitre, bougies, Noël et Nouvel An](assets/v25-scenes.jpg)
+
+| | |
+|---|---|
+| **🌧 Pluie sur la vitre** *(réaliste)* | Une vitre embuée devant les lumières floues de la ville. Les gouttes glissent par à-coups, chacune est **une petite loupe** qui montre la rue à l’envers, et la buée se reforme derrière elles. Les phares passent, la lumière respire avec les basses. Surprise : **⚡ orage** (deux éclairs, puis l’averse ; sans éclair en Mode Doux). |
+| **🕯 Bougies** *(réaliste)* | Trois bougies sur une table, une guirlande floue au fond, des pétales de rose. Les flammes **vacillent avec les aigus**, le halo **respire avec les basses**, la cire s’illumine de l’intérieur. Surprise : **🌹 un souffle** couche les flammes et des pétales tombent. |
+| **🎄 Noël** | La ville sous la neige et un sapin dont **les guirlandes clignotent sur ton beat**, l’étoile qui respire avec les basses, les cadeaux. Surprise : **❄ blizzard**. |
+| **🎆 Nouvel An** | **Un feu d’artifice sur chaque beat** au-dessus de la ville, reflété dans l’eau (anneaux, doubles anneaux, saules dorés). Surprise : **🎆 le bouquet final**. |
+| **🧩 Écris ta scène** | Nouveaux mots : *noël, sapin de noël, cadeaux, feux d’artifice, nouvel an, réveillon…* |
+
+Tout est généré en code, en direct : aucune vidéo téléchargée, aucun droit d’auteur, et ça réagit à ta musique. Le bouton **🌊** (et **💥 SURPRISE** dans le menu radial) déclenche la surprise de la scène en cours.
+
+---
+
 ## 🌀 Nouveautés V2.4 — menu magique, mascottes de saison, reset total
 
 ![Menu radial : MOKO au centre, 8 actions en cercle](assets/v24-radial.jpg)

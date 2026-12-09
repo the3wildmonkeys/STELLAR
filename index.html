@@ -7261,6 +7261,11 @@ const PIXEL_SCENES = [
   { v: 'synth',    l: '🌆 Horizon Rétro' },
   { v: 'space',    l: '🪐 Station Orbitale' },
   { v: 'garden',   l: '🌸 Arbre aux Pétales' },
+  // V2.5 · fêtes (pixel) + scènes réalistes douces (ASMR, romantique)
+  { v: 'noel',      l: '🎄 Noël' },
+  { v: 'newyear',   l: '🎆 Nouvel An' },
+  { v: 'rainglass', l: '🌧 Pluie sur la vitre · réaliste' },
+  { v: 'candles',   l: '🕯 Bougies · réaliste' },
   { v: 'compose',  l: '🧩 Compose ta scène (écris-la !)' },
   { v: 'custom',   l: '✨ Ma Scène (ton image)' }
 ];
@@ -7677,11 +7682,21 @@ function _sceneTsunami(g, W, H, t, p, pal) {
   }
 }
 
+// V2.5 · each scene has its own surprise (same button: 🌊 / radial menu / inspector)
+let _CMP_SURP = -1;
+function sceneSurprise() {
+  const L = typeof STATE !== 'undefined' && STATE.layers.find(l => l.kind === 'scene' && l.visible), s = L && L.scene;
+  return s === 'rainglass' ? { chip: '⚡ ORAGE', toast: '⚡ ORAGE ! deux éclairs, puis l’averse' }
+    : s === 'candles' ? { chip: '🌹 PÉTALES', toast: '🌹 Un souffle… et une pluie de pétales' }
+    : s === 'noel' ? { chip: '❄ BLIZZARD', toast: '❄ BLIZZARD ! et le sapin s’illumine' }
+    : s === 'newyear' ? { chip: '🎆 FINALE', toast: '🎆 LE BOUQUET FINAL !' }
+    : { chip: '🌊 TSUNAMI', toast: '🌊 TSUNAMI !' };
+}
 function triggerTsunami(silent) {
   const now = performance.now() / 1000;
   if (SCENE.tsu && now - SCENE.tsu.t0 < 8) return false;
   SCENE.tsu = { t0: now }; SCENE.lastTsu = now; SCENE.hot = 0;
-  if (!silent && typeof showToast === 'function') showToast('🌊 TSUNAMI !');
+  if (!silent && typeof showToast === 'function') showToast(sceneSurprise().toast);
   return true;
 }
 
@@ -7700,6 +7715,10 @@ function drawPixelSceneLayer(ctx, L, x, y, bw, bh, t, dt) {
   if (SCENE.hot > 2.5 && now - SCENE.lastTsu > 30) triggerTsunami();
   let p = SCENE.tsu ? (now - SCENE.tsu.t0) / 8 : -1;
   if (p >= 1) { SCENE.tsu = null; p = -1; }
+  // V2.5 · realistic scenes are drawn smooth, at (almost) full resolution, with their own surprise
+  const RF = typeof REAL_SCENE_FN !== 'undefined' ? REAL_SCENE_FN[L.scene] : null;
+  if (RF) { RF(ctx, x, y, bw, bh, st, au, dt, p); return; }
+  _CMP_SURP = (L.scene === 'noel' || L.scene === 'newyear') ? p : -1;
 
   const res = Math.max(90, Math.min(360, L.res || 180));
   const ps = Math.max(1, Math.min(bw, bh) / res);
@@ -7723,7 +7742,7 @@ function drawPixelSceneLayer(ctx, L, x, y, bw, bh, t, dt) {
     else if (L.scene === 'city') _sceneCity(g, W, H, st, au, SCENE.cache);
     else if (L.scene === 'aurora') _sceneAurora(g, W, H, st, au, SCENE.cache);
     else _sceneOcean(g, W, H, st, au, SCENE.cache);
-    if (p >= 0) _sceneTsunami(g, W, H, st, p, TSU_PAL[L.scene] || TSU_PAL.ocean);
+    if (p >= 0 && L.scene !== 'noel' && L.scene !== 'newyear') _sceneTsunami(g, W, H, st, p, TSU_PAL[L.scene] || TSU_PAL.ocean);
   }
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -7756,6 +7775,251 @@ function removeSceneLayer() {
   if (STATE.layers.every(l => l.id !== STATE.selectedLayerId)) STATE.selectedLayerId = STATE.layers[0]?.id || null;
   restoreParkedLayers();
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V2.5 · SCÈNES RÉALISTES (douces, ASMR, romantiques) — pas de pixel art ici : dessinées lissées,
+   avec flou de profondeur. Tout est généré en code (aucune vidéo téléchargée, aucun droit d'auteur).
+   🌧 Pluie sur la vitre : gouttes qui glissent par à-coups, chaque goutte est une petite loupe
+      (elle montre la rue à l'envers), la buée se reforme derrière elles. Surprise : ⚡ orage.
+   🕯 Bougies : flammes qui vacillent avec les aigus, halo qui respire avec les basses, guirlande.
+      Surprise : 🌹 un souffle couche les flammes et des pétales tombent.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const REAL = { cv: null, g: null, st: {} };
+function _rc(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function _softBlur(src, k) { // works in every browser (no ctx.filter): shrink in 2 steps, enlarge smoothly
+  const w1 = Math.max(2, Math.round(src.width / Math.sqrt(k))), h1 = Math.max(2, Math.round(src.height / Math.sqrt(k)));
+  const w2 = Math.max(2, Math.round(src.width / k)), h2 = Math.max(2, Math.round(src.height / k));
+  const a = _rc(w1, h1), ag = a.getContext('2d'); ag.imageSmoothingQuality = 'high'; ag.drawImage(src, 0, 0, w1, h1);
+  const b = _rc(w2, h2), bg = b.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, w2, h2);
+  const c = _rc(src.width, src.height), cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(b, 0, 0, c.width, c.height);
+  return c;
+}
+function _realState(name, W, H, init) {
+  const key = W + 'x' + H;
+  let S = REAL.st[name];
+  if (!S || S.key !== key) { S = REAL.st[name] = { key }; init(S); }
+  return S;
+}
+function _bokeh(g, x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, r * 0.15, x, y, r);
+  gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.72, `rgba(${col},${(a * 0.75).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function _realBlit(ctx, x, y, bw, bh) {
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(REAL.cv, x, y, bw, bh); ctx.restore();
+}
+function _realSize(bw, bh) {
+  const s = Math.min(1, 1000 / Math.max(bw, bh)), W = Math.max(64, Math.round(bw * s)), H = Math.max(64, Math.round(bh * s));
+  if (!REAL.cv) { REAL.cv = _rc(W, H); REAL.g = REAL.cv.getContext('2d'); }
+  if (REAL.cv.width !== W || REAL.cv.height !== H) { REAL.cv.width = W; REAL.cv.height = H; }
+  return { W, H, U: Math.min(W, H) / 540, g: REAL.g };
+}
+// a water drop = a tiny lens: the street behind it, upside down and squeezed, with a dark rim and a glint
+function _waterDrop(g, src, x, y, r, ry, fancy) {
+  g.save(); g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI * 2); g.clip();
+  const k = 5;
+  g.translate(x, y); g.scale(-1, -1);
+  g.drawImage(src, x - r * k, y - ry * k, 2 * r * k, 2 * ry * k, -r, -ry, 2 * r, 2 * ry);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (fancy) {
+    const sh = g.createRadialGradient(x - r * 0.2, y - ry * 0.3, r * 0.1, x, y, Math.max(r, ry));
+    sh.addColorStop(0, 'rgba(255,255,255,0.06)'); sh.addColorStop(0.68, 'rgba(0,0,0,0.04)'); sh.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = sh; g.fillRect(x - r, y - ry, 2 * r, 2 * ry);
+  } else { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = Math.max(0.6, r * 0.35); g.stroke(); }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.55)';
+  g.beginPath(); g.ellipse(x - r * 0.32, y - ry * 0.42, Math.max(0.5, r * 0.2), Math.max(0.5, ry * 0.14), -0.5, 0, Math.PI * 2); g.fill();
+  if (fancy) { g.fillStyle = 'rgba(255,236,210,0.22)'; g.beginPath(); g.ellipse(x + r * 0.15, y + ry * 0.62, r * 0.45, ry * 0.12, 0, 0, Math.PI * 2); g.fill(); }
+}
+function _cityBokeh(W, H, U) {
+  const c = _rc(W, H), g = c.getContext('2d'), R = _sceneRng(4242);
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#060818'); gr.addColorStop(0.5, '#151230'); gr.addColorStop(0.8, '#2a1530'); gr.addColorStop(1, '#1a0e1c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const gl = g.createRadialGradient(W * 0.5, H * 0.74, 0, W * 0.5, H * 0.74, Math.max(W, H) * 0.7);
+  gl.addColorStop(0, 'rgba(255,130,80,0.22)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  // far windows (tiny warm squares, very blurred later) then the big round bokeh of street lights
+  for (let i = 0; i < W * H / 900; i++) { g.fillStyle = R() < 0.7 ? 'rgba(255,200,120,0.5)' : 'rgba(150,210,255,0.45)'; g.fillRect(R() * W, H * (0.2 + R() * 0.45), 2 * U, 3 * U); }
+  g.globalCompositeOperation = 'lighter';
+  const cols = ['255,176,90', '255,120,70', '255,214,150', '120,200,255', '255,110,170', '190,150,255', '255,60,50'];
+  for (let i = 0; i < W * H / 2200; i++) {
+    const yy = H * (0.28 + Math.pow(R(), 0.7) * 0.68), r = (5 + R() * R() * 46) * U * (0.6 + (yy / H) * 0.8);
+    _bokeh(g, R() * W, yy, r, cols[Math.floor(R() * cols.length)], (0.06 + R() * 0.24).toFixed(3));
+  }
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+function _realRain(ctx, x, y, bw, bh, t, au, dt, p) {
+  const { W, H, U, g } = _realSize(bw, bh);
+  const S = _realState('rain', W, H, S => {
+    S.bg = _cityBokeh(W, H, U);
+    S.sharp = _softBlur(S.bg, 3);     // through a clear trail
+    S.blur = _softBlur(S.bg, 16);     // through the fog
+    S.fog = _rc(Math.ceil(W / 4), Math.ceil(H / 4)); S.fg = S.fog.getContext('2d'); S.fg.fillStyle = '#000'; S.fg.fillRect(0, 0, S.fog.width, S.fog.height);
+    S.tmp = _rc(W, H); S.tg = S.tmp.getContext('2d');
+    S.R = _sceneRng(77);
+    S.statics = _rc(W, H); const sg = S.statics.getContext('2d');
+    for (let i = 0; i < W * H / 650; i++) { const r = (0.7 + Math.pow(S.R(), 2.2) * 3.2) * U; _waterDrop(sg, S.sharp, S.R() * W, S.R() * H, r, r * 1.05, r > 2.4 * U); }
+    S.drops = []; S.trail = []; S.spawn = 3; S.lastB = 0;
+    S.cars = Array.from({ length: 8 }, () => ({ y: 0.62 + S.R() * 0.3, sp: (0.03 + S.R() * 0.07) * (S.R() < 0.5 ? 1 : -1), ph: S.R(), col: S.R() < 0.55 ? '255,70,60' : '255,236,200', r: 12 + S.R() * 22 }));
+  });
+  const R = S.R; dt = Math.min(0.1, dt || 0.016);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.drawImage(S.sharp, 0, 0);
+  // the street is alive: car lights glide by, everything breathes with the bass
+  g.globalCompositeOperation = 'lighter';
+  for (const c of S.cars) { const xx = _wrap(c.ph * W * 1.4 + t * c.sp * W, W * 1.4) - W * 0.2; _bokeh(g, xx, c.y * H, c.r * U, c.col, 0.3); }
+  g.globalAlpha = 0.04 + au.bass * au.k * 0.09; g.drawImage(S.sharp, 0, 0); g.globalAlpha = 1;
+  // ⚡ surprise: a storm — two lightning flashes, then a downpour
+  const storm = p >= 0 ? p : -1;
+  const flash = storm < 0 ? 0 : storm < 0.035 ? 1 - storm / 0.035 : (storm > 0.07 && storm < 0.1) ? 0.75 * (1 - (storm - 0.07) / 0.03) : 0;
+  if (flash > 0 && !STATE.master.safeMode) { g.fillStyle = `rgba(190,210,255,${(flash * 0.55).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+  g.globalCompositeOperation = 'source-over';
+  // the fog slowly comes back where the drops have wiped it
+  S.fg.globalCompositeOperation = 'source-over'; S.fg.fillStyle = `rgba(0,0,0,${(dt * 0.11).toFixed(4)})`; S.fg.fillRect(0, 0, S.fog.width, S.fog.height);
+  // new drops: calm rain, a bit more with the music, a lot during the storm
+  S.spawn += dt * (0.55 + au.mids * au.k * 1.1 + (storm >= 0 && storm < 0.6 ? 9 : 0));
+  const rising = au.beat > 0.6 && S.lastB <= 0.6; S.lastB = au.beat; if (rising && R() < 0.4) S.spawn += 1;
+  while (S.spawn >= 1) { S.spawn--; if (S.drops.length < 46) S.drops.push({ x: R() * W, y: R() < 0.45 ? -8 * U : R() * H * 0.75, r: (4 + R() * R() * 8) * U, v: 0, go: 0, mv: false, acc: 0, sd: R() * 100 }); }
+  S.fg.globalCompositeOperation = 'destination-out'; S.fg.fillStyle = '#000';
+  for (const d of S.drops) {
+    d.go -= dt; if (d.go <= 0) { d.mv = R() < 0.72; d.go = 0.08 + R() * (d.mv ? 0.8 : 0.45); }
+    d.v += ((d.mv ? (50 + d.r / U * 22) * U : 0) - d.v) * Math.min(1, dt * 9);
+    const dy = d.v * dt;
+    if (dy > 0) {
+      d.y += dy; d.x += Math.sin(t * 2.3 + d.sd) * dy * 0.18;
+      S.fg.beginPath(); S.fg.ellipse(d.x / 4, d.y / 4, d.r * 0.85 / 4, d.r * 1.3 / 4, 0, 0, Math.PI * 2); S.fg.fill();
+      d.acc += dy; if (d.acc > d.r * 2.4) { d.acc = 0; if (R() < 0.75) S.trail.push({ x: d.x + (R() - 0.5) * d.r * 0.5, y: d.y - d.r * 1.6, r: d.r * (0.16 + R() * 0.2), life: 5 + R() * 7, age: 0 }); }
+      d.r = Math.max(2.2 * U, d.r - dy * 0.002);
+    }
+  }
+  S.drops = S.drops.filter(d => d.y < H + d.r * 3);
+  for (const tr of S.trail) tr.age += dt;
+  S.trail = S.trail.filter(tr => tr.age < tr.life); if (S.trail.length > 280) S.trail.splice(0, S.trail.length - 280);
+  // fogged glass = the very blurred street + a little haze + the tiny static droplets, only where the fog is
+  const tg = S.tg; tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1;
+  tg.drawImage(S.blur, 0, 0); tg.fillStyle = 'rgba(190,205,235,0.08)'; tg.fillRect(0, 0, W, H); tg.drawImage(S.statics, 0, 0);
+  tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true; tg.drawImage(S.fog, 0, 0, W, H);
+  g.drawImage(S.tmp, 0, 0);
+  for (const tr of S.trail) { g.globalAlpha = Math.min(1, (tr.life - tr.age) / 1.5); _waterDrop(g, S.sharp, tr.x, tr.y, tr.r, tr.r * 1.1, false); }
+  g.globalAlpha = 1;
+  for (const d of S.drops) _waterDrop(g, S.sharp, d.x, d.y, d.r, d.r * (1.08 + Math.min(0.35, d.v / (220 * U))), true);
+  // soft cold vignette
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,4,14,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  _realBlit(ctx, x, y, bw, bh);
+}
+
+function _warmRoom(W, H, U, R) {
+  const c = _rc(W, H), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#0b0506'); gr.addColorStop(0.55, '#1c0c09'); gr.addColorStop(0.7, '#2a130c'); gr.addColorStop(0.72, '#120806'); gr.addColorStop(1, '#070303');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // a string of fairy lights hanging in the background (blurred later = depth of field)
+  const bulbs = [];
+  for (let s = 0; s < 2; s++) {
+    const y0 = H * (0.12 + s * 0.16), sag = H * (0.07 + s * 0.03);
+    for (let i = 0; i <= 26; i++) { const k = i / 26, bx = -W * 0.05 + k * W * 1.1, by = y0 + Math.sin(k * Math.PI) * sag + (R() - 0.5) * 4 * U; bulbs.push({ x: bx, y: by, r: (9 + R() * 12) * U * (1 - s * 0.25), ph: R() * 6.28, s }); }
+  }
+  g.globalCompositeOperation = 'lighter';
+  for (const b of bulbs) _bokeh(g, b.x, b.y, b.r, R() < 0.8 ? '255,190,110' : '255,150,90', (0.16 + R() * 0.16).toFixed(3));
+  g.globalCompositeOperation = 'source-over';
+  // table edge highlight + a few rose petals on the table
+  g.fillStyle = 'rgba(255,170,110,0.12)'; g.fillRect(0, H * 0.718, W, 2 * U);
+  for (let i = 0; i < 9; i++) {
+    const px = W * (0.08 + R() * 0.84), py = H * (0.8 + R() * 0.16), pr = (8 + R() * 8) * U;
+    g.save(); g.translate(px, py); g.rotate(R() * 6.28); g.scale(1, 0.45);
+    const pg = g.createRadialGradient(-pr * 0.2, -pr * 0.2, 0, 0, 0, pr); pg.addColorStop(0, '#c0182e'); pg.addColorStop(1, '#5a0612');
+    g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, pr, pr * 0.7, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  return { cv: _softBlur(c, 5), bulbs };
+}
+function _flamePath(g, cx, by, w, h, lean) {
+  g.beginPath(); g.moveTo(cx, by);
+  g.bezierCurveTo(cx - w, by - h * 0.22, cx - w * 0.55 + lean * 0.35, by - h * 0.72, cx + lean, by - h);
+  g.bezierCurveTo(cx + w * 0.55 + lean * 0.35, by - h * 0.72, cx + w, by - h * 0.22, cx, by);
+}
+const CANDLES = [{ x: 0.26, h: 150, w: 70 }, { x: 0.5, h: 230, w: 78 }, { x: 0.73, h: 110, w: 66 }];
+function _realCandles(ctx, x, y, bw, bh, t, au, dt, p) {
+  const { W, H, U, g } = _realSize(bw, bh);
+  const S = _realState('candles', W, H, S => {
+    S.R = _sceneRng(11); const r = _warmRoom(W, H, U, S.R); S.bg = r.cv; S.bulbs = r.bulbs;
+    S.drips = CANDLES.map(() => Array.from({ length: 3 }, () => ({ x: (S.R() - 0.5) * 0.8, l: 0.05 + S.R() * 0.16 })));
+    S.motes = Array.from({ length: 46 }, () => ({ x: S.R(), y: S.R(), sp: 0.008 + S.R() * 0.02, ph: S.R() * 6.28, r: 0.6 + S.R() * 1.4 }));
+    S.petals = Array.from({ length: 34 }, () => ({ x: S.R(), d: S.R() * 0.5, sp: 0.6 + S.R() * 0.6, rot: S.R() * 6.28, r: 7 + S.R() * 7 }));
+  });
+  const wind = p >= 0 ? Math.sin(Math.min(1, p / 0.5) * Math.PI) * (p < 0.5 ? 1 : 0) : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.drawImage(S.bg, 0, 0);
+  const base = H * 0.82, sc = Math.min(1.25, U * (H > W ? 1 : 0.9));
+  const breath = 1 + au.bass * au.k * 0.12;
+  // fairy lights twinkle (more on the beat)
+  g.globalCompositeOperation = 'lighter';
+  for (const b of S.bulbs) { const tw = 0.5 + 0.5 * Math.sin(t * (0.8 + b.s * 0.5) + b.ph) + au.beat * au.k * 0.3; if (tw > 0.65) _bokeh(g, b.x, b.y, b.r * 0.55, '255,214,150', ((tw - 0.65) * 0.35).toFixed(3)); }
+  const flames = CANDLES.map((c, i) => {
+    const fl = 0.5 * Math.sin(t * 11 + i * 3) + 0.3 * Math.sin(t * 17.3 + i) + 0.2 * Math.sin(t * 29 + i * 7);
+    const cx = W * c.x, top = base - c.h * sc, fh = (48 + fl * 4 + au.highs * au.k * 8) * sc * (1 - wind * 0.25), fw = 12 * sc;
+    const lean = (Math.sin(t * 1.3 + i) * 0.12 + fl * 0.08) * fw + wind * fw * (2.6 + Math.sin(t * 9 + i) * 0.6);
+    return { cx, top, fh, fw, lean, fl, c };
+  });
+  // the light on the wall and on the table, breathing with the bass
+  for (const f of flames) {
+    const fy = f.top - 6 * sc - f.fh * 0.4;
+    _bokeh(g, f.cx, fy, 300 * sc * breath, '255,140,50', (0.16 + f.fl * 0.012).toFixed(3));
+    g.save(); g.translate(f.cx, base + 30 * sc); g.scale(1, 0.22); _bokeh(g, 0, 0, 220 * sc * breath, '255,150,70', 0.22); g.restore();
+  }
+  g.globalCompositeOperation = 'source-over';
+  // the candles
+  flames.forEach((f, i) => {
+    const w = f.c.w * sc, x0 = f.cx - w / 2, hgt = base - f.top;
+    const body = g.createLinearGradient(x0, 0, x0 + w, 0);
+    body.addColorStop(0, '#4a3020'); body.addColorStop(0.35, '#d9bfa0'); body.addColorStop(0.6, '#f4e2c8'); body.addColorStop(1, '#6a4a34');
+    g.fillStyle = body; g.beginPath(); g.roundRect(x0, f.top, w, hgt, [4 * sc, 4 * sc, 2 * sc, 2 * sc]); g.fill();
+    // wax glows from inside under the flame (subsurface light)
+    const sss = g.createLinearGradient(0, f.top, 0, f.top + hgt * 0.5);
+    sss.addColorStop(0, `rgba(255,170,70,${(0.55 + f.fl * 0.05).toFixed(3)})`); sss.addColorStop(1, 'rgba(255,140,60,0)');
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = sss; g.fillRect(x0, f.top, w, hgt * 0.5); g.globalCompositeOperation = 'source-over';
+    for (const d of S.drips[i]) { g.fillStyle = 'rgba(250,232,205,0.9)'; g.beginPath(); g.roundRect(f.cx + d.x * w - 3 * sc, f.top, 6 * sc, d.l * hgt + 6 * sc, 3 * sc); g.fill(); }
+    // melted top with its glowing pool
+    g.fillStyle = '#f2dcc0'; g.beginPath(); g.ellipse(f.cx, f.top, w / 2, 6 * sc, 0, 0, Math.PI * 2); g.fill();
+    const pool = g.createRadialGradient(f.cx, f.top, 0, f.cx, f.top, w * 0.42); pool.addColorStop(0, 'rgba(255,214,140,0.95)'); pool.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = pool; g.beginPath(); g.ellipse(f.cx, f.top, w * 0.42, 4.5 * sc, 0, 0, Math.PI * 2); g.fill();
+    // wick
+    g.strokeStyle = '#1a0e08'; g.lineWidth = 2 * sc; g.beginPath(); g.moveTo(f.cx, f.top); g.quadraticCurveTo(f.cx + f.lean * 0.15, f.top - 5 * sc, f.cx + f.lean * 0.2, f.top - 9 * sc); g.stroke();
+    // flame: soft outer glow, orange body, white-yellow core, a touch of blue at the base
+    const by = f.top - 4 * sc;
+    g.globalCompositeOperation = 'lighter';
+    g.save(); g.shadowColor = 'rgba(255,150,50,0.95)'; g.shadowBlur = 26 * sc;
+    const og = g.createRadialGradient(f.cx + f.lean * 0.3, by - f.fh * 0.35, 0, f.cx + f.lean * 0.3, by - f.fh * 0.35, f.fh * 0.7);
+    og.addColorStop(0, 'rgba(255,236,190,0.95)'); og.addColorStop(0.5, 'rgba(255,160,60,0.8)'); og.addColorStop(1, 'rgba(255,80,20,0)');
+    g.fillStyle = og; _flamePath(g, f.cx, by, f.fw, f.fh, f.lean); g.fill(); g.restore();
+    g.fillStyle = 'rgba(255,250,225,0.9)'; _flamePath(g, f.cx, by - 1 * sc, f.fw * 0.42, f.fh * 0.55, f.lean * 0.55); g.fill();
+    g.fillStyle = 'rgba(90,120,255,0.35)'; g.beginPath(); g.ellipse(f.cx, by - 2 * sc, f.fw * 0.55, 3.5 * sc, 0, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+  });
+  // golden dust floating in the light
+  g.globalCompositeOperation = 'lighter';
+  for (const m of S.motes) {
+    const my = _wrap(m.y - t * m.sp, 1) * H * 0.75, mx = (m.x + Math.sin(t * 0.3 + m.ph) * 0.02) * W;
+    const a = 0.25 + 0.25 * Math.sin(t * 1.5 + m.ph); g.fillStyle = `rgba(255,214,160,${a.toFixed(3)})`; g.beginPath(); g.arc(mx, my, m.r * U, 0, Math.PI * 2); g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  // 🌹 surprise: rose petals falling slowly
+  if (p >= 0) {
+    for (const pt of S.petals) {
+      const k = (p - pt.d * 0.6) * pt.sp * 1.6; if (k < 0 || k > 1.2) continue;
+      const px = (pt.x + Math.sin(k * 6 + pt.rot) * 0.04) * W, py = -20 * U + k * H * 0.95, rr = pt.r * U;
+      g.save(); g.globalAlpha = Math.min(1, (1.2 - k) * 3); g.translate(px, py); g.rotate(pt.rot + k * 5); g.scale(1, 0.55 + 0.4 * Math.sin(k * 9 + pt.rot));
+      const pg = g.createRadialGradient(-rr * 0.2, -rr * 0.2, 0, 0, 0, rr); pg.addColorStop(0, '#e8304a'); pg.addColorStop(1, '#7a0a1c');
+      g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, rr, rr * 0.72, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+  }
+  const vg = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(6,2,2,0.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  _realBlit(ctx, x, y, bw, bh);
+}
+const REAL_SCENE_FN = { rainglass: _realRain, candles: _realCandles };
 
 /* ═══════════════════════════════════════════════════════════════════════════
    V2 · TABLEAUX PIXEL POÉTIQUES (hors du temps) + « MA SCÈNE » (ton image ou ta vidéo en pixel art)
@@ -8192,8 +8456,91 @@ const COMPOSE_GROUNDS = { mountains: '🏔 Montagnes', hills: '⛰ Collines', du
 const COMPOSE_ITEMS = {
   water: '💧 Lac & reflets', train: '🚂 Train à vapeur', boat: '⛵ Voilier', lighthouse: '🔦 Phare', balloon: '🎈 Montgolfière',
   birds: '🕊 Oiseaux', clouds: '☁ Nuages', lanterns: '🏮 Lanternes', shooting: '🌠 Étoiles filantes', aurora: '🌌 Aurore boréale',
-  fireflies: '✨ Lucioles', rain: '🌧 Pluie', snow: '❄ Neige', petals: '🌸 Pétales'
+  fireflies: '✨ Lucioles', rain: '🌧 Pluie', snow: '❄ Neige', petals: '🌸 Pétales',
+  xmas: '🎄 Sapin de Noël', fireworks: '🎆 Feux d’artifice'
 };
+// V2.5 · the two holiday scenes are ready-made compositions
+const CMP_NOEL = { compose: { time: 'night', astre: 'moon', ground: 'city', items: ['xmas', 'snow', 'shooting'] } };
+const CMP_NEWYEAR = { compose: { time: 'night', astre: 'none', ground: 'city', items: ['water', 'fireworks'] } };
+// 🎆 fireworks: a rocket on (almost) every beat, rings / double rings / golden willows, reflected in the lake
+const _FW = { list: [], lastB: 0, lastT: -1, next: 0, lastFin: 0 };
+const _FW_COLS = [[255, 90, 110], [255, 210, 110], [120, 220, 255], [190, 130, 255], [140, 255, 170], [255, 150, 230]];
+function _cmpFireworks(g, W, H, hz, t, au, U) {
+  const F = _FW;
+  if (t < F.lastT - 1 || t - F.lastT > 2) { F.list = []; F.next = t + 0.3; F.lastLaunch = -9; F.lastFin = -9; } // the scene (re)started
+  const dt = Math.max(0, Math.min(0.1, t - F.lastT)); F.lastT = t;
+  const rising = au.beat > 0.55 && F.lastB <= 0.55; F.lastB = au.beat;
+  const fin = _CMP_SURP >= 0 && _CMP_SURP < 0.7;
+  const launch = () => F.list.push({ k: 'r', x: W * (0.12 + Math.random() * 0.76), y: hz, vy: -hz * (1.05 + Math.random() * 0.3), ty: hz * (0.12 + Math.random() * 0.32), col: _FW_COLS[Math.floor(Math.random() * _FW_COLS.length)], type: Math.random() });
+  if ((rising && t - (F.lastLaunch || 0) > 0.28) || t > F.next) { F.lastLaunch = t; F.next = t + 1.2 + Math.random() * 1.2; launch(); }
+  if (fin && t - F.lastFin > 0.13) { F.lastFin = t; launch(); }
+  const soft = STATE.master.safeMode;
+  for (const o of F.list) {
+    o.age = (o.age || 0) + dt;
+    if (o.k === 'r') {
+      o.y += o.vy * dt; o.vy *= Math.pow(0.35, dt);
+      g.fillStyle = 'rgba(255,230,190,0.9)'; g.fillRect(Math.round(o.x), Math.round(o.y), 1, Math.max(1, Math.round(2 * U)));
+      if (_h2(o.x, Math.floor(t * 20)) > 0.5) { g.fillStyle = 'rgba(255,170,90,0.6)'; g.fillRect(Math.round(o.x), Math.round(o.y + 3 * U), 1, 1); }
+      if (o.y <= o.ty || o.vy > -hz * 0.15) {
+        o.dead = true;
+        const willow = o.type > 0.72, dbl = o.type < 0.3, n = willow ? 60 : 72, sp = (willow ? 30 : 44) * U;
+        for (let i = 0; i < n; i++) {
+          const a = i / n * Math.PI * 2 + Math.random() * 0.08, v = sp * (0.85 + Math.random() * 0.3) * (dbl && i % 2 ? 0.55 : 1);
+          F.list.push({ k: 's', x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col: dbl && i % 2 ? [255, 250, 235] : (willow ? [255, 200, 110] : o.col), life: willow ? 2.6 : 1.5 + Math.random() * 0.5, g: willow ? 16 * U : 9 * U });
+        }
+        F.list.push({ k: 'f', x: o.x, y: o.y, col: o.col });
+      }
+    } else if (o.k === 's') {
+      const dr = Math.pow(0.25, dt); o.vx *= dr; o.vy = o.vy * dr + o.g * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+      const a = 1 - o.age / o.life; if (a <= 0) { o.dead = true; continue; }
+      if (a < 0.4 && _h2(o.x * 3, Math.floor(t * 18)) < 0.45) continue; // glitter at the end
+      const c = o.age < 0.12 ? [255, 255, 240] : o.col;
+      g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(2)})`; g.fillRect(Math.round(o.x), Math.round(o.y), 1, 1);
+    } else { // the burst lights the sky for an instant
+      if (o.age > 0.5) { o.dead = true; continue; }
+      _v2glow(g, o.x, o.y, 16 * U, o.col.join(','), (soft ? 0.12 : 0.28) * (1 - o.age / 0.5));
+    }
+  }
+  F.list = F.list.filter(o => !o.dead); if (F.list.length > 1400) F.list.splice(0, F.list.length - 1400);
+}
+// 🎄 a decorated tree: lights that take turns on the beat, a star that breathes with the bass, presents underneath
+const _XM = { beats: 0, lastB: 0 };
+function _cmpXmasTree(g, W, H, hz, t, au, U, T, water, A) {
+  const P = v => Math.max(1, Math.round(v * U));
+  const tx = Math.round(W * 0.27), base = water ? hz : Math.round(hz + (H - hz) * 0.66), th = Math.round(Math.min(H * 0.55, (water ? 56 : 100) * U));
+  if (au.beat > 0.55 && _XM.lastB <= 0.55) _XM.beats++; _XM.lastB = au.beat;
+  const surp = _CMP_SURP >= 0 && _CMP_SURP < 1;
+  const green = _mixc([26, 84, 54], T.near, 0.35), dark = _mixc(green, [0, 0, 0], 0.35), lit = _mixc(green, [255, 236, 190], 0.18);
+  g.fillStyle = 'rgb(66,40,26)'; g.fillRect(tx - P(2.5), base - P(6), P(5), P(6));
+  const hwAt = r => { const k = r / th, tier = (r % Math.max(4, Math.round(th / 5))) / Math.max(4, Math.round(th / 5)); return Math.round(k * th * 0.36 * (0.62 + 0.38 * tier)); };
+  for (let r = 0; r < th; r++) {
+    const hw = hwAt(r), yy = base - P(5) - th + r;
+    g.fillStyle = _css(green); g.fillRect(tx - hw, yy, hw * 2 + 1, 1);
+    g.fillStyle = _css(dark); g.fillRect(A.x > tx ? tx - hw : tx + hw - Math.max(1, Math.round(hw * 0.35)), yy, Math.max(1, Math.round(hw * 0.35)), 1);
+    g.fillStyle = _css(lit); g.fillRect(A.x > tx ? tx + hw : tx - hw, yy, 1, 1);
+    if (hw > 2 && r % Math.max(4, Math.round(th / 5)) === Math.max(4, Math.round(th / 5)) - 1) { g.fillStyle = 'rgba(236,242,255,0.9)'; for (let xx = -hw; xx <= hw; xx += 2) g.fillRect(tx + xx, yy, 1, 1); } // snow on the branches
+  }
+  // garland lights
+  const pal = [[255, 70, 80], [255, 210, 90], [90, 210, 255], [255, 120, 220], [130, 255, 150]];
+  for (let i = 0; i < 40; i++) {
+    const r = Math.round((0.12 + 0.85 * _h2(i, 1.7)) * th), hw = hwAt(r), lx = Math.round(tx + (_h2(i, 3.1) - 0.5) * 2 * hw * 0.85), ly = base - P(5) - th + r;
+    const on = surp ? Math.sin(t * 14 + i) > -0.3 : ((_XM.beats + i) % 3 !== 0) && Math.sin(t * (0.9 + _h2(i, 5) * 1.6) + i) > -0.6;
+    if (!on) continue;
+    const c = pal[i % pal.length];
+    _v2glow(g, lx, ly, 2.4 * U, c.join(','), 0.32); g.fillStyle = _css(c); g.fillRect(lx, ly, 1, 1);
+  }
+  // the star
+  const sy = base - P(5) - th - P(1), sr = P(3) * (1 + au.bass * au.k * 0.25 + (surp ? 0.4 : 0));
+  _v2glow(g, tx, sy, sr * 3, '255,220,120', 0.4);
+  g.fillStyle = 'rgb(255,226,120)';
+  g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * 0.45 : sr; g.lineTo(tx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.closePath(); g.fill();
+  // presents
+  [[-9, 5, [200, 40, 60], [255, 214, 110]], [3, 4, [60, 120, 210], [240, 240, 255]], [8, 6, [70, 160, 90], [255, 90, 100]]].forEach(([dx, s, c, rb]) => {
+    const bx = tx + P(dx), bs = P(s);
+    g.fillStyle = _css(_mixc(c, T.near, 0.25)); g.fillRect(bx - bs / 2, base - bs, bs, bs);
+    g.fillStyle = _css(rb); g.fillRect(Math.round(bx) - 0, base - bs, 1, bs); g.fillRect(Math.round(bx - bs / 2), base - Math.round(bs / 2), bs, 1);
+  });
+}
 const COMPOSE_DEFAULT = { time: 'sunset', astre: 'sun', ground: 'mountains', items: ['water', 'train', 'birds', 'clouds'] };
 const _mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const _css = (c, a = 1) => a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, a).toFixed(3)})`;
@@ -8236,7 +8583,8 @@ function _cmpRefl(W, h) {
 // pre-built rgba() strings (building a colour string per pixel column is what makes canvas slow)
 const _AUR_STY = (() => { const o = {}; [[92, 255, 184], [196, 124, 255], [235, 255, 245]].forEach((c, i) => { o[i] = Array.from({ length: 24 }, (_, k) => `rgba(${c[0]},${c[1]},${c[2]},${(k / 23 * 0.32).toFixed(3)})`); }); return o; })();
 function _cmpStatic(W, H, U, hz, c, T, sunX, water) {
-  const key = [W, H, c.ground, c.time, c.astre, hz, water ? 1 : 0].join('|');
+  const snowy = c.items.includes('snow') || c.items.includes('xmas');
+  const key = [W, H, c.ground, c.time, c.astre, hz, water ? 1 : 0, snowy ? 1 : 0].join('|');
   if (_CMP_STATIC.key === key) return _CMP_STATIC.cv;
   const cv = _CMP_STATIC.cv && _CMP_STATIC.cv.width === W && _CMP_STATIC.cv.height === H ? _CMP_STATIC.cv : document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -8321,7 +8669,8 @@ function _cmpStatic(W, H, U, hz, c, T, sunX, water) {
     for (let x = x0; x < x1; x++) { const k = Math.sin(Math.PI * (x - x0) / (x1 - x0)); const h = Math.round(k * (3 + isl[x] * 6) * U); g.fillStyle = _css(far); g.fillRect(x, hz - h, 1, h); }
   }
   if (!water) { // the foreground ground strip (meadow / sand / street / snow-free rock)
-    const base = G === 'dunes' ? _mixc(T.near, [170, 116, 74], 0.4) : G === 'city' ? _mixc(T.near, [60, 60, 70], 0.3) : T.near;
+    let base = G === 'dunes' ? _mixc(T.near, [170, 116, 74], 0.4) : G === 'city' ? _mixc(T.near, [60, 60, 70], 0.3) : T.near;
+    if (snowy && G !== 'dunes') base = _mixc([206, 220, 246], T.near, night ? 0.66 : 0.15); // snow on the ground (blue at night)
     g.drawImage(_ditherGrad(W, H - hz, [_mixc(base, light, 0.1), _mixc(base, [0, 0, 0], 0.45)], 7), 0, hz);
     const tip = _mixc(base, light, 0.24), dark = _mixc(base, [0, 0, 0], 0.25);
     if (G === 'dunes') { // sand ripples
@@ -8386,6 +8735,7 @@ function _sceneCompose(g, W, H, t, au, C, L) {
       for (let i = 0; i < 16; i++) { const k = i / 16; g.fillStyle = `rgba(255,250,235,${((1 - k) * (1 - ph * 0.6)).toFixed(2)})`; g.fillRect(Math.round(hx + k * 18 * U), Math.round(hy - k * 8 * U), 1, 1); }
     }
   }
+  if (has('fireworks')) _cmpFireworks(g, W, H, hz, t, au, U);
   // 2 · the star of the show: sun, moon or a giant planet
   if (c.astre === 'sun') {
     const r = (c.time === 'day' ? 9 : 12) * U * (1 + au.bass * au.k * 0.05);
@@ -8475,6 +8825,7 @@ function _sceneCompose(g, W, H, t, au, C, L) {
       g.beginPath(); g.moveTo(lx, ly - U); g.lineTo(lx + dir * len, ly - U - len * spread); g.lineTo(lx + dir * len, ly - U + len * spread); g.closePath(); g.fill();
     }
   }
+  if (has('xmas')) _cmpXmasTree(g, W, H, hz, t, au, U, T, water, A);
   // 6 · the steam train (on the far shore when there's a lake, in the foreground otherwise)
   if (has('train')) {
     const s = water ? 0.72 : 1, P = v => Math.max(1, Math.round(v * U * s));
@@ -8571,7 +8922,9 @@ function _sceneCompose(g, W, H, t, au, C, L) {
   }
   if (has('snow')) {
     g.fillStyle = 'rgba(248,250,255,0.9)';
-    for (let i = 0; i < C.drops.length; i += 2) { const d = C.drops[i], y = _wrap(d.y + t * d.v * 0.12, H), x = _wrap(d.x + Math.sin(t * 0.8 + d.v) * 6 * U, W), s = i % 6 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), s, s); }
+    const bl = _CMP_SURP >= 0 && _CMP_SURP < 1 ? Math.sin(Math.min(1, _CMP_SURP / 0.8) * Math.PI) : 0; // ❄ blizzard surprise
+    for (let i = 0; i < C.drops.length; i += (bl > 0.2 ? 1 : 2)) { const d = C.drops[i], y = _wrap(d.y + t * d.v * (0.12 + bl * 0.5), H), x = _wrap(d.x + Math.sin(t * 0.8 + d.v) * 6 * U + t * bl * 60 * U, W), s = i % 6 === 0 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), s, s); }
+    if (bl > 0) { g.fillStyle = `rgba(230,238,255,${(bl * 0.18).toFixed(3)})`; g.fillRect(0, 0, W, H); }
   }
 }
 
@@ -8597,8 +8950,11 @@ function composeFromText(txt, base) {
   const items = [[/ (lacs?|lake|eau|water|riviere|river|reflets?|reflection) /, 'water'], [/ (trains?|locomotive|vapeur|steam) /, 'train'], [/ (bateaux?|voiliers?|boat|sail|barque) /, 'boat'],
     [/ (phares?|lighthouse) /, 'lighthouse'], [/ (montgolfieres?|ballons?|balloon) /, 'balloon'], [/ (oiseaux|oiseau|birds?|mouettes?) /, 'birds'], [/ (nuages?|clouds?) /, 'clouds'],
     [/ (lanternes?|lanterns?|lampions?) /, 'lanterns'], [/ (filantes?|shooting|meteores?) /, 'shooting'], [/ (aurores?|aurora|boreale) /, 'aurora'], [/ (lucioles?|fireflies|firefly) /, 'fireflies'],
-    [/ (pluie|pluvieux|rain|rainy|orage) /, 'rain'], [/ (neige|neigeux|snow|flocons?|hiver|winter) /, 'snow'], [/ (petales?|sakura|cerisiers?|fleurs?|petals?|blossom) /, 'petals']];
+    [/ (pluie|pluvieux|rain|rainy|orage) /, 'rain'], [/ (neige|neigeux|snow|flocons?|hiver|winter) /, 'snow'], [/ (petales?|sakura|cerisiers?|fleurs?|petals?|blossom) /, 'petals'],
+    [/ (noel|christmas|xmas|sapin de noel|guirlandes?|cadeaux?|gifts?|pere noel|santa) /, 'xmas'], [/ (artifices?|fireworks?|nouvel an|new year|reveillon|bonne annee|countdown) /, 'fireworks']];
   const found = items.filter(([re]) => has(re)).map(([, k]) => k);
+  if (found.includes('xmas') && !found.includes('snow')) found.push('snow');
+  if ((found.includes('xmas') || found.includes('fireworks')) && !timeSet) { c.time = 'night'; if (c.astre === 'sun') c.astre = found.includes('fireworks') ? 'none' : 'moon'; }
   if (found.length) c.items = found;
   if (c.ground === 'sea' || found.includes('boat') || found.includes('lighthouse')) { if (!c.items.includes('water') && c.ground !== 'sea') c.items.push('water'); }
   if (found.includes('aurora') && !timeSet) c.time = 'night';
@@ -8616,7 +8972,7 @@ function composeRandom() {
   return { time, astre, ground, items: [...items] };
 }
 
-const V2_SCENE_FN = { whale: _sceneWhale, train: _sceneTrain, lofi: _sceneLofi, lanterns: _sceneLanterns, desert: _sceneDesert, synth: _sceneSynth, space: _sceneSpace, garden: _sceneGarden, custom: _sceneCustom, compose: _sceneCompose };
+const V2_SCENE_FN = { noel: (g, W, H, t, au, C) => _sceneCompose(g, W, H, t, au, C, CMP_NOEL), newyear: (g, W, H, t, au, C) => _sceneCompose(g, W, H, t, au, C, CMP_NEWYEAR), whale: _sceneWhale, train: _sceneTrain, lofi: _sceneLofi, lanterns: _sceneLanterns, desert: _sceneDesert, synth: _sceneSynth, space: _sceneSpace, garden: _sceneGarden, custom: _sceneCustom, compose: _sceneCompose };
 
 // ═══ V81 · TITRES TOUJOURS LISIBLES ═══
 // Mesure le fond derrière un titre (quelques pixels, 1 fois sur 10) et, si la couleur du titre en est
@@ -15340,7 +15696,7 @@ function initV80Ux() {
         if (asmrIdx.length) applyAsmrLook(asmrIdx[asmrLook++ % asmrIdx.length]);
         asmrChip.classList.add('active');
         UX.lookPicked = true; saveUx();
-        showToast('🌙 MODE ASMR : lent, doux, zéro flash · 4 ambiances 🌙🕯🌊☁ dans la galerie · essaie le texte « Murmure » + « Respiration »');
+        showToast('🌙 MODE ASMR : lent, doux, zéro flash · essaie les scènes 🌧 Pluie sur la vitre et 🕯 Bougies (👾 SCÈNES)');
       } else {
         window.__v80Pacing && window.__v80Pacing(asmrSaved.pacing, false);
         if (!asmrSaved.safe && window.__v80SafeMode) window.__v80SafeMode(false, false);
@@ -15456,6 +15812,7 @@ function initV80Ux() {
     const syncSceneChip = () => {
       const L = STATE.layers.find(l => l.kind === 'scene' && l.visible);
       const lab = L ? (PIXEL_SCENES.find(s => s.v === L.scene) || PIXEL_SCENES[0]).l : '👾 SCÈNES';
+      const sp = sceneSurprise().chip; if (tsuChip.textContent !== sp) { tsuChip.textContent = sp; tsuChip.title = 'La surprise de cette scène (8 s)'; }
       scn.innerHTML = `<i style="background:linear-gradient(180deg,#1b2d48 0 55%,#2f6a80 55% 100%);image-rendering:pixelated"></i>${lab}`;
       scn.classList.toggle('active', !!L);
       tsuChip.style.display = L ? '' : 'none';
@@ -15751,7 +16108,7 @@ function initV2Creative() {
     const pop = document.createElement('div');
     pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
     pop.innerHTML = `
-      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.4 · 3 Wild Monkeys × SHILL</small></div>
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.5 · 3 Wild Monkeys × SHILL</small></div>
       <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
       <button type="button" data-lp="kara">🎤 <b>Karaoké</b><small>Les paroles de ta chanson en bas, avec la petite boule</small></button>
       <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
@@ -15833,7 +16190,7 @@ function initV2Creative() {
   const RADIAL = [
     ['🤪', 'DÉLIRE', 'Le grand délire : scène + effet + les 3 mascottes', () => { act('surprise'); act('party'); STATE.particles.manualBurst = 1.6; }],
     ['👾', 'SCÈNE', 'Scène pixel suivante', () => chip('.look-scene')?.click()],
-    ['🌊', 'VAGUE', 'La grande vague', () => {
+    ['💥', 'SURPRISE', 'La surprise de la scène : vague, orage, pétales, blizzard, bouquet final…', () => {
       if (!STATE.layers.some(l => l.kind === 'scene' && l.visible)) chip('.look-scene')?.click();
       setTimeout(() => { if (!triggerTsunami()) showToast('🌊 La vague est déjà en route…'); }, 250);
     }],
