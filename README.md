@@ -11,6 +11,20 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🕺 Nouveautés V2.7 — les compagnons dansent pour de vrai
+
+![MOKO, NEKO et HIBOU dansent ensemble, et leurs pas de danse](assets/v27-compagnons.jpg)
+
+- **8 pas de danse** calés sur ton tempo : bounce, pas chassé, bras en l’air, clap, twist, headbang, robot… et **HIBOU bat des ailes**. Le pas change toutes les 2 mesures, selon l’énergie du morceau, avec un fondu entre deux pas.
+- **Un vrai rig d’animation** : le corps penche, **s’écrase à l’atterrissage et s’étire au saut**, la tête et la queue suivent avec un petit retard (comme dans un dessin animé).
+- **Ils te regardent** : avec le détourage IA, ils tournent la tête vers toi. À plusieurs, ils dansent **en miroir**, comme une vraie crew.
+- **Quand la musique s’arrête**, ils respirent, regardent autour d’eux, se grattent la tête… et après 14 s de silence, **ils font la sieste 💤**. Ils sursautent quand le son revient.
+- **🐒 MOKO t’accueille** : assis sur le bord de la carte d’accueil, il te suit des yeux, **t’explique chaque bouton** quand tu passes dessus, et fait une pirouette si tu le touches.
+- **📱 Nouvelle barre sur téléphone** : barre flottante en verre, icônes dessinées, bouton REC à anneau arc-en-ciel qui devient un carré pendant l’enregistrement, petite vibration au toucher.
+- **💬 Bulle live sur téléphone** : nouveau bouton « Écrire une bulle » (il n’y a pas de touche Entrée sur mobile).
+
+---
+
 ## 🔴 Nouveautés V2.6 — texte vivant, caméra, montage léger, live
 
 ![Texte qui tombe, bulle live, texte doux sur la pluie](assets/v26-texte-live.jpg)

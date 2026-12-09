@@ -1867,6 +1867,88 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
   .welcome-brand-meta .gratitude-pill { display: none; }
   .welcome-steps span { font-size: 9px; padding: 4px 8px; }
 }
+/* V2.7 · 📱 dock flottant « verre » : icônes dessinées, pastille lumineuse, bouton REC à anneau arc-en-ciel */
+/* V2.7 · 🐒 MOKO assis sur la carte d'accueil */
+.welcome-card.has-moko { margin-top: 58px; }
+#welcomeOverlay .welcome-card > #wMoko { position: absolute; z-index: 6; }
+.wmoko { position: absolute; top: -96px; right: 150px; width: 112px; height: 112px; z-index: 6; pointer-events: none; animation: wmokoDrop .75s cubic-bezier(.5, 0, .75, 0) both; }
+@keyframes wmokoDrop { from { transform: translateY(-140px); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+.wmoko-hit { all: unset; display: block; width: 112px; height: 112px; cursor: pointer; pointer-events: auto; border-radius: 50%; }
+.wmoko-hit:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.wmoko canvas { width: 112px; height: 112px; display: block; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55)); }
+.wmoko-say {
+  position: absolute; right: calc(100% + 6px); top: 14px; width: max-content; max-width: 250px;
+  padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: #fff; color: #14101f;
+  font: 700 12.5px/1.3 var(--font-ui, system-ui), sans-serif; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0; transform: translateY(6px) scale(0.9); transform-origin: right bottom; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.5, .5, 1);
+}
+.wmoko-say.on { opacity: 1; transform: none; }
+.wmoko-say::after { content: ''; position: absolute; right: -6px; bottom: 6px; border: 7px solid transparent; border-left-color: #fff; border-right: 0; }
+@media (max-width: 760px) {
+  .welcome-card.has-moko { margin-top: 74px; }
+  .wmoko { right: 10px; top: -84px; width: 96px; height: 96px; }
+  .wmoko-hit, .wmoko canvas { width: 96px; height: 96px; }
+  .wmoko-say { max-width: min(230px, 60vw); top: 12px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .wmoko { animation: none; } }
+#mdCamBtn .i-flip, #mdCamBtn.cam-live .i-cam { display: none; }
+#mdCamBtn.cam-live .i-flip { display: block; }
+@property --md27a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) and (max-width: 1100px) {
+  body .center-col { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body .left-rack, body .right-rack, body .studio-app.hide-left .left-rack, body .studio-app.hide-right .right-rack { bottom: calc(74px + env(safe-area-inset-bottom)) !important; }
+  body .mobile-dock {
+    left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 5px 6px; border-radius: 28px; align-items: center;
+    background: linear-gradient(180deg, rgba(26, 32, 52, 0.74), rgba(8, 11, 20, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  }
+  body .mobile-dock::before { /* thin neon line on the top edge */
+    content: ''; position: absolute; left: 22%; right: 22%; top: -1px; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(56, 242, 255, 0.7), rgba(197, 107, 255, 0.7), transparent);
+  }
+  body .mobile-dock button {
+    min-height: 54px; gap: 3px; padding: 4px 0; color: rgba(210, 222, 238, 0.6);
+    font: 800 8.8px var(--font-ui, system-ui), sans-serif; letter-spacing: .09em;
+    -webkit-tap-highlight-color: transparent; transition: color .2s;
+  }
+  body .mobile-dock button .ic {
+    width: 42px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 0;
+    transition: background .25s, box-shadow .25s, transform .18s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  body .mobile-dock button .ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  body .mobile-dock button:active .ic { transform: scale(0.86); }
+  body .mobile-dock button.on { color: #fff; }
+  body .mobile-dock button.on .ic {
+    color: #b9f7ff; background: linear-gradient(135deg, rgba(56, 242, 255, 0.26), rgba(197, 107, 255, 0.3));
+    box-shadow: inset 0 0 0 1px rgba(120, 245, 255, 0.45), 0 0 18px rgba(56, 242, 255, 0.28);
+  }
+  body .mobile-dock #mdCamBtn.cam-live { color: #ffe3a3; }
+  body .mobile-dock button .md-badge { top: 1px; right: calc(50% - 25px); box-shadow: 0 0 0 2px rgba(10, 13, 22, 0.95); }
+  body .mobile-dock .md-rec { transform: translateY(-14px); height: 54px; min-height: 54px; padding: 0; display: grid; place-items: center; overflow: visible; }
+  body .mobile-dock .md-rec .rec-ring, body .mobile-dock .md-rec.recording .rec-ring {
+    position: relative; width: 64px; height: 64px; border: none; background: none;
+    box-shadow: 0 10px 28px rgba(255, 45, 85, 0.45), 0 0 0 5px rgba(9, 12, 21, 0.92);
+  }
+  body .mobile-dock .md-rec .rec-ring::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from var(--md27a), #38f2ff, #c56bff, #ff4fd8, #ffbe55, #38f2ff);
+    animation: md27spin 5s linear infinite;
+  }
+  body .mobile-dock .md-rec .rec-ring::after {
+    content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 4px solid #0a0d16;
+    background: radial-gradient(circle at 36% 30%, #ff8a9c, #ff2d55 48%, #c40f34);
+    transition: inset .25s cubic-bezier(.3, 1.4, .5, 1), border-radius .25s, border-width .25s;
+  }
+  body .mobile-dock .md-rec.recording .rec-ring::after { inset: 19px; border-radius: 7px; border-width: 0; }
+  body .mobile-dock .md-rec.recording .rec-ring::before { animation-duration: 1.2s; }
+  body .mobile-dock .md-rec.recording .rec-ring { animation: v80recPulse 1.1s infinite; }
+  body .mobile-dock .md-rec:active .rec-ring { transform: scale(0.9); }
+}
+@keyframes md27spin { to { --md27a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { body .mobile-dock .md-rec .rec-ring::before { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   .coach-pill, .look-strip, .left-rack, .right-rack { transition: none !important; }
 }
@@ -2002,6 +2084,11 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
   html body .mobile-dock button { min-height: 42px; padding: 2px 0; flex-direction: row; justify-content: center; gap: 6px; }
   html body .mobile-dock .md-rec { transform: none; }
   html body .mobile-dock .md-rec .rec-ring { width: 40px; height: 40px; border-width: 2px; }
+  html body .mobile-dock { bottom: calc(4px + env(safe-area-inset-bottom)); left: 12vw; right: 12vw; border-radius: 22px; }
+  html body .mobile-dock button { min-height: 40px; }
+  html body .mobile-dock button .ic { width: 34px; height: 26px; }
+  html body .mobile-dock .md-rec .rec-ring::after { inset: 3px; border-width: 3px; }
+  html body .mobile-dock .md-rec.recording .rec-ring::after { inset: 12px; }
   html body .look-strip { bottom: 6px; }
   html body .coach-pill { top: 6px; }
   html body .studio-app .left-rack, html body .studio-app .right-rack,
@@ -2759,6 +2846,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <button id="v26LiveHelpBtn" class="btn xs" title="Comment faire un live avec le studio">❓ COMMENT</button>
           </div>
           <label class="toggle-line" title="Pendant ton live, appuie sur Entrée, tape ta réponse à un commentaire : elle apparaît dans une bulle de BD au-dessus de ta tête"><span>💬 Bulle live (touche <b>Entrée</b>)</span><input type="checkbox" id="v26BubbleOn" checked /></label>
+          <button id="v27BubbleBtn" class="btn xs" style="width:100%" title="Sur téléphone ou tablette (pas de touche Entrée) : écris ta bulle ici">💬 ÉCRIRE UNE BULLE</button>
           <div class="micro-note">Pendant le live : <b>1–8</b> effets, <b>9</b> replay ralenti, <b>Entrée</b> bulle, <b>H</b> cacher l’interface.</div>
         </div>
 
@@ -2969,11 +3057,11 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
 
     <!-- V80 Mobile dock (phones): thumb zone, giant REC -->
     <nav class="mobile-dock" id="mobileDock" aria-label="Commandes principales">
-      <button type="button" id="mdFxBtn"><span class="ic">🎛</span>EFFETS</button>
-      <button type="button" id="mdCamBtn"><span class="ic">📷</span><span id="mdCamLabel">CAMÉRA</span></button>
+      <button type="button" id="mdFxBtn"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 4.9 4.9 1.6-4.9 1.7L11 16.5l-1.9-4.8L4.2 10l4.9-1.6z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span class="md-lbl">EFFETS</span></button>
+      <button type="button" id="mdCamBtn"><span class="ic"><svg class="i-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.7l1.5-2.2h6.4L16.7 6h1.7A2.6 2.6 0 0 1 21 8.6v7.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 16.4z"/><circle cx="12" cy="12.4" r="3.5"/></svg><svg class="i-flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14.3-4.6"/><path d="M18.6 3.2v3.6H15"/><path d="M20 13a8 8 0 0 1-14.3 4.6"/><path d="M5.4 20.8v-3.6H9"/></svg></span><span class="md-lbl" id="mdCamLabel">CAMÉRA</span></button>
       <button type="button" id="mdRecBtn" class="md-rec" aria-label="Enregistrer"><span class="rec-ring"></span></button>
-      <button type="button" id="mdSoundBtn"><span class="ic">🎵</span>SON</button>
-      <button type="button" id="mdMoreBtn"><span class="ic">🗂</span>CALQUES<span class="md-badge" id="mdTakesBadge">0</span></button>
+      <button type="button" id="mdSoundBtn"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.2l10.5-2v12.3"/><circle cx="6.6" cy="17.6" r="2.5"/><circle cx="17.1" cy="15.6" r="2.5"/></svg></span><span class="md-lbl">SON</span></button>
+      <button type="button" id="mdMoreBtn"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8.5 4.6-8.5 4.6-8.5-4.6z"/><path d="M3.5 12.2l8.5 4.6 8.5-4.6"/><path d="M3.5 16.2l8.5 4.6 8.5-4.6"/></svg></span><span class="md-lbl">CALQUES</span><span class="md-badge" id="mdTakesBadge">0</span></button>
     </nav>
 
     <!-- Bottom Live Performance Deck -->
@@ -13470,7 +13558,7 @@ function _voxModel(pal, build) {
     m.forEach(v => { let mask = 0; VOX_N.forEach((n, i) => { if (!m.has((v[0] + n[0]) + ',' + (v[1] + n[1]) + ',' + (v[2] + n[2]))) mask |= 1 << i; }); if (mask) vox.push([v[0], v[1], v[2], v[3], mask]); minY = Math.min(minY, v[1]); maxY = Math.max(maxY, v[1]); });
     return { name, pivot: piv[name] || [0, 0, 0], vox };
   });
-  return { pal, parts: out, h: maxY - minY + 2, cy: (minY + maxY) / 2 };
+  return { pal, parts: out, h: maxY - minY + 2, cy: (minY + maxY) / 2, minY };
 }
 const VOX_BUILD = {
   // 🐒 MOKO — la mascotte du studio : un petit singe avec son casque audio néon
@@ -13565,13 +13653,19 @@ function voxDraw(ctx, kind, cx, cy, size, pose) {
   const col = {};
   for (const k in M.pal) { const hex = M.pal[k], r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); col[k] = shade.map(s => `rgb(${Math.round(r * s)},${Math.round(g * s)},${Math.round(b * s)})`); }
   const list = [];
+  // V2.7 rig: whole-body lean (roll) and squash & stretch around the feet, side step (dx), head turn (ry per part)
+  const sq = Math.max(-0.35, Math.min(0.35, pose.sq || 0)), roll = pose.roll || 0, cr = Math.cos(roll), sr = Math.sin(roll);
+  const sy = 1 - sq, sxz = 1 + sq * 0.55, fl = M.minY != null ? M.minY : 0, dX = pose.dx || 0, bY = pose.bodyY || 0;
   for (const part of M.parts) {
-    const pr = (pose.parts && pose.parts[part.name]) || {}, rz = pr.rz || 0, rx = pr.rx || 0, czz = Math.cos(rz), szz = Math.sin(rz), cxx = Math.cos(rx), sxx = Math.sin(rx), pv = part.pivot;
+    const pr = (pose.parts && pose.parts[part.name]) || {}, rz = pr.rz || 0, rx = pr.rx || 0, ry = pr.ry || 0, czz = Math.cos(rz), szz = Math.sin(rz), cxx = Math.cos(rx), sxx = Math.sin(rx), cyy = Math.cos(ry), syy = Math.sin(ry), pv = part.pivot;
     for (const v of part.vox) {
       let x = v[0] - pv[0], y = v[1] - pv[1], z = v[2] - pv[2];
       let x2 = x * czz - y * szz, y2 = x * szz + y * czz; x = x2; y = y2;
-      y2 = y * cxx - z * sxx; const z2 = y * sxx + z * cxx; y = y2; z = z2;
-      const p = view(x + pv[0], y + pv[1] + (pose.bodyY || 0) - M.cy, z + pv[2]);
+      y2 = y * cxx - z * sxx; let z2 = y * sxx + z * cxx; y = y2; z = z2;
+      if (ry) { x2 = x * cyy + z * syy; z2 = -x * syy + z * cyy; x = x2; z = z2; }
+      let X = (x + pv[0]) * sxz, Y = fl + (y + pv[1] - fl) * sy, Z = (z + pv[2]) * sxz;
+      if (roll) { const fy = Y - fl; x2 = X * cr - fy * sr; Y = fl + X * sr + fy * cr; X = x2; }
+      const p = view(X + dX, Y + bY - M.cy, Z);
       list.push(cx + p[0] * sc, cy - p[1] * sc, p[2], v);
     }
   }
@@ -13633,6 +13727,129 @@ function voxPose(t, i, beat, energy, dancing) {
       tail: { rz: Math.sin(t * 3 + ph) * 0.4 }
     }
   };
+}
+
+/* ═══ V2.7 · 🕺 CHORÉGRAPHIE DES COMPAGNONS ═══
+   A beat clock (keeps the tempo between beats), 8 dance moves that change every 2 bars with the energy,
+   a smooth blend between moves, springs on the head & tail (they lag and wobble like real animation),
+   squash & stretch on landings, a look toward you, idle life in silence… and a nap if it stays quiet. */
+const VOXCLOCK = { last: 0, real: 0, period: 0.5, iv: [], k: 0, lastB: 0, frame: -1, lastLoud: -1e9, phase: 0, silent: 99 };
+function voxClockTick(now) {
+  const C = VOXCLOCK; if (C.frame === now) return C; C.frame = now;
+  const A = STATE.audio, b = A.beat || 0;
+  if (b > 0.6 && C.lastB <= 0.6) {
+    const dt = now - C.real; C.real = now;
+    if (dt > 0.25 && dt < 1.5) { C.iv.push(dt); if (C.iv.length > 9) C.iv.shift(); }
+    const s = C.iv.slice().sort((a, c) => a - c), med = s.length ? s[s.length >> 1] : 0.5;
+    C.period = A.bpm > 50 && A.bpm < 200 ? 60 / A.bpm : Math.max(0.3, Math.min(1, med));
+    if (now - C.last > C.period * 0.5) C.k++;
+    C.last = now;
+  }
+  C.lastB = b;
+  if ((A.energy || 0) > 0.06 || (A.bass || 0) > 0.14 || b > 0.3) C.lastLoud = now;
+  if (now - C.last > C.period * 8) { C.last = now; C.k++; } // back from a long pause: restart the bar
+  while (now - C.last >= C.period) { C.last += C.period; C.k++; } // keep the groove between beats
+  C.phase = Math.min(0.999, Math.max(0, (now - C.last) / C.period));
+  C.silent = now - C.lastLoud;
+  return C;
+}
+const _vss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const _vh = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const VOX_MOVES = {
+  bounce: (p, k, e) => { const up = Math.sin(Math.PI * p), land = p < 0.16 ? 1 - p / 0.16 : 0;
+    return { bodyY: up * (0.8 + 1.5 * e), sq: land * (0.1 + 0.12 * e) - up * 0.06,
+      parts: { armL: { rz: -(0.35 + up * (0.6 + e)) }, armR: { rz: 0.35 + up * (0.6 + e) }, head: { rx: -Math.pow(1 - p, 3) * 0.32 } } }; },
+  step: (p, k, e) => { const s = k % 2 ? 1 : -1, x = s * (2 * _vss(p * 1.3) - 1), lift = Math.sin(Math.PI * Math.min(1, p * 1.3));
+    return { dx: x * (1 + e * 1.2), roll: -x * 0.11, bodyY: lift * 0.5, sq: p < 0.1 ? 0.07 : 0,
+      parts: { armL: { rz: -0.35 + x * 0.5 }, armR: { rz: 0.35 + x * 0.5 }, legL: { rx: s > 0 ? lift * 0.65 : 0 }, legR: { rx: s < 0 ? lift * 0.65 : 0 }, head: { rz: x * 0.16 } } }; },
+  wave: (p, k, e) => { const w = Math.sin(Math.PI * (k % 2 + p)), up = Math.sin(Math.PI * p);
+    return { roll: w * 0.09, bodyY: up * 0.6, parts: { armL: { rz: -2.45 - w * 0.45 }, armR: { rz: 2.45 - w * 0.45 }, head: { rz: w * 0.22 } } }; },
+  clap: (p, k, e) => { const o = Math.sin(Math.PI * p), hit = p < 0.12 ? 1 - p / 0.12 : 0;
+    return { bodyY: hit * 0.5 + o * 0.35, sq: hit * 0.08, parts: { armL: { rz: -(2.9 - o * 0.85) }, armR: { rz: 2.9 - o * 0.85 }, head: { rx: -hit * 0.25 } } }; },
+  twist: (p, k, e) => { const s = k % 2 ? 1 : -1, x = s * (2 * _vss(p) - 1);
+    return { yawAdd: x * 0.6, sq: Math.abs(x) * 0.06 * (0.5 + e), bodyY: -Math.abs(x) * 0.35,
+      parts: { armL: { rz: -0.95 + x * 0.55 }, armR: { rz: 0.95 + x * 0.55 }, legL: { rx: x * 0.3 }, legR: { rx: -x * 0.3 } } }; },
+  headbang: (p, k, e) => { const hit = Math.pow(1 - p, 3);
+    return { sq: hit * 0.1, parts: { head: { rx: -0.2 - hit * 0.6 + p * 0.12 }, armL: { rz: -0.45 - hit * 0.7 }, armR: { rz: 0.45 + hit * 0.7 } } }; },
+  robot: (p, k, e) => { // snappy poses that change on every beat
+    const T = n => ({ aL: -[0.15, 1.57, 2.95][Math.floor(_vh(n * 3.1 + 1) * 3)], aR: [0.15, 1.57, 2.95][Math.floor(_vh(n * 5.7 + 2) * 3)], hy: [-0.55, 0, 0.55][Math.floor(_vh(n * 7.3 + 3) * 3)], ya: [-0.4, 0, 0.4][Math.floor(_vh(n * 2.3 + 4) * 3)] });
+    const a = T(k - 1), b = T(k), q = Math.min(1, p / 0.11), m = 1 + 2.7 * Math.pow(q - 1, 3) + 1.7 * Math.pow(q - 1, 2); // ease-out-back
+    const L = (x, y) => x + (y - x) * m;
+    return { yawAdd: L(a.ya, b.ya), sq: q < 1 ? 0.05 : 0, parts: { armL: { rz: L(a.aL, b.aL) }, armR: { rz: L(a.aR, b.aR) }, head: { ry: L(a.hy, b.hy) } } }; },
+  flap: (p, k, e) => { const f = 0.5 + 0.5 * Math.sin(Math.PI * 4 * p), up = Math.sin(Math.PI * p);
+    return { bodyY: up * (1 + e * 1.5), sq: p < 0.14 ? 0.1 : -up * 0.05, parts: { armL: { rz: -(0.3 + f * 1.5) }, armR: { rz: 0.3 + f * 1.5 } } }; }
+};
+const VOX_POOLS = { calm: ['step', 'bounce', 'twist', 'step'], mid: ['bounce', 'step', 'clap', 'wave', 'twist', 'robot'], hot: ['headbang', 'robot', 'wave', 'bounce', 'clap'] };
+const VOXCREW = { move: 'bounce', prev: 'bounce', since: 0, e: 0 };
+const VOXRIG = [];
+function _vblend(a, b, w) {
+  if (w >= 1) return b; if (w <= 0) return a;
+  const o = { parts: {} };
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (k !== 'parts') o[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * w;
+  const pa = a.parts || {}, pb = b.parts || {};
+  for (const n of new Set([...Object.keys(pa), ...Object.keys(pb)])) {
+    const x = pa[n] || {}, y = pb[n] || {}, r = {};
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) r[k] = (x[k] || 0) + ((y[k] || 0) - (x[k] || 0)) * w;
+    o.parts[n] = r;
+  }
+  return o;
+}
+function _vspr(S, key, target, dt, k = 140, d = 15) { // critically-ish damped spring, sub-stepped (stable at low fps)
+  const s = S.spr[key] || (S.spr[key] = { x: target, v: 0 });
+  const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+  for (let j = 0; j < n; j++) { s.v += ((target - s.x) * k - s.v * d) * h; s.x += s.v * h; }
+  return s.x;
+}
+function voxChoreo(t, i, kind, energy, o = {}) {
+  const now = performance.now() / 1000, C = voxClockTick(now);
+  const S = VOXRIG[i] || (VOXRIG[i] = { spr: {}, t: now, look: 0, lookAt: 0, prevDx: 0, wasAsleep: false, wakeAt: -9, scratchAt: -9 });
+  const dt = Math.min(0.1, Math.max(0.001, now - S.t)); S.t = now;
+  const calm = typeof window.__v80AsmrOn === 'function' && window.__v80AsmrOn();
+  const idle = !o.party && C.silent > 2.5, asleep = !o.party && C.silent > 14;
+  if (S.wasAsleep && !asleep) S.wakeAt = now; // 😳 startle when the music comes back
+  S.wasAsleep = asleep;
+  let pose;
+  if (idle) {
+    if (now > S.lookAt) { S.lookAt = now + 1.6 + _vh(now + i) * 2.6; S.look = (_vh(now * 1.7 + i) - 0.5) * 1.3; if (_vh(now + i * 9) < 0.18) S.scratchAt = now; }
+    const br = Math.sin(t * 1.7 + i * 1.3), sc = now - S.scratchAt < 1.4 ? Math.sin((now - S.scratchAt) / 1.4 * Math.PI) : 0;
+    pose = { yaw: Math.sin(t * 0.35 + i) * 0.25, bodyY: asleep ? -0.6 : 0, sq: br * 0.025 + (asleep ? 0.06 : 0),
+      parts: { armL: { rz: asleep ? -0.05 : -0.18 }, armR: { rz: asleep ? 0.05 : 0.18 + sc * 2.3 + Math.sin(now * 22) * 0.12 * sc },
+        head: { rx: asleep ? 0.42 + br * 0.04 : sc * 0.15, ry: asleep ? 0 : S.look, rz: asleep ? 0.18 : sc * -0.2 }, tail: { rz: Math.sin(t * 1.2 + i) * 0.3 } } };
+  } else {
+    if (C.k - VOXCREW.since >= 8 && C.k % 8 === 0 && VOXCREW.lastPick !== C.k) { // a new move every 2 bars, picked by the energy
+      VOXCREW.lastPick = C.k;
+      const pool = (calm || VOXCREW.e < 0.3 ? VOX_POOLS.calm : VOXCREW.e > 0.62 ? VOX_POOLS.hot : VOX_POOLS.mid);
+      let m = pool[Math.floor(_vh(C.k * 0.37 + 11) * pool.length)]; if (m === VOXCREW.move) m = pool[(pool.indexOf(m) + 1) % pool.length];
+      VOXCREW.prev = VOXCREW.move; VOXCREW.move = m; VOXCREW.since = C.k;
+    }
+    VOXCREW.e += (energy - VOXCREW.e) * Math.min(1, dt * 0.8);
+    let mv = VOXCREW.move, pv = VOXCREW.prev;
+    if (kind === 'hibou') { const sw = x => (x === 'wave' || x === 'clap') ? 'flap' : x; mv = sw(mv); pv = sw(pv); }
+    const e = calm ? Math.min(energy, 0.25) : energy, p = C.phase;
+    const w = _vss(C.k - VOXCREW.since + p);
+    pose = _vblend(VOX_MOVES[pv](p, C.k, e), VOX_MOVES[mv](p, C.k, e), w);
+    if (o.mirror) { pose.dx = -(pose.dx || 0); pose.roll = -(pose.roll || 0); pose.yawAdd = -(pose.yawAdd || 0);
+      const a = pose.parts.armL || {}, b = pose.parts.armR || {}; pose.parts.armL = { ...b, rz: -(b.rz || 0) }; pose.parts.armR = { ...a, rz: -(a.rz || 0) };
+      if (pose.parts.head) pose.parts.head.ry = -(pose.parts.head.ry || 0), pose.parts.head.rz = -(pose.parts.head.rz || 0); }
+    pose.yaw = Math.sin(t * 0.5 + i * 1.7) * 0.22 + (pose.yawAdd || 0);
+    if (calm) { pose.bodyY = (pose.bodyY || 0) * 0.5; pose.sq = (pose.sq || 0) * 0.5; }
+  }
+  const P = pose.parts = pose.parts || {};
+  for (const n of ['head', 'armL', 'armR', 'legL', 'legR', 'tail']) P[n] = P[n] || {};
+  // 👀 look toward you (or the centre) + springs → the head and tail lag behind the body
+  const lookY = (o.lookX || 0) * (idle ? 0.25 : 0.4);
+  P.head.ry = _vspr(S, 'hry', (P.head.ry || 0) + lookY, dt, 90, 13);
+  P.head.rx = _vspr(S, 'hrx', P.head.rx || 0, dt, 170, 13);
+  P.head.rz = _vspr(S, 'hrz', P.head.rz || 0, dt, 110, 10);
+  const vx = ((pose.dx || 0) - S.prevDx) / dt; S.prevDx = pose.dx || 0;
+  P.tail.rz = _vspr(S, 'tl', (P.tail.rz || Math.sin(t * 3 + i) * 0.3) - vx * 0.09 + (pose.roll || 0) * 1.5, dt, 60, 5);
+  pose.sq = _vspr(S, 'sq', pose.sq || 0, dt, 320, 16);
+  if (kind === 'hibou') pose.yaw += P.head.ry * 0.8; // the owl has no neck part: it turns its whole body
+  const wk = now - S.wakeAt; // startle jump
+  if (wk < 0.6) { const s = Math.sin(wk / 0.6 * Math.PI); pose.bodyY = (pose.bodyY || 0) + s * 4; pose.sq -= s * 0.15; P.armL.rz = -2.6 * s; P.armR.rz = 2.6 * s; }
+  pose.blink = asleep || _wrap(t * 0.9 + i * 1.7, 4) < 0.13;
+  pose.asleep = asleep;
+  return pose;
 }
 
 /* ── FLOATING AUDIO-REACTIVE COMPANIONS ── */
@@ -13699,13 +13916,27 @@ function drawCompanions(ctx, w, h, t) {
       const kind = C.party ? ['neko', 'moko', 'hibou'][i % 3] : C.type; // 🎉 MOKO PARTY = one of each
       // party: they always dance, even in silence (a gentle groove at 120 BPM)
       const pBeat = C.party ? Math.max(beat, Math.pow(Math.max(0, Math.sin(t * Math.PI * 4)), 6)) : beat;
-      const pose = voxPose(t, i, pBeat, C.party ? Math.max(energy, 0.7) : energy, C.layout === 'dance');
+      void pBeat;
+      // 👀 they look toward you (your head with the AI cut-out), else toward the middle of the frame
+      if (i === 0) { RX.headX = null; try { if (EXP.ai.hasRealMask && typeof v26HeadPos === 'function') { const hp = v26HeadPos(w, h); if (hp) RX.headX = hp.x; } } catch (_) {} }
+      const lookX = Math.max(-1, Math.min(1, ((RX.headX != null ? RX.headX : w / 2) - cx) / (w * 0.35)));
+      const pose = voxChoreo(t, i, kind, C.party ? Math.max(energy, 0.7) : energy, { party: C.party, lookX, mirror: n > 1 && i % 2 === 1 });
       if (reactOn && RX.spin.length && RX.spin[0] === i) { // 🌀 spin + jump on the drop
         const k = (nowS - RX.spin[1]) / 0.9;
         if (k >= 0 && k < 1) { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pose.yaw += e * Math.PI * 2; pose.bodyY += Math.sin(k * Math.PI) * 5; pose.parts.armL.rz = -2.6; pose.parts.armR.rz = 2.6; }
         else if (k >= 1) RX.spin = [];
       }
       voxDraw(ctx, kind, cx, cy, vs, pose);
+      if (pose.asleep) { // 💤 a little nap when it stays quiet
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#dfe9ff';
+        for (let z = 0; z < 3; z++) {
+          const a = _wrap(nowS * 0.45 + z / 3 + i * 0.21, 1);
+          ctx.globalAlpha = Math.sin(a * Math.PI) * 0.85;
+          ctx.font = `800 ${Math.round(vs * (0.1 + a * 0.08))}px system-ui, sans-serif`;
+          ctx.fillText('z', cx + vs * (0.2 + a * 0.22 + Math.sin(a * 6) * 0.04), cy - vs * (0.3 + a * 0.4));
+        }
+        ctx.globalAlpha = 1;
+      }
       if (reactOn) { // ♪ notes floating up from this mascot
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         for (const nt of RX.notes) {
@@ -14634,6 +14865,7 @@ function initV26() {
   on('v26Replay', v => { V26.replay = v; if (v) showToast('⏪ Replay prêt : appuie sur 9 pour revoir les 2 dernières secondes au ralenti'); });
   on('v26BubbleOn', v => { V26.bubbleOn = v; });
   if ($('v26ReplayBtn')) $('v26ReplayBtn').onclick = v26StartReplay;
+  if ($('v27BubbleBtn')) $('v27BubbleBtn').onclick = () => { if ($('v26BubbleOn') && !$('v26BubbleOn').checked) { $('v26BubbleOn').checked = true; $('v26BubbleOn').dispatchEvent(new Event('change')); } v26AskOpen(); };
   if ($('v26LiveWinBtn')) $('v26LiveWinBtn').onclick = v26OpenLive;
   if ($('v26LiveHelpBtn')) $('v26LiveHelpBtn').onclick = v26LiveHelp;
   if ($('v26SilenceBtn')) $('v26SilenceBtn').onclick = v26RemoveSilences;
@@ -16673,6 +16905,8 @@ function initV80Ux() {
     };
     $('mdRecBtn').onclick = () => { closeSheets(); $('recBtn').click(); };
     document.querySelectorAll('[data-close-sheet]').forEach(g => g.onclick = closeSheets);
+    // V2.7 · a tiny tap feel on phones that support it
+    $('mobileDock').addEventListener('pointerdown', e => { if (e.target.closest('button') && navigator.vibrate) try { navigator.vibrate(e.target.closest('.md-rec') ? 14 : 6); } catch (_) {} }, { passive: true });
     // Tap on the stage closes any open sheet (phones)
     $('stageArea').addEventListener('pointerdown', e => { if (isPhone() && e.target.closest('#stageViewport')) closeSheets(); });
     // Swipe down on a sheet's grip/tabs closes it
@@ -16685,6 +16919,7 @@ function initV80Ux() {
     setInterval(() => {
       $('mdRecBtn').classList.toggle('recording', !!STATE.recording);
       $('mdCamLabel').textContent = STATE.camA.active ? 'RETOURNER' : 'CAMÉRA';
+      $('mdCamBtn').classList.toggle('cam-live', !!STATE.camA.active);
       const n = STATE.takes.length;
       $('mdTakesBadge').textContent = n; $('mdTakesBadge').classList.toggle('on', n > 0);
       syncDock();
@@ -16854,7 +17089,7 @@ function initV2Creative() {
     const pop = document.createElement('div');
     pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
     pop.innerHTML = `
-      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.6 · 3 Wild Monkeys × SHILL</small></div>
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.7 · 3 Wild Monkeys × SHILL</small></div>
       <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
       <button type="button" data-lp="kara">🎤 <b>Karaoké</b><small>Les paroles de ta chanson en bas, avec la petite boule</small></button>
       <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
@@ -17032,6 +17267,92 @@ function initV2Creative() {
   });
 }
 
+/* ═══ V2.7 · 🐒 MOKO À L'ACCUEIL — assis sur le bord de la carte, il te suit des yeux,
+   t'explique chaque bouton quand tu passes dessus, et fait une pirouette si tu le touches. ═══ */
+function initV27WelcomeMoko() {
+  const ov = $('welcomeOverlay'), card = ov && ov.querySelector('.welcome-card');
+  if (!card || typeof voxDraw !== 'function') return;
+  const box = document.createElement('div');
+  box.className = 'wmoko'; box.id = 'wMoko';
+  box.innerHTML = '<div class="wmoko-say" id="wMokoSay" aria-live="polite"></div><button type="button" class="wmoko-hit" aria-label="MOKO"><canvas width="192" height="192"></canvas></button>';
+  card.appendChild(box); card.classList.add('has-moko');
+  const cv = box.querySelector('canvas'), g = cv.getContext('2d'), say = $('wMokoSay');
+  const FR = {
+    hi: 'Salut ! Moi c’est MOKO 👋', pick: 'Choisis comment tu veux commencer 👇',
+    goDirectCamMicBtn: 'Tu te filmes et tu chantes en direct 🎤', goDirectDawBtn: 'Ton son vient de l’ordi : Ableton, YouTube, Spotify… 🎧',
+    v80DemoBtn: 'Pas de caméra ? Regarde d’abord la démo ✨', goDirectSilentBtn: 'Entre tranquille, rien ne s’allume 🤫',
+    welcomeTourBtn: 'Je te fais visiter en 30 s, suis-moi !', simple: 'Parfait pour commencer. Tu pourras tout ouvrir plus tard 🌱',
+    pro: 'Tous les boutons, tous les effets. Accroche-toi 😎',
+    tips: ['Tout reste sur ton appareil, rien n’est envoyé 🔒', 'Tu peux glisser un MP3 sur la fenêtre 🎵', 'Pas de watermark, c’est ton clip ✨', 'Mes potes NEKO et HIBOU dansent aussi 🐈‍⬛🦉'],
+    tickle: ['Hé, ça chatouille ! 😆', 'Encore ! 🌀', 'Whoaaa 🤸', 'T’as vu ma pirouette ? 😎']
+  };
+  const EN = {
+    hi: 'Hi! I’m MOKO 👋', pick: 'Pick how you want to start 👇',
+    goDirectCamMicBtn: 'Film yourself and sing live 🎤', goDirectDawBtn: 'Your sound comes from the computer: Ableton, YouTube, Spotify… 🎧',
+    v80DemoBtn: 'No camera? Watch the demo first ✨', goDirectSilentBtn: 'Come in quietly, nothing turns on 🤫',
+    welcomeTourBtn: 'I’ll show you around in 30 s, follow me!', simple: 'Perfect to start. You can open everything later 🌱',
+    pro: 'Every button, every effect. Hold on 😎',
+    tips: ['Everything stays on your device, nothing is uploaded 🔒', 'You can drop an MP3 on the window 🎵', 'No watermark, it’s your clip ✨', 'My friends NEKO and HIBOU dance too 🐈‍⬛🦉'],
+    tickle: ['Hey, that tickles! 😆', 'Again! 🌀', 'Whoaaa 🤸', 'Did you see my spin? 😎']
+  };
+  const L = () => ((typeof STATE !== 'undefined' && STATE.lang) || document.documentElement.lang || 'fr') === 'fr' ? FR : EN;
+  const W = { t0: performance.now(), hopAt: -9e3, spinAt: -9e3, waveUntil: performance.now() + 2600, look: [0, 0], lastAct: performance.now(), tip: 0, said: '', raf: 0, S: { spr: {} } };
+  let sayTimer = 0;
+  const speak = (txt, ms = 0) => {
+    if (!txt || txt === W.said) return; W.said = txt;
+    say.classList.remove('on'); void say.offsetWidth; say.textContent = txt; say.classList.add('on');
+    clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => { say.classList.remove('on'); W.said = ''; }, ms);
+  };
+  const hop = () => { W.hopAt = performance.now(); W.lastAct = W.hopAt; };
+  // 👀 follow the pointer
+  ov.addEventListener('pointermove', e => {
+    const r = cv.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.4;
+    W.look = [Math.max(-1, Math.min(1, (e.clientX - cx) / 360)), Math.max(-1, Math.min(1, (e.clientY - cy) / 300))];
+  }, { passive: true });
+  // 💬 explain what each button does
+  const explain = (el, key) => { if (!el) return; const go = () => { const r = el.getBoundingClientRect(), m = cv.getBoundingClientRect(); W.look = [Math.max(-1, Math.min(1, (r.left + r.width / 2 - m.left - m.width / 2) / 360)), 0.6]; speak(L()[key]); hop(); };
+    el.addEventListener('pointerenter', go); el.addEventListener('focus', go); };
+  ['goDirectCamMicBtn', 'goDirectDawBtn', 'v80DemoBtn', 'goDirectSilentBtn', 'welcomeTourBtn'].forEach(id => explain($(id), id));
+  explain(card.querySelector('[data-pick-profile="simple"]'), 'simple');
+  explain(card.querySelector('[data-pick-profile="pro"]'), 'pro');
+  box.querySelector('.wmoko-hit').addEventListener('click', () => {
+    W.spinAt = performance.now(); W.lastAct = W.spinAt; const T = L().tickle; speak(T[Math.floor(Math.random() * T.length)], 2600);
+  });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frame = () => {
+    W.raf = 0;
+    if (ov.classList.contains('hidden') || !box.offsetParent) return;
+    const now = performance.now(), t = now / 1000, S = W.S, dt = Math.min(0.1, (now - (S.last || now)) / 1000) || 0.016; S.last = now;
+    const life = (now - W.t0) / 1000, amp = reduce ? 0.35 : 1;
+    if (life > 0.9 && life < 1.0 && !W.said) speak(L().hi);
+    if (life > 3.4 && W.said === L().hi) speak(L().pick);
+    if (now - W.lastAct > 9000) { W.lastAct = now; const T = L().tips; speak(T[W.tip++ % T.length]); hop(); } // a little tip now and then
+    // pose
+    const br = Math.sin(t * 1.8), hk = (now - W.hopAt) / 520, sk = (now - W.spinAt) / 900;
+    const p = { yaw: 0, bodyY: 0, sq: br * 0.03, parts: { head: {}, armL: { rz: -0.22 }, armR: { rz: 0.22 }, legL: { rx: Math.sin(t * 2.2) * 0.25 }, legR: { rx: Math.sin(t * 2.2 + 2.4) * 0.25 }, tail: {} } };
+    p.yaw = _vspr(S, 'yaw', W.look[0] * 0.5, dt, 40, 9);
+    p.parts.head.ry = _vspr(S, 'hry', W.look[0] * 0.55, dt, 90, 12);
+    p.parts.head.rx = _vspr(S, 'hrx', W.look[1] * 0.3, dt, 90, 12);
+    p.parts.head.rz = _vspr(S, 'hrz', -W.look[0] * 0.12 + Math.sin(t * 0.9) * 0.05, dt, 60, 9);
+    if (now < W.waveUntil) p.parts.armR.rz = 2.5 + Math.sin(t * 9) * 0.45; // 👋
+    let land = 0;
+    if (hk >= 0 && hk < 1) { p.bodyY += Math.sin(hk * Math.PI) * 3.2 * amp; p.parts.armL.rz = -1.2; p.parts.armR.rz = Math.max(p.parts.armR.rz, 1.2); }
+    if (hk >= 1 && hk < 1.35) land = 1 - (hk - 1) / 0.35;
+    if (sk >= 0 && sk < 1) { const e = sk < 0.5 ? 2 * sk * sk : 1 - Math.pow(-2 * sk + 2, 2) / 2; p.yaw += e * Math.PI * 2 * amp; p.bodyY += Math.sin(sk * Math.PI) * 5 * amp; p.parts.armL.rz = -2.6; p.parts.armR.rz = 2.6; }
+    if (life < 0.75) { const k = life / 0.75; p.sq = -0.12 * (1 - k); } else if (life < 1.05) land = Math.max(land, 1 - (life - 0.75) / 0.3); // drop-in, then squash on landing
+    p.sq = _vspr(S, 'sq', p.sq + land * 0.16 * amp, dt, 300, 14);
+    p.parts.tail.rz = _vspr(S, 'tl', Math.sin(t * 2.4) * 0.35 - p.yaw * 0.4, dt, 50, 5);
+    p.blink = _wrap(t * 0.9, 4) < 0.13;
+    g.clearRect(0, 0, 192, 192);
+    try { voxDraw(g, 'moko', 96, 100, 178, p); } catch (_) {}
+    W.raf = requestAnimationFrame(frame);
+  };
+  const start = () => { if (!W.raf && !ov.classList.contains('hidden')) W.raf = requestAnimationFrame(frame); };
+  new MutationObserver(start).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  start();
+  window.__v27moko = { speak, hop, W };
+}
+
 (function boot() {
   // V2 · chaque étape est isolée : une API manquante sur un vieux téléphone ne bloque plus TOUT le studio
   const step = (name, fn) => { try { fn(); } catch (e) { console.warn('[boot · ' + name + ']', e); } };
@@ -17048,6 +17369,7 @@ function initV2Creative() {
   step('v81', initV81Access);
   step('v2', () => typeof initV2Creative === 'function' && initV2Creative());
   step('v26', () => typeof initV26 === 'function' && initV26());
+  step('v27moko', () => typeof initV27WelcomeMoko === 'function' && initV27WelcomeMoko());
   step('layout', layoutStageViewport);
   step('layers', renderLayerList);
   step('flow', updateSignalFlowBar);
