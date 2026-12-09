@@ -107,7 +107,7 @@ Tout est dans `index.html`. Cherche `COMMUNITY_CONFIG` pour mettre tes liens :
 const COMMUNITY_CONFIG = {
   publicUrl: 'https://the3wildmonkeys.github.io/STELLAR/',
   githubUrl: 'https://github.com/the3wildmonkeys/STELLAR',
-  coffeeUrl: 'https://buymeacoffee.com/TON-PSEUDO',
+  coffeeUrl: 'https://buymeacoffee.com/3wildmonkeys',
   // logoDataUri: '...'  // optionnel : ton logo
 };
 ```
@@ -121,6 +121,6 @@ const COMMUNITY_CONFIG = {
 
 ## ☕ Soutenir
 
-Gratuit, sans pub, **jamais de filigrane**. Si le studio te fait gagner du temps : une ⭐ sur le dépôt ou un café via la soucoupe en bas à droite.
+Gratuit, sans pub, **jamais de filigrane**. Si le studio te fait gagner du temps : une ⭐ sur le dépôt ou un café via la soucoupe dans le studio, ou directement ici : **[☕ buymeacoffee.com/3wildmonkeys](https://buymeacoffee.com/3wildmonkeys)**.
 
 *Fait avec passion par **3 Wild Monkeys × SHILL**.*
