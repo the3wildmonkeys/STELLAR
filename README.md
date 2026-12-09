@@ -5,6 +5,8 @@
 
 **▶ Essayer en ligne : [the3wildmonkeys.github.io/STELLAR](https://the3wildmonkeys.github.io/STELLAR/)**
 
+[![Stellar Studio : scène pixel Nuit Océan et son tsunami](assets/og-image.jpg)](https://the3wildmonkeys.github.io/STELLAR/)
+
 Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un seul fichier `index.html`** (~610 Ko). Pensé pour les musiciens, beatmakers, DJs, chanteurs, créateurs ASMR et TikTok / Reels / Shorts.
 
 ---
@@ -25,6 +27,20 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 | **💡 Guide pas-à-pas** | Une bulle te dit toujours **la prochaine étape** : Source → Look → REC → Coupe & Export. |
 | **✨ Démo 1 clic** | Musique de démo + look + titre animé, **sans caméra ni micro** : parfait pour découvrir le studio en 2 secondes. |
 | **📱 Vraie version mobile** | Barre de commandes en bas avec un gros bouton **REC**, panneaux **Effets / Son / Calques** en volets coulissants, format **9:16** par défaut, Cut & Mix sur une colonne. |
+
+---
+
+## 🖼 En images
+
+| 👾 Scènes pixel qui réagissent au son | |
+|---|---|
+| ![Nuit Océan : phare, lune, méduses](assets/scene-ocean.jpg) | ![Le tsunami quand le son reste à fond](assets/tsunami.jpg) |
+| ![Vagues ASCII](assets/scene-ascii.jpg) | ![Forêt Lucioles](assets/scene-forest.jpg) |
+| ![Ville sous la Pluie](assets/scene-city.jpg) | ![Aurore Boréale](assets/scene-aurora.jpg) |
+
+| 🌌 Mondes 3D WebGL2 | 🌙 Mode ASMR |
+|---|---|
+| ![Look Cyber Neon Aura](assets/look-neon.jpg) | ![Look ASMR Soie Aurore](assets/look-asmr.jpg) |
 
 ---
 
@@ -66,6 +82,12 @@ Tu peux aussi télécharger `index.html` et l’ouvrir directement. La caméra e
 | `1` → `8` | Pads de performance (Bass Drop, Glitch, Strobe…) |
 | `D` | Pinceau néon |
 | `S` *(Cut & Mix)* | Couper au curseur |
+
+---
+
+## 🧪 Sous le capot
+
+Zéro dépendance, zéro build : **WebGL2 écrit à la main** (pas de Three.js), WebAudio pour l'analyse du son, **WebCodecs** + un petit muxer MP4 maison pour l'export Turbo. Les scènes pixel sont générées par le code (aucune image), dessinées en basse résolution puis agrandies sans lissage. Le tout dans un seul fichier HTML.
 
 ---
 
