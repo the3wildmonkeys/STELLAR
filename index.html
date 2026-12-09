@@ -550,6 +550,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
 }
 #stageCanvas {
   display: block; width: 100%; height: 100%; cursor: crosshair;
+  touch-action: none; /* 1 doigt = tourner/dessiner, 2 doigts = zoom 3D (pas le zoom de la page) */
 }
 
 /* DOM-only Interactive Layer Transform Overlay (never recorded!) */
@@ -2317,7 +2318,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           </div>
           <div class="slider-row compact">
             <label>Zoom / Prof.</label>
-            <input type="range" id="worldZoom" min="30" max="200" value="100" />
+            <input type="range" id="worldZoom" min="30" max="300" value="100" />
             <output id="worldZoomOut">100%</output>
           </div>
           <div class="slider-row compact">
@@ -3780,7 +3781,7 @@ const STATE = {
     legibleText: true
   },
 
-  pads: { drop: 0, glitch: 0, strobe: 0, nova: 0, kaleido: 0, invert: 0, zoom: 0 },
+  pads: { drop: 0, glitch: 0, strobe: 0, nova: 0, kaleido: 0, invert: 0, zoom: 0, swap: 0 },
 
   audio: {
     bass: 0, mids: 0, highs: 0, energy: 0, beat: 0, flux: 0,
@@ -4532,6 +4533,7 @@ uniform float uFlash;
 uniform vec4 uPads;       // x:glitch, y:strobe, z:invert, w:drop
 uniform vec4 uCinemaFx;   // x:anamorphicFlare, y:crystalPrism, z:halftonePop, w:duotoneVinyl
 uniform int uDuotoneStyle;
+uniform vec4 uPads2;      // V2 — pads on the WHOLE image (3D world too): x:kaleido, y:zoomPunch, z:nova, w:swapWhip
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -4563,6 +4565,24 @@ void main() {
   if (sh > 0.0005) {
     uv += vec2(sin(uTime * 57.0), cos(uTime * 63.0)) * sh;
     uv = (uv - 0.5) / (1.0 + sh * 2.5) + 0.5;
+  }
+
+  // V2 · Zoom Punch pad (whole image)
+  if (uPads2.y > 0.01) uv = (uv - 0.5) / (1.0 + uPads2.y * 0.28) + 0.5;
+
+  // V2 · Swap pad = whip-pan: the image slides sideways then snaps back
+  if (uPads2.w > 0.01) uv.x = fract(uv.x + uPads2.w * uPads2.w * 0.42);
+
+  // V2 · Kaleido Hit pad (whole image, aspect-correct)
+  if (uPads2.x > 0.05) {
+    float ar = uRes.x / max(1.0, uRes.y);
+    vec2 kp = (uv - 0.5) * vec2(ar, 1.0);
+    float a = atan(kp.y, kp.x) + uTime * 0.25 * uPads2.x;
+    float r = length(kp);
+    float seg = 6.28318 / (4.0 + floor(uPads2.x * 6.0));
+    a = abs(mod(a, seg) - seg * 0.5);
+    vec2 kUv = vec2(cos(a), sin(a)) * r / vec2(ar, 1.0) + 0.5;
+    uv = mix(uv, kUv, smoothstep(0.05, 0.35, uPads2.x));
   }
 
   // Pad Glitch Tear
@@ -4677,6 +4697,22 @@ void main() {
   if (uVignette > 0.01) {
     float dist = length(vUv - 0.5);
     col *= 1.0 - smoothstep(0.32, 0.86, dist) * uVignette * 0.85;
+  }
+
+  // V2 · Bass Drop pad: a heavy contrast + saturation pump on top of the shake
+  if (uPads.w > 0.02) {
+    col = (col - 0.5) * (1.0 + uPads.w * 0.45) + 0.5;
+    float g2 = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(g2), col, 1.0 + uPads.w * 0.5) * (1.0 + uPads.w * 0.12);
+  }
+
+  // V2 · Particle Nova pad = a shockwave ring of light that expands from the center
+  if (uPads2.z > 0.02) {
+    float ar = uRes.x / max(1.0, uRes.y);
+    float d = length((vUv - 0.5) * vec2(ar, 1.0));
+    float rad = (1.0 - uPads2.z) * 1.05;
+    float ring = exp(-pow((d - rad) * 16.0, 2.0)) * uPads2.z;
+    col += vec3(0.55, 0.85, 1.0) * ring * 1.3 + vec3(1.0, 0.8, 1.0) * uPads2.z * uPads2.z * 0.18;
   }
 
   // Strobe / Beat Flash / Invert
@@ -4950,7 +4986,8 @@ function renderCamGPU(cam, slot, t, w, h) {
     gl.uniform1i(gl.getUniformLocation(pr, 'uLut'), cam.lut);
     gl.uniform4f(gl.getUniformLocation(pr, 'uFxA'), cam.fx.rgbSplit ? 1 : 0, (cam.fx.glitch && !safeOn) ? 1 : 0, cam.fx.neonEdge ? 1 : 0, cam.fx.kaleido ? 1 : 0);
     gl.uniform4f(gl.getUniformLocation(pr, 'uFxB'), cam.fx.liquid ? 1 : 0, cam.fx.thermal ? 1 : 0, cam.fx.pixelate ? 1 : 0, cam.fx.vhs ? 1 : 0);
-    gl.uniform4f(gl.getUniformLocation(pr, 'uPads'), STATE.pads.glitch, STATE.pads.kaleido, STATE.pads.invert, STATE.pads.zoom);
+    // V2: kaleido & zoom pads now act on the whole image in the master pass → not doubled on the camera
+    gl.uniform4f(gl.getUniformLocation(pr, 'uPads'), STATE.pads.glitch, 0, STATE.pads.invert, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -5245,7 +5282,8 @@ function applyMasterPostGPU(stageCanvas, t) {
   const M = STATE.master;
   const needPost = M.lut !== 0 || M.bloom > 0 || M.rgb > 0 || M.shake > 0 || M.vhs > 0 || M.grain > 0 ||
     M.vignette > 0 || M.feedback > 0 || M.contrast !== 100 || M.sat !== 100 || M.beatFlash ||
-    STATE.pads.glitch > 0.02 || STATE.pads.strobe > 0.02 || STATE.pads.invert > 0.02 || STATE.pads.drop > 0.02;
+    STATE.pads.glitch > 0.02 || STATE.pads.strobe > 0.02 || STATE.pads.invert > 0.02 || STATE.pads.drop > 0.02 ||
+    STATE.pads.kaleido > 0.02 || STATE.pads.zoom > 0.02 || STATE.pads.nova > 0.02 || (STATE.pads.swap || 0) > 0.02;
   if (!needPost) return;
 
   const gl = GL.gl;
@@ -5288,6 +5326,7 @@ function applyMasterPostGPU(stageCanvas, t) {
     gl.uniform1f(gl.getUniformLocation(pr, 'uSat'), M.sat / 100);
     gl.uniform1f(gl.getUniformLocation(pr, 'uFlash'), M.beatFlash ? STATE.audio.beat : 0);
     gl.uniform4f(gl.getUniformLocation(pr, 'uPads'), STATE.pads.glitch, STATE.pads.strobe, STATE.pads.invert, STATE.pads.drop);
+    gl.uniform4f(gl.getUniformLocation(pr, 'uPads2'), STATE.pads.kaleido, STATE.pads.zoom, STATE.pads.nova, STATE.pads.swap || 0);
     gl.uniform4f(gl.getUniformLocation(pr, 'uCinemaFx'), (M.flare || 0) / 100, (M.prism || 0) / 100, (M.halftone || 0) / 100, (M.duotone || 0) / 100);
     gl.uniform1i(gl.getUniformLocation(pr, 'uDuotoneStyle'), M.duotoneStyle || 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -7755,10 +7794,17 @@ function renderFrame(nowMs) {
     STATE.pads.strobe = 0;
     STATE.pads.invert = 0;
     STATE.pads.glitch = 0;
+    STATE.pads.swap = 0;  // V2: no whip-pan
+    STATE.pads.nova = Math.min(STATE.pads.nova, 0.25); // soft glow only, no flash ring
     if (typeof EXP !== 'undefined') EXP.freeze.enabled = false;
   }
   STATE.world.yaw += (STATE.world.targetYaw - STATE.world.yaw) * (1 - Math.exp(-dt * 8));
   STATE.world.pitch += (STATE.world.targetPitch - STATE.world.pitch) * (1 - Math.exp(-dt * 8));
+  if (STATE.world.zoomGoal != null) { // V2: smooth wheel / pinch zoom
+    const g = STATE.world.zoomGoal, z = STATE.world.zoom, nz = Math.abs(g - z) < 0.4 ? g : z + (g - z) * (1 - Math.exp(-dt * 14));
+    STATE.world.zoom = nz; if (nz === g) STATE.world.zoomGoal = null;
+    setSliderUi('worldZoom', 'worldZoomOut', Math.round(nz));
+  }
   STATE.particles.manualBurst *= Math.exp(-dt * 5.5);
   for (const k of Object.keys(STATE.pads)) {
     if (!heldPads.has(k)) STATE.pads[k] *= Math.exp(-dt * 7.5);
@@ -10090,6 +10136,7 @@ function triggerPad(name, down) {
     if (down) {
       STATE.ab.crossfader = STATE.ab.crossfader < 50 ? 100 : 0;
       $('abCrossfader').value = STATE.ab.crossfader;
+      STATE.pads.swap = 1.0; // V2: whip-pan on the whole image, so SWAP is felt even without 2 cameras
       showToast(STATE.ab.crossfader < 50 ? '⇄ CUT → CAM A' : '⇄ CUT → CAM B');
     }
     return;
@@ -10384,7 +10431,7 @@ function wireEvents() {
   };
   bindSlider('worldReact', 'worldReactOut', v => STATE.world.react = v);
   bindSlider('worldSpeed', 'worldSpeedOut', v => STATE.world.speed = v);
-  bindSlider('worldZoom', 'worldZoomOut', v => STATE.world.zoom = v);
+  bindSlider('worldZoom', 'worldZoomOut', v => { STATE.world.zoom = v; STATE.world.zoomGoal = null; });
   bindSlider('worldDetail', 'worldDetailOut', v => STATE.world.detail = v);
   $('worldAutoCycle').onchange = e => { STATE.world.autoCycle = e.target.checked; };
   $('worldOrbit').onchange = e => { STATE.world.orbit = e.target.checked; if (!e.target.checked) { STATE.world.targetYaw = 0; STATE.world.targetPitch = 0; } };
@@ -10393,7 +10440,10 @@ function wireEvents() {
   let orbiting = false, ox = 0, oy = 0;
   stageCanvas.onpointerdown = e => {
     ensureAudioContext();
-    if (typeof EXP !== 'undefined' && EXP.brush?.enabled) return; // Drawing mode takes priority!
+    // Drawing mode takes priority… except right-click / Alt-drag, which still orbits the 3D world
+    const orbitOverride = e.button === 2 || e.altKey;
+    if (typeof EXP !== 'undefined' && EXP.brush?.enabled && !orbitOverride) return;
+    if (orbitOverride) { if (STATE.world.orbit) { orbiting = true; ox = e.clientX; oy = e.clientY; } return; }
 
     // Hit-test visible overlay layers (top to bottom)
     const rect = stageCanvas.getBoundingClientRect();
@@ -10419,6 +10469,7 @@ function wireEvents() {
   };
   addEventListener('pointermove', e => {
     if (!orbiting) return;
+    if (window.__v2Pinching) { ox = e.clientX; oy = e.clientY; return; } // 2 fingers = zoom, not orbit
     STATE.world.targetYaw += (e.clientX - ox) * 0.008;
     STATE.world.targetPitch = Math.max(-1.4, Math.min(1.4, STATE.world.targetPitch + (e.clientY - oy) * 0.008));
     ox = e.clientX; oy = e.clientY;
@@ -13122,10 +13173,16 @@ function initV75Community() {
     EXP.brush.enabled = !!on;
     if ($('expBrushEnabled')) $('expBrushEnabled').checked = EXP.brush.enabled;
     if ($('stageDrawDock')) $('stageDrawDock').classList.toggle('drawing', EXP.brush.enabled);
-    if ($('stageDrawToggleBtn')) $('stageDrawToggleBtn').classList.toggle('active', EXP.brush.enabled);
+    if ($('stageDrawToggleBtn')) {
+      $('stageDrawToggleBtn').classList.toggle('active', EXP.brush.enabled);
+      $('stageDrawToggleBtn').textContent = EXP.brush.enabled ? '✕ FINI (D)' : '✏ DESSIN (D)';
+      $('stageDrawToggleBtn').title = EXP.brush.enabled ? 'Quitter le dessin et retrouver la souris pour tourner / zoomer la 3D (touche D ou Échap)' : 'Activer / couper le Pinceau Néon sur la vidéo (touche D)';
+    }
     updateExpDot();
     stageCanvas.style.cursor = EXP.brush.enabled ? 'cell' : 'crosshair';
-    if (!silent) showToast(EXP.brush.enabled ? '✏ MODE DESSIN NÉON ACTIF — DESSINE DIRECT SUR LA VIDÉO !' : '✨ MODE INTERACTION SOURIS → PARTICULES');
+    if (!silent) showToast(EXP.brush.enabled
+      ? '✏ DESSIN ACTIF · clic droit (ou Alt) = tourner la 3D · molette = zoom · ✕ FINI ou Échap pour sortir'
+      : '✨ DESSIN TERMINÉ · glisse sur la vidéo pour tourner la 3D, molette pour zoomer');
   }
   $('expBrushEnabled').onchange = e => setStageDrawMode(e.target.checked);
   if ($('stageDrawToggleBtn')) $('stageDrawToggleBtn').onclick = () => setStageDrawMode(!EXP.brush.enabled);
@@ -13143,6 +13200,7 @@ function initV75Community() {
     if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       setStageDrawMode(!EXP.brush.enabled);
     }
+    if (e.key === 'Escape' && EXP.brush.enabled) setStageDrawMode(false);
   });
   $('expBrushLife').onchange = e => { EXP.brush.lifeSec = Number(e.target.value); };
   $('expBrushColor').onchange = e => { EXP.brush.color = e.target.value; };
@@ -13206,7 +13264,7 @@ function initV75Community() {
   stageCanvas.addEventListener('pointerdown', e => {
     updateStageMouse(e);
     STAGE_MOUSE.down = true;
-    if (EXP.brush.enabled) { EXP.brush.drawing = true; pushBrushPt(e, true); }
+    if (EXP.brush.enabled && e.button !== 2 && !e.altKey && !window.__v2Pinching) { EXP.brush.drawing = true; pushBrushPt(e, true); }
   });
   stageCanvas.addEventListener('pointermove', e => {
     updateStageMouse(e);
@@ -13516,7 +13574,7 @@ function initV75Community() {
       setWorldPalette(STATE.world.palette);
       setSliderUi('worldReact', 'worldReactOut', STATE.world.react);
       setSliderUi('worldSpeed', 'worldSpeedOut', STATE.world.speed);
-      setSliderUi('worldZoom', 'worldZoomOut', STATE.world.zoom);
+      STATE.world.zoomGoal = null; setSliderUi('worldZoom', 'worldZoomOut', STATE.world.zoom);
       setSliderUi('worldDetail', 'worldDetailOut', STATE.world.detail);
       $('worldAutoCycle').checked = !!STATE.world.autoCycle;
       $('worldOrbit').checked = !!STATE.world.orbit;
@@ -14377,6 +14435,48 @@ function initV2Creative() {
     window.__v2SyncFx(); showToast('🎭 Bichromie · nouveau duo de couleurs');
   };
   window.__v2SyncFx();
+
+  // 🔍 ZOOM 3D : molette (ordi) · pincement 2 doigts (téléphone) · double-clic = recadrer
+  const ZMIN = 30, ZMAX = 300, cv = stageCanvas;
+  // the goal is eased by the main render loop (renderFrame), never stuck even if a frame is skipped
+  let lastHint = 0;
+  const hint = msg => { const n = performance.now(); if (n - lastHint > 700) { lastHint = n; showToast(msg); } };
+  const goal = () => STATE.world.zoomGoal ?? STATE.world.zoom;
+  const zoomTo = v => { STATE.world.zoomGoal = Math.max(ZMIN, Math.min(ZMAX, v)); };
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    zoomTo(goal() * Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0011));
+    hint('🔍 ZOOM 3D ' + Math.round(goal()) + ' % · double-clic = recadrer');
+  }, { passive: false });
+  cv.addEventListener('contextmenu', e => e.preventDefault()); // right-drag = orbit, even while drawing
+  cv.addEventListener('dblclick', () => {
+    if (EXP.brush.enabled) return;
+    STATE.world.targetYaw = 0; STATE.world.targetPitch = 0; zoomTo(100);
+    showToast('🎯 VUE 3D RECADRÉE');
+  });
+  const pts = new Map(); let pinchD0 = 0, pinchZ0 = 100, strokes0 = 0;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  // capture phase: runs BEFORE the brush / orbit listeners, so a 2nd finger never starts a stroke
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    if (!pts.size) strokes0 = EXP.brush.strokes.length;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      window.__v2Pinching = true; pinchD0 = dist(); pinchZ0 = goal();
+      // the 1st finger may have begun a stroke: it was a pinch, drop it
+      EXP.brush.drawing = false; EXP.brush.activeStroke = null;
+      if (EXP.brush.strokes.length > strokes0) EXP.brush.strokes.length = strokes0;
+    }
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { zoomTo(pinchZ0 * dist() / pinchD0); hint('🔍 ZOOM 3D ' + Math.round(goal()) + ' %'); }
+  });
+  // stays "pinching" until every finger is up, so the last finger neither orbits nor draws by surprise
+  const lift = e => { pts.delete(e.pointerId); if (!pts.size) window.__v2Pinching = false; };
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, lift));
 
   // 🐒 MOKO chip: the mascot dances at the bottom of the frame, one tap on / off
   const strip = $('lookStrip'), reset = strip && strip.querySelector('.look-reset');
