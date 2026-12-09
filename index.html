@@ -16,7 +16,7 @@
 <meta property="og:locale" content="fr_FR" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Stellar Studio — studio clip musical dans ton navigateur" />
-<meta name="twitter:description" content="Effets 3D WebGL2, 15 scènes pixel animées (compose et écris la tienne !), mascotte voxel MOKO, mode ASMR, export MP4 Turbo, 19 langues. Gratuit, 0 installation, 100% local." />
+<meta name="twitter:description" content="Effets 3D WebGL2, 19 scènes animées (pixel + réalistes) (compose et écris la tienne !), mascotte voxel MOKO, mode ASMR, export MP4 Turbo, 19 langues. Gratuit, 0 installation, 100% local." />
 <meta name="twitter:image" content="https://the3wildmonkeys.github.io/STELLAR/assets/og-image.jpg" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1090,6 +1090,25 @@ body[data-profile="simple"] .right-rack,
 body[data-profile="simple"] .perf-deck,
 body[data-profile="simple"] .signal-flow-strip { display: none !important; }
 body[data-profile="simple"] .express-bar { display: flex; }
+/* V2.6 · expert-only controls, live bubble, live guide, publish */
+body[data-profile="simple"] .xp-only { display: none !important; }
+.seg-pill.seg-speed { min-width: 0; padding-left: 7px; padding-right: 7px; opacity: 0.8; }
+.seg-pill.seg-speed.on { opacity: 1; border-color: #ffbe55; color: #ffd98a; background: rgba(255,190,85,0.12); }
+.v26-pub { margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: rgba(255,255,255,0.02); }
+.v26-pub summary { cursor: pointer; font: 700 10px var(--font-mono); color: var(--gold, #ffbe55); letter-spacing: 0.04em; }
+.v26-pub > * + * { margin-top: 6px; }
+.v26-ask { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 140; width: min(560px, calc(100vw - 24px)); display: none; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 14px; background: rgba(8,10,18,0.94); border: 1px solid rgba(255,190,85,0.55); box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+.v26-ask.on { display: flex; }
+.v26-ask input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; font: 600 15px var(--font-ui, system-ui); }
+.v26-ask b { color: #ffbe55; font: 700 11px var(--font-mono); white-space: nowrap; }
+.v26-help { position: fixed; inset: 0; z-index: 170; display: none; place-items: center; background: rgba(2,3,8,0.72); padding: 16px; }
+.v26-help.on { display: grid; }
+.v26-help .box { width: min(620px, 100%); max-height: 86vh; overflow: auto; background: var(--bg-1, #0b0e17); border: 1px solid var(--line-hi, #333); border-radius: 18px; padding: 18px 20px; color: var(--ink, #eee); font-size: 13.5px; line-height: 1.5; }
+.v26-help h3 { margin: 0 0 8px; font-size: 17px; }
+.v26-help h4 { margin: 14px 0 4px; color: var(--gold, #ffbe55); font-size: 13px; }
+.v26-help ol, .v26-help ul { margin: 4px 0; padding-left: 20px; }
+.v26-help kbd { font: 700 11px var(--font-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); }
+
 /* V2.2 · 🌱 MODE DÉBUTANT : only what you need to make a clip — everything else is one tap away (🎛 Complet) */
 body[data-profile="simple"] #toggleLeftBtn,
 body[data-profile="simple"] #toggleRightBtn,
@@ -2730,6 +2749,32 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           </div>
         </div>
 
+        <div class="mod-card accent-crimson" id="v26LiveCard">
+          <div class="mod-head">
+            <span class="mod-title">🔴 LIVE TIKTOK / YOUTUBE / TWITCH</span>
+            <span class="source-pill pill-camA">V2.6</span>
+          </div>
+          <div class="ctrl-row" style="gap:5px">
+            <button id="v26LiveWinBtn" class="btn xs primary" style="flex:1" title="Ouvre une fenêtre propre (juste l’image, sans boutons) à capturer dans TikTok LIVE Studio ou OBS">📺 FENÊTRE LIVE</button>
+            <button id="v26LiveHelpBtn" class="btn xs" title="Comment faire un live avec le studio">❓ COMMENT</button>
+          </div>
+          <label class="toggle-line" title="Pendant ton live, appuie sur Entrée, tape ta réponse à un commentaire : elle apparaît dans une bulle de BD au-dessus de ta tête"><span>💬 Bulle live (touche <b>Entrée</b>)</span><input type="checkbox" id="v26BubbleOn" checked /></label>
+          <div class="micro-note">Pendant le live : <b>1–8</b> effets, <b>9</b> replay ralenti, <b>Entrée</b> bulle, <b>H</b> cacher l’interface.</div>
+        </div>
+
+        <div class="mod-card accent-violet" id="v26CamCard">
+          <div class="mod-head">
+            <span class="mod-title">🎥 CAMÉRA · TEMPS &amp; PROFONDEUR</span>
+            <span class="source-pill pill-camB">V2.6 · EXPERT</span>
+          </div>
+          <label class="toggle-line" title="Sur chaque beat, une copie colorée de toi reste derrière et s’efface"><span>👥 Échos de toi (sur le beat)</span><input type="checkbox" id="v26Echoes" /></label>
+          <label class="toggle-line" title="Tu restes net et le décor bouge autrement que toi, comme un travelling de cinéma (détourage IA, rien n’est envoyé)"><span>🎞 Parallaxe 2.5D (travelling)</span><input type="checkbox" id="v26Parallax" /></label>
+          <label class="toggle-line" title="Chaque bande de l’image montre un instant un peu plus ancien : quand tu bouges, tu t’étires et tu coules"><span>⏳ Le temps qui coule (slit-scan)</span><input type="checkbox" id="v26Slit" /></label>
+          <label class="toggle-line" title="Garde les 2 dernières secondes en mémoire : touche 9 (ou le bouton) pour les rejouer au ralenti, comme un replay de sport"><span>⏪ Replay ralenti (touche <b>9</b>)</span><input type="checkbox" id="v26Replay" /></label>
+          <button id="v26ReplayBtn" class="btn xs gold" style="width:100%">⏪ REPLAY AU RALENTI MAINTENANT</button>
+          <div class="micro-note">Échos, parallaxe et texte derrière toi utilisent le détourage IA (chargé une fois, ton image reste sur ton appareil). Ces effets sont aussi dans la vidéo enregistrée.</div>
+        </div>
+
         <div class="mod-card accent-gold">
           <div class="mod-head">
             <span class="mod-title">🎨 EFFETS CRÉATIFS V2</span>
@@ -3361,6 +3406,20 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         <div class="ctrl-row">
           <input type="text" id="editWatermark" class="txt" placeholder="Signature / @handle coin bas-droit (optionnel)…" style="flex:1" />
         </div>
+        <details class="v26-pub" id="v26Pub">
+          <summary>🚀 PUBLIER · zones TikTok, légende, mes comptes</summary>
+          <div class="ctrl-row" style="gap:5px">
+            <button id="v26SafeBtn" class="btn xs" aria-pressed="false" title="Montre (seulement ici, jamais sur la vidéo) où TikTok / Reels posent leurs boutons et ta légende, pour ne rien cacher d’important">📱 ZONES TIKTOK</button>
+            <button id="v26CaptionBtn" class="btn xs gold" title="Copie une légende prête à coller, avec tes @ et des hashtags">📋 LÉGENDE + #</button>
+          </div>
+          <div class="ctrl-row" style="gap:4px">
+            <input id="v26HTiktok" class="txt" placeholder="@ TikTok" style="flex:1;min-width:0" />
+            <input id="v26HInsta" class="txt" placeholder="@ Insta" style="flex:1;min-width:0" />
+            <input id="v26HYt" class="txt" placeholder="@ YouTube" style="flex:1;min-width:0" />
+          </div>
+          <button id="v26SignBtn" class="btn xs" style="width:100%">✍ METTRE MON @ EN SIGNATURE SUR LA VIDÉO</button>
+          <div class="micro-note">Tes @ restent sur cet appareil. Le studio ne se connecte à aucun compte (pas de mot de passe, rien n’est envoyé). Sur téléphone, <b>📲 PARTAGER</b> ouvre directement TikTok, Insta ou WhatsApp avec ta vidéo exportée, et ta légende est déjà copiée.</div>
+        </details>
         <div class="ctrl-row" style="gap:5px">
           <select id="editExportQuality" class="sel" style="flex:1" title="Poids du fichier final">
             <option value="light">🪶 Léger · 720p rapide · WhatsApp</option>
@@ -3387,6 +3446,9 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <button id="editSetInBtn" class="btn xs">[ DÉBUT IN</button>
           <button id="editSetOutBtn" class="btn xs">FIN OUT ]</button>
           <button id="editResetCutsBtn" class="btn xs">↺ TOUT GARDER</button>
+          <button id="v26SilenceBtn" class="btn xs" title="Enlève tout seul les blancs (silences de plus de 0,6 s) : parfait pour une vidéo où tu parles. Tu peux tout remettre avec ↺">✂ ENLEVER LES BLANCS</button>
+          <select id="v26BestLen" class="sel compact" style="width:auto" title="Durée à garder"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select>
+          <button id="v26BestBtn" class="btn xs gold" title="Garde seulement le passage le plus fort de ta prise (souvent le refrain) : idéal pour TikTok / Reels">🔥 MEILLEUR MOMENT</button>
         </div>
         <span id="editDurationInfo" style="font:600 10px var(--font-mono);color:var(--cyan)">DURÉE FINALE: 00:00.00</span>
       </div>
@@ -6506,7 +6568,8 @@ const TEXT_ANIMS = [
   { v: 'flicker',  l: '💡 Néon qui grésille' },
   { v: 'breathe',  l: '🫧 Respiration lente (ASMR)' },
   { v: 'drift',    l: '🍃 Dérive douce (ASMR)' },
-  { v: 'blurin',   l: '🌫 Apparition floue (ASMR)' }
+  { v: 'blurin',   l: '🌫 Apparition floue (ASMR)' },
+  { v: 'gravity',  l: '🧱 Gravité (les mots tombent, s’empilent et sautent sur le drop)' }
 ];
 const TEXT_PER_LETTER = new Set(['wave', 'rise', 'bounce', 'spread']);
 function textOptionsHtml(list, cur) {
@@ -9059,6 +9122,21 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
   const fs = Math.max(18, Math.round(bh * 0.54));
   if (layer.animT0 == null) layer.animT0 = t;
   const shortSide = Math.min(stageCanvas.width, stageCanvas.height);
+  // V2.6 · 🧱 words that fall, pile up and jump on the drop
+  if (layer.kind === 'text' && layer.textAnim === 'gravity' && typeof v26GravityText === 'function') {
+    v26GravityText(ctx, layer, txt, x, y, bw, bh, fs, t);
+    if (layer.behind) v26PersonOver(ctx, x - bw * 0.2, y - bh * 6, bw * 1.4, bh * 8);
+    return;
+  }
+  if (layer.behind && typeof v26PersonOver === 'function') {
+    drawLegibleText(ctx, 'L' + layer.id, x - bw * 0.1, y - bh, bw * 1.2, bh * 3, layer.color || '#38f2ff', fs, c2 => renderStyledText(c2, txt, x + bw / 2, y + bh / 2, fs, {
+      style: layer.textStyle || 'neon', anim: layer.textAnim || 'none', font: layer.textFont || 'sans', color: layer.color || '#38f2ff', align: 'center',
+      t, elapsed: Math.max(0, t - layer.animT0), totalDur: 0, beat: STATE.audio.beat,
+      maxWidth: Math.max(bw * 0.98, shortSide * 0.12), minFs: Math.max(12, Math.round(shortSide * 0.02)), progress: null
+    }));
+    v26PersonOver(ctx, x - bw * 0.15, y - bh * 1.2, bw * 1.3, bh * 3.4);
+    return;
+  }
   drawLegibleText(ctx, 'L' + layer.id, x - bw * 0.1, y - bh, bw * 1.2, bh * 3, layer.color || '#38f2ff', fs, c2 => renderStyledText(c2, txt, x + bw / 2, y + bh / 2, fs, {
     style: layer.textStyle || 'neon',
     anim: layer.textAnim || (layer.textStyle === 'wave' ? 'wave' : 'none'),
@@ -9500,7 +9578,8 @@ function renderLayerInspector() {
           <option value="serif" ${L.textFont==='serif'?'selected':''}>Cinéma Serif</option>
           <option value="mono" ${L.textFont==='mono'?'selected':''}>Mono HUD</option>
         </select>
-      </div>`;
+      </div>
+      <label class="toggle-line" title="Le texte passe DERRIÈRE toi : tu restes devant, comme dans une affiche de film (détourage IA, rien n’est envoyé)"><span>🫥 Texte derrière moi (caméra)</span><input type="checkbox" id="inspTextBehind" ${L.behind ? 'checked' : ''} /></label>`;
   } else if (L.kind === 'hud') {
     html += `
       <div class="ctrl-row">
@@ -9658,7 +9737,8 @@ function renderLayerInspector() {
   if ($('inspHideLayerBtn')) $('inspHideLayerBtn').onclick = () => { L.visible = !L.visible; renderLayerList(); };
   if ($('inspText')) $('inspText').oninput = e => { L.text = e.target.value; L.name = 'TXT · ' + (e.target.value.slice(0, 14) || 'TEXTE'); };
   if ($('inspTextStyle')) $('inspTextStyle').onchange = e => { L.textStyle = e.target.value; L.animT0 = null; };
-  if ($('inspTextAnim')) $('inspTextAnim').onchange = e => { L.textAnim = e.target.value; L.animT0 = null; };
+  if ($('inspTextAnim')) $('inspTextAnim').onchange = e => { L.textAnim = e.target.value; L.animT0 = null; L._grav = null; };
+  if ($('inspTextBehind')) $('inspTextBehind').onchange = e => { L.behind = e.target.checked; if (L.behind && typeof v26NeedPerson === 'function') v26NeedPerson('🫥 Texte derrière toi'); };
   if ($('inspReplayAnimBtn')) $('inspReplayAnimBtn').onclick = () => { L.animT0 = null; };
   if ($('inspTextFont')) $('inspTextFont').onchange = e => { L.textFont = e.target.value; };
   if ($('inspHudStyle')) $('inspHudStyle').onchange = e => { L.hudStyle = e.target.value; };
@@ -10337,8 +10417,10 @@ EDIT.extraAudioEl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width
 document.body.appendChild(EDIT.video);
 document.body.appendChild(EDIT.extraAudioEl);
 
+// V2.6 · each segment can have its own speed (🐢 slow motion / ⚡ fast), on top of the global speed
+function segSp(s) { return Math.max(0.1, (s && s.speed ? s.speed : 1) * EDIT.speed); }
 function getKeptDuration() {
-  return EDIT.segments.reduce((acc, s) => acc + (s.keep ? (s.end - s.start) : 0), 0) / EDIT.speed;
+  return EDIT.segments.reduce((acc, s) => acc + (s.keep ? (s.end - s.start) / segSp(s) : 0), 0);
 }
 
 async function openEditStudio(take) {
@@ -10353,6 +10435,7 @@ async function openEditStudio(take) {
     return;
   }
 
+  if (EDIT.take !== take) EDIT._lastMaster = null;
   EDIT.take = take;
   EDIT.playing = false;
   EDIT.video.pause();
@@ -10577,10 +10660,10 @@ function getElapsedKeptAt(t) {
   let acc = 0;
   for (const s of EDIT.segments) {
     if (!s.keep) continue;
-    if (t >= s.end) acc += (s.end - s.start);
-    else if (t > s.start) { acc += (t - s.start); break; }
+    if (t >= s.end) acc += (s.end - s.start) / segSp(s);
+    else if (t > s.start) { acc += (t - s.start) / segSp(s); break; }
   }
-  return acc / EDIT.speed;
+  return acc;
 }
 
 function tickEditPreview() {
@@ -10607,6 +10690,9 @@ function tickEditPreview() {
     } else if (Math.abs(next - cur) > 0.04) {
       EDIT.video.currentTime = next;
     }
+    const curSeg = EDIT.segments.find(s => s.keep && EDIT.video.currentTime >= s.start - 0.01 && EDIT.video.currentTime < s.end);
+    const sp = segSp(curSeg);
+    if (curSeg && Math.abs(EDIT.video.playbackRate - sp) > 0.001) EDIT.video.playbackRate = sp;
   }
 
   const totalKept = getKeptDuration();
@@ -10625,6 +10711,7 @@ function tickEditPreview() {
     ctx.drawImage(EDIT._exportCanvas, 0, 0, c.width, c.height);
   } else {
     paintEditFrame(ctx, c.width, c.height, EDIT.video.currentTime, totalKept, elapsed);
+    if (typeof v26SafeZones === 'function') v26SafeZones(ctx, c.width, c.height); // preview only, never exported
   }
 
   $('editTimecode').textContent = `${fmtTimecode(EDIT.video.currentTime)} / ${fmtTimecode(EDIT.duration)}`;
@@ -10863,6 +10950,19 @@ function renderEditSegments() {
       drawEditTimeline();
     };
     list.appendChild(pill);
+    // V2.6 · per-segment speed: 1× → 🐢 0.5× → 🐢 0.25× → ⚡ 2× → 1×
+    const sp = document.createElement('button');
+    const cur = s.speed || 1;
+    sp.className = 'seg-pill seg-speed xp-only' + (cur !== 1 ? ' on' : '');
+    sp.textContent = cur < 1 ? `🐢 ${cur}×` : cur > 1 ? `⚡ ${cur}×` : '1×';
+    sp.title = 'Vitesse de ce segment : ralenti 🐢 (fluide, images intermédiaires fondues) ou accéléré ⚡';
+    sp.onclick = () => {
+      const order = [1, 0.5, 0.25, 2];
+      s.speed = order[(order.indexOf(cur) + 1) % order.length];
+      renderEditSegments(); drawEditTimeline();
+      showToast(s.speed === 1 ? '▶ SEGMENT ' + (idx + 1) + ' À VITESSE NORMALE' : s.speed < 1 ? `🐢 SEGMENT ${idx + 1} AU RALENTI ×${s.speed}` : `⚡ SEGMENT ${idx + 1} ACCÉLÉRÉ ×${s.speed}`);
+    };
+    list.appendChild(sp);
   });
 }
 
@@ -10872,8 +10972,8 @@ function splitAtPlayhead() {
   if (idx < 0) { showToast('Place le curseur à l’intérieur d’un segment'); return; }
   const seg = EDIT.segments[idx];
   EDIT.segments.splice(idx, 1,
-    { start: seg.start, end: t, keep: seg.keep },
-    { start: t, end: seg.end, keep: seg.keep }
+    { start: seg.start, end: t, keep: seg.keep, speed: seg.speed },
+    { start: t, end: seg.end, keep: seg.keep, speed: seg.speed }
   );
   renderEditSegments();
   drawEditTimeline();
@@ -11079,11 +11179,11 @@ async function renderEditAudioOffline(kept, totalKept) {
       const multi = kept.length > 1;
       for (const seg of kept) {
         const segDur = seg.end - seg.start;
-        const outDur = segDur / EDIT.speed;
+        const outDur = segDur / segSp(seg);
         if (seg.start < buf.duration - 0.005) {
           const src = off.createBufferSource();
           src.buffer = buf;
-          src.playbackRate.value = EDIT.speed;
+          src.playbackRate.value = segSp(seg);
           const sg = off.createGain();
           src.connect(sg); sg.connect(g);
           if (multi) {
@@ -11192,17 +11292,40 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
   let lastTs = -1, lastKeyTs = -1e9, frames = 0, rate = 1.5, elapsedBase = 0, srcFrameDur = 0;
   const maxRate = IS_MOBILE_LIGHT ? 1.5 : 3;
   TURBO.dbg = { rewinds: 0, stalls: 0, peakRate: 1, cbs: 0 };
-  const emit = (mt, seg) => {
-    const outT = elapsedBase + (mt - seg.start) / EDIT.speed;
-    const ts = Math.round(outT * 1e6);
-    if (ts <= lastTs || outT > totalKept + 0.001) return;
-    paintEditFrame(octx, W, H, mt, totalKept, outT);
+  // V2.6 · smooth slow motion: in a slowed segment, the gaps between two source frames are filled with
+  // blended in-between frames (frame blending) so the clip stays fluid at 30 fps instead of stuttering
+  const prevCv = document.createElement('canvas'); prevCv.width = W; prevCv.height = H;
+  const prevCtx = prevCv.getContext('2d', { alpha: false }); let hasPrev = false, prevSeg = null;
+  const encodeOut = (ts) => {
     const f = new VideoFrame(out, { timestamp: ts, duration: Math.round(1e6 / FPS) });
     const key = frames === 0 || ts - lastKeyTs >= 2_000_000;
     venc.encode(f, { keyFrame: key });
     f.close();
     if (key) lastKeyTs = ts;
     lastTs = ts; frames++;
+  };
+  const emit = (mt, seg) => {
+    const outT = elapsedBase + (mt - seg.start) / segSp(seg);
+    const ts = Math.round(outT * 1e6);
+    if (ts <= lastTs || outT > totalKept + 0.001) return;
+    if (segSp(seg) < 0.95 && hasPrev && prevSeg === seg && lastTs >= 0) {
+      const stepUs = 1e6 / FPS;
+      paintEditFrame(octx, W, H, mt, totalKept, outT);
+      const curCopy = EDIT._v26cur || (EDIT._v26cur = document.createElement('canvas'));
+      if (curCopy.width !== W || curCopy.height !== H) { curCopy.width = W; curCopy.height = H; }
+      curCopy.getContext('2d').drawImage(out, 0, 0);
+      for (let tsi = lastTs + stepUs; tsi < ts - stepUs * 0.5; tsi += stepUs) {
+        const k = (tsi - lastTs) / (ts - lastTs);
+        octx.globalAlpha = 1; octx.drawImage(prevCv, 0, 0);
+        octx.globalAlpha = k; octx.drawImage(curCopy, 0, 0); octx.globalAlpha = 1;
+        encodeOut(Math.round(tsi));
+      }
+      octx.drawImage(curCopy, 0, 0);
+    } else {
+      paintEditFrame(octx, W, H, mt, totalKept, outT);
+    }
+    if (segSp(seg) < 0.95) { prevCtx.drawImage(out, 0, 0); hasPrev = true; prevSeg = seg; } else hasPrev = false;
+    encodeOut(ts);
     const pct = 5 + Math.min(90, (outT / Math.max(0.1, totalKept)) * 90);
     const speedX = outT / Math.max(0.05, (performance.now() - t0) / 1000);
     ui(pct, `⚡ Export Turbo ${Math.round(pct)}% · ${fmtTimecode(outT)} / ${fmtTimecode(totalKept)} · ×${speedX.toFixed(1)} temps réel`);
@@ -11287,7 +11410,7 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
         v.play().catch(finish);
       });
       if (encErr) throw encErr;
-      elapsedBase += (seg.end - seg.start) / EDIT.speed;
+      elapsedBase += (seg.end - seg.start) / segSp(seg);
     }
     await venc.flush();
   } finally {
@@ -11349,6 +11472,7 @@ async function renderAndExportEditedMaster() {
     const res = await turboExportEditedMaster(kept, totalKept, ui);
     barFill.style.width = '100%';
     const masterTake = addTakeToLibrary(res.blob, totalKept, 'mp4', `STELLAR_MASTER_${EDIT.aspect.replace(':', 'x')}`);
+    EDIT._lastMaster = masterTake;
     downloadTake(masterTake);
     $('editStatusText').textContent = `✓ MP4 EXPORTÉ en ${res.secs.toFixed(1)} s (×${res.speedX.toFixed(1)} temps réel · encodeur ${TURBO.engine || '?'}) · ${res.frames} images · ${masterTake.sizeMb} Mo · navigable partout !`;
     showToast('⚡ EXPORT TURBO TERMINÉ');
@@ -11458,7 +11582,7 @@ async function renderAndExportEditedMasterLegacy() {
     EDIT.video = v; // temporarily point paintEditFrame at v
 
     for (const seg of kept) {
-      v.playbackRate = EDIT.speed;
+      v.playbackRate = segSp(seg);
       v.currentTime = seg.start;
       await new Promise(r => { v.onseeked = r; });
       await v.play();
@@ -11468,7 +11592,7 @@ async function renderAndExportEditedMasterLegacy() {
           if (v.currentTime >= seg.end - 0.03 || v.ended) {
             v.pause(); resolve(); return;
           }
-          const curElapsed = elapsedBase + (v.currentTime - seg.start) / EDIT.speed;
+          const curElapsed = elapsedBase + (v.currentTime - seg.start) / segSp(seg);
           paintEditFrame(outCtx, dims.w, dims.h, v.currentTime, totalKept, curElapsed);
           const pct = Math.min(99, Math.round((curElapsed / Math.max(0.1, totalKept)) * 100));
           barFill.style.width = pct + '%';
@@ -11477,7 +11601,7 @@ async function renderAndExportEditedMasterLegacy() {
         };
         requestAnimationFrame(step);
       });
-      elapsedBase += (seg.end - seg.start) / EDIT.speed;
+      elapsedBase += (seg.end - seg.start) / segSp(seg);
     }
 
     EDIT.video = origEditVideo;
@@ -11496,6 +11620,7 @@ async function renderAndExportEditedMasterLegacy() {
 
     barFill.style.width = '100%';
     const masterTake = addTakeToLibrary(outBlob, totalKept, isWebm ? 'webm' : 'mp4', `STELLAR_MASTER_${EDIT.aspect.replace(':','x')}`);
+    EDIT._lastMaster = masterTake;
     downloadTake(masterTake);
     $('editStatusText').textContent = `✓ MASTER EXPORTÉ & SEEKABLE (${masterTake.name} · ${masterTake.sizeMb} Mo) !`;
   } catch (err) {
@@ -13252,6 +13377,25 @@ async function enableAiSegmentation(on) {
   }
 }
 
+// V2.6 · where the camera frame lands on the stage (same cover/contain + zoom maths as the camera shader),
+// so the AI mask lines up with you in 9:16 and 1:1 too (it used to be stretched to the whole stage)
+function camMaskRect(w, h) {
+  const cam = STATE.camA, info = typeof getCamMediaDims === 'function' ? getCamMediaDims(cam) : null;
+  const camAr = info && info.h ? info.w / info.h : 16 / 9, stageAr = w / Math.max(1, h);
+  const Z = Math.max(0.5, (cam.zoom || 100) / 100), cover = cam.fit === 'cover';
+  const kx = cover ? (stageAr > camAr ? 1 : stageAr / camAr) : (stageAr > camAr ? stageAr / camAr : 1);
+  const ky = cover ? (stageAr > camAr ? camAr / stageAr : 1) : (stageAr > camAr ? 1 : camAr / stageAr);
+  const rw = w * Z / kx, rh = h * Z / ky;
+  return { x: (w - rw) / 2, y: (h - rh) / 2, w: rw, h: rh };
+}
+function drawCamMask(g, w, h) {
+  const r = camMaskRect(w, h);
+  g.save();
+  if (STATE.camA.mirror) { g.translate(w, 0); g.scale(-1, 1); }
+  g.drawImage(EXP.ai.maskCanvas, r.x, r.y, r.w, r.h);
+  g.restore();
+}
+
 function drawAiSegmentedCamA(ctx, w, h) {
   if (EXP.ai.ready && EXP.ai.segmenter && !EXP.ai.busy && STATE.camA.mediaEl && STATE.camA.sourceKind !== 'image') {
     EXP.ai.busy = true;
@@ -13275,8 +13419,7 @@ function drawAiSegmentedCamA(ctx, w, h) {
   cctx.globalCompositeOperation = 'destination-in';
   if (EXP.ai.hasRealMask) {
     cctx.filter = EXP.ai.soft > 5 ? `blur(${Math.round(EXP.ai.soft * 0.14)}px)` : 'none';
-    if (STATE.camA.mirror) { cctx.translate(w, 0); cctx.scale(-1, 1); }
-    cctx.drawImage(EXP.ai.maskCanvas, 0, 0, w, h);
+    drawCamMask(cctx, w, h);
   } else {
     const gr = cctx.createRadialGradient(w * 0.5, h * 0.54, Math.min(w, h) * 0.16, w * 0.5, h * 0.54, Math.min(w, h) * 0.46);
     gr.addColorStop(0, 'rgba(255,255,255,1)');
@@ -13846,6 +13989,8 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
     ctx.restore();
   }
 
+  if (typeof v26CamPass === 'function') v26CamPass(ctx, w, h, t, dt, hasA);   // V2.6 · échos, parallaxe
+
   if (EXP.comic) {
     ctx.save();
     ctx.filter = 'contrast(185%) saturate(165%)';
@@ -13926,6 +14071,601 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
       ctx.drawImage(fc, 0, 0);
     }
   }
+  if (typeof v26TimePass === 'function') v26TimePass(ctx, w, h, t, dt);   // V2.6 · temps qui coule, replay ralenti, bulle live
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V2.6 · TEXTE VIVANT · CAMÉRA (temps & profondeur) · MONTAGE LÉGER · PUBLIER · LIVE
+   🧱 Gravité : les mots tombent, rebondissent, s'empilent en petit mur, et sautent sur le drop.
+   🫥 Texte derrière moi : le texte passe derrière la personne (détourage IA local).
+   👥 Échos : une copie colorée de toi sur chaque beat.  🎞 Parallaxe 2.5D : le décor et toi bougez
+   différemment (le décor caché derrière toi est « appris » pendant que tu bouges).
+   ⏳ Slit-scan : chaque bande de l'image a un peu de retard.  ⏪ Replay ralenti (touche 9).
+   💬 Bulle live (Entrée) qui suit ta tête.  📺 Fenêtre LIVE propre pour TikTok LIVE Studio / OBS.
+   ✂ Enlever les blancs, 🔥 meilleur moment, 🐢 ralenti par segment, 📱 zones TikTok, 📋 légende.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const V26 = {
+  echoes: false, parallax: false, slit: false, replay: false, bubbleOn: true, safe: false,
+  echo: { list: [], lastB: 0, lastT: -9, n: 0, comp: null },
+  par: { bg: null, plate: null, tmp: null, primed: false, punch: 0 },
+  ring: { frames: [], idx: 0, n: 0, lastT: -9, W: 0, H: 0 },
+  rep: null,
+  bub: { list: [], head: null, headT: -9, smp: null },
+  person: { cv: null, fid: -1 },
+  liveStream: null
+};
+const V26_RING = 48; // ≈ 1.6 s at 30 images/s
+function _v26cv(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; }
+
+// ── you, cut out from camera A by the AI mask (built at most once per frame) ──
+function v26Seg() {
+  const A = STATE.camA;
+  if (!EXP.ai.ready || !EXP.ai.segmenter || EXP.ai.busy || !A.mediaEl || !A.active || EXP.ai.enabled) return;
+  if (A.sourceKind === 'image' && EXP.ai.hasRealMask) return;
+  EXP.ai.busy = true;
+  EXP.ai.segmenter.send({ image: A.mediaEl }).catch(() => {}).finally(() => { EXP.ai.busy = false; });
+}
+function v26Person(w, h) {
+  if (!STATE.camA.active || !GL.outCamA) return null;
+  v26Seg();
+  if (!EXP.ai.hasRealMask) return null;
+  const P = V26.person, fid = renderFrame._last;
+  if (P.cv && P.fid === fid && P.cv.width === w && P.cv.height === h) return P.cv;
+  if (!P.cv || P.cv.width !== w || P.cv.height !== h) P.cv = _v26cv(w, h);
+  const g = P.cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.globalAlpha = 1;
+  g.clearRect(0, 0, w, h);
+  g.drawImage(GL.outCamA, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in';
+  g.filter = `blur(${Math.max(1, Math.round(Math.min(w, h) / 400))}px)`;
+  drawCamMask(g, w, h);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+  P.fid = fid;
+  return P.cv;
+}
+// loads the AI cut-out model WITHOUT changing the look of the camera (the 🤖 mode stays as it was)
+function v26NeedPerson(label) {
+  if (!STATE.camA.active) showToast(label + ' : allume ta caméra 📷 pour voir l’effet');
+  if (EXP.ai.ready || EXP.ai.loading || typeof enableAiSegmentation !== 'function') return;
+  const was = EXP.ai.enabled;
+  const p = enableAiSegmentation(true);
+  if (!was) { EXP.ai.enabled = false; if ($('expAiEnabled')) $('expAiEnabled').checked = false; $('expSimpleAiBtn')?.classList.remove('active'); updateExpDot(); }
+  Promise.resolve(p).then(() => {
+    if (!was && !EXP.ai.enabled && $('aiSegStatus')) $('aiSegStatus').textContent = EXP.ai.ready ? 'IA PRÊTE · V2.6' : 'IA INDISPONIBLE';
+    showToast(EXP.ai.ready ? '🤖 Détourage prêt : ' + label : '⚠ Détourage IA indisponible (hors-ligne ?) : ' + label + ' marche en version simple');
+  });
+}
+function v26PersonOver(ctx, rx, ry, rw, rh) {
+  const w = stageCanvas.width, h = stageCanvas.height, p = v26Person(w, h);
+  if (!p) return;
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+  ctx.beginPath(); ctx.rect(rx, ry, rw, rh); ctx.clip();
+  ctx.drawImage(p, 0, 0, w, h);
+  ctx.restore();
+}
+
+// ── 🧱 GRAVITÉ ──
+function v26GravityText(ctx, L, txt, x, y, bw, bh, fs, t) {
+  const W = stageCanvas.width, H = stageCanvas.height, safe = STATE.master.safeMode, au = STATE.audio;
+  const words = String(txt).replace(/\|/g, ' ').split(/\s+/).filter(Boolean).slice(0, 30);
+  if (!words.length) return;
+  // stable geometry from the layer itself (the beat-pulse size must not restart the fall)
+  bw = L.w * W; bh = L.h * H; x = L.x * W - bw / 2; y = L.y * H - bh / 2; fs = Math.max(18, Math.round(bh * 0.54));
+  const key = [words.join(' '), W, H, L.x, L.y, L.w, L.h, L.animT0, L.textFont || '', L.textStyle || ''].join('|');
+  let G = L._grav;
+  if (!G || G.key !== key) {
+    const fam = L.textFont === 'serif' ? 'Georgia, serif' : L.textFont === 'mono' ? 'monospace' : 'system-ui, sans-serif';
+    const meas = (s, f) => { ctx.save(); ctx.font = `900 ${f}px ${fam}`; const m = ctx.measureText(s).width * 1.12 + f * 0.35; ctx.restore(); return m; };
+    let f = Math.max(14, fs * 0.85);
+    const maxW = Math.min(W * 0.94, Math.max(bw * 1.1, Math.min(W, H) * 0.42));
+    const widest = Math.max(...words.map(w => meas(w, f)));
+    if (widest > maxW) f *= maxW / widest;
+    const gap = f * 0.22, rowH = f * 1.18;
+    const items = []; let row = 0, cx = 0, rowItems = [];
+    const flush = () => {
+      const tot = rowItems.reduce((a, it) => a + it.w, 0) + gap * Math.max(0, rowItems.length - 1);
+      let px = Math.max(W * 0.03, Math.min(W * 0.97 - tot, x + bw / 2 - tot / 2));
+      for (const it of rowItems) { it.rx = px + it.w / 2; px += it.w + gap; }
+      rowItems = [];
+    };
+    words.forEach((wd, i) => {
+      const ww = meas(wd, f);
+      if (rowItems.length && cx + ww > maxW) { flush(); row++; cx = 0; }
+      const it = { wd, w: ww, row, i }; rowItems.push(it); items.push(it); cx += ww + gap;
+    });
+    flush();
+    const floor = Math.min(H * 0.97, y + bh);
+    const rnd = (i, k) => _txtHash(i * 7.31 + k * 1.7);
+    for (const it of items) {
+      it.rx += (rnd(it.i, 1) - 0.5) * f * 0.22;
+      it.ry = floor - rowH * (it.row + 0.5);
+      it.rr = (rnd(it.i, 2) - 0.5) * 0.14;
+      it.x = it.rx + (rnd(it.i, 3) - 0.5) * f * 2.2;
+      it.y = -f * (1.5 + rnd(it.i, 4));
+      it.vy = 0; it.r = (rnd(it.i, 5) - 0.5) * 1.4; it.vr = 0; it.landed = false;
+      it.t0 = it.i * (safe ? 0.34 : 0.2);
+    }
+    G = L._grav = { key, items, f, lastT: t, lastB: 0, start: t };
+  }
+  const dt = Math.max(0, Math.min(0.05, t - G.lastT)); G.lastT = t;
+  if (t < G.start) G.start = t;
+  const age = t - G.start, grav = H * (safe ? 1.5 : 2.7);
+  const drop = !safe && au.beat > 0.72 && G.lastB <= 0.72 && au.bass > 0.5; G.lastB = au.beat;
+  const style = L.textStyle || 'neon', font = L.textFont || 'sans', color = L.color || '#38f2ff';
+  for (const it of G.items) {
+    if (age < it.t0) continue;
+    if (drop && it.landed) { it.vy = -H * (0.32 + _txtHash(it.i + t) * 0.3); it.vr = (_txtHash(it.i * 3 + t) - 0.5) * 5; it.landed = false; }
+    if (!it.landed) {
+      it.vy += grav * dt; it.y += it.vy * dt;
+      it.x += (it.rx - it.x) * Math.min(1, dt * 3.2);
+      it.r += it.vr * dt; it.vr *= Math.pow(0.35, dt);
+      if (it.y >= it.ry) {
+        it.y = it.ry;
+        if (it.vy > H * 0.22) { it.vy = -it.vy * (safe ? 0.12 : 0.3); it.vr += (_txtHash(it.i + it.x) - 0.5) * 2.4; }
+        else { it.vy = 0; it.landed = true; }
+      }
+    } else it.x += (it.rx - it.x) * Math.min(1, dt * 6);
+    it.r += (it.rr - it.r) * Math.min(1, dt * (it.landed ? 9 : 1.4));
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.r);
+    renderStyledText(ctx, it.wd, 0, 0, G.f, { style, anim: 'none', font, color, align: 'center', t, elapsed: 5, totalDur: 0, beat: au.beat });
+    ctx.restore();
+  }
+}
+
+// ── 👥 ÉCHOS + 🎞 PARALLAXE (after the layers, before the mascots / brush) ──
+function v26CamPass(ctx, w, h, t, dt, hasA) {
+  if (V26.parallax) v26Parallax(ctx, w, h, t, dt || 0.016, hasA);
+  if (V26.echoes) v26Echoes(ctx, w, h, t, hasA);
+}
+function v26Echoes(ctx, w, h, t, hasA) {
+  const E = V26.echo, au = STATE.audio, safe = STATE.master.safeMode;
+  if (t < E.lastT - 1) E.list = [];
+  const p = hasA ? v26Person(w, h) : null;
+  const rising = au.beat > 0.62 && E.lastB <= 0.62; E.lastB = au.beat;
+  const sw = Math.round(w / 2), sh = Math.round(h / 2);
+  if (rising && hasA && t - E.lastT > (safe ? 0.9 : 0.22)) {
+    E.lastT = t;
+    const old = E.list.length >= 6 ? E.list.shift() : null;
+    const c = old ? old.cv : _v26cv(sw, sh);
+    if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; }
+    const g = c.getContext('2d');
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, sw, sh);
+    g.drawImage(p || GL.outCamA, 0, 0, sw, sh);
+    const cols = ['#38f2ff', '#ff4fd8', '#ffbe55', '#8b7bff'];
+    E.n++;
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.62; g.fillStyle = cols[E.n % cols.length]; g.fillRect(0, 0, sw, sh);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    E.list.push({ cv: c, t0: t, side: E.n % 2 ? 1 : -1, cut: !!p });
+  }
+  const life = safe ? 1.8 : 1.15;
+  E.list = E.list.filter(e => t - e.t0 < life && t >= e.t0 - 0.01);
+  if (!E.list.length) return;
+  // ghosts are composed apart, then YOU (the live person) is punched out of them: you stay sharp on top
+  if (!E.comp || E.comp.width !== sw || E.comp.height !== sh) E.comp = _v26cv(sw, sh);
+  const cg = E.comp.getContext('2d');
+  cg.globalCompositeOperation = 'source-over'; cg.globalAlpha = 1; cg.clearRect(0, 0, sw, sh);
+  for (const e of E.list) {
+    const a = (t - e.t0) / life, s = 1 + a * 0.1, dx = e.side * a * sw * 0.07;
+    cg.globalAlpha = (1 - a) * (e.cut ? 0.8 : 0.4);
+    cg.drawImage(e.cv, sw / 2 - sw * s / 2 + dx, sh / 2 - sh * s / 2 - a * sh * 0.02, sw * s, sh * s);
+  }
+  cg.globalAlpha = 1;
+  if (p) { cg.globalCompositeOperation = 'destination-out'; cg.drawImage(p, 0, 0, sw, sh); cg.globalCompositeOperation = 'source-over'; }
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 1;
+  ctx.drawImage(E.comp, 0, 0, w, h);
+  ctx.restore();
+}
+function v26Parallax(ctx, w, h, t, dt, hasA) {
+  const P = V26.par, au = STATE.audio, safe = STATE.master.safeMode;
+  const p = hasA ? v26Person(w, h) : null;
+  if (!P.bg || P.bg.width !== w || P.bg.height !== h) { P.bg = _v26cv(w, h); P.plate = _v26cv(w, h); P.tmp = _v26cv(w, h); P.primed = false; }
+  const bg = P.bg.getContext('2d');
+  bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ctx.canvas, 0, 0);
+  P.punch = Math.max(P.punch * Math.exp(-dt * 3.5), safe ? 0 : au.beat * au.bass);
+  const zoom = 1.1 + 0.03 * Math.sin(t * 0.21) + P.punch * 0.035;
+  const mx = Math.sin(t * 0.33) * w * 0.045, my = Math.cos(t * 0.26) * h * 0.01;
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
+  if (!p) { // simple version (no AI): the whole image travels like a slow camera move
+    ctx.drawImage(P.bg, w / 2 - w * zoom / 2 + mx * 0.6, h / 2 - h * zoom / 2 + my, w * zoom, h * zoom);
+    ctx.restore(); return;
+  }
+  // the "plate" = the scene WITHOUT you, learnt over time where you are not standing
+  const pl = P.plate.getContext('2d');
+  const tg = P.tmp.getContext('2d');
+  tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, w, h); tg.drawImage(P.bg, 0, 0);
+  tg.globalCompositeOperation = 'destination-out';
+  const dr = Math.max(4, Math.round(Math.min(w, h) * 0.024)); // grow your outline a little → no halo of you in the plate
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; tg.drawImage(p, Math.cos(a) * dr, Math.sin(a) * dr, w, h); }
+  tg.globalCompositeOperation = 'source-over';
+  if (!P.primed) { // first frame: fill the hole where you stand with the colours around you (very blurred)
+    const sm = _v26cv(Math.ceil(w / 24), Math.ceil(h / 24)), sg = sm.getContext('2d');
+    sg.drawImage(P.tmp, 0, 0, sm.width, sm.height);
+    pl.globalCompositeOperation = 'source-over'; pl.clearRect(0, 0, w, h); pl.imageSmoothingEnabled = true;
+    for (let k = 0; k < 4; k++) pl.drawImage(sm, 0, 0, w, h);
+    P.primed = true;
+  }
+  pl.drawImage(P.tmp, 0, 0);
+  // background: moves little · you: move more and come closer on the beat = depth
+  ctx.drawImage(P.plate, w / 2 - w * zoom / 2 - mx * 0.3, h / 2 - h * zoom / 2 - my * 0.4, w * zoom, h * zoom);
+  const fz = 1 + P.punch * 0.05 + 0.015 * Math.sin(t * 0.21);
+  ctx.drawImage(p, w / 2 - w * fz / 2 + mx * 1.15, h - h * fz + my * 1.2, w * fz, h * fz);
+  ctx.restore();
+}
+
+// ── ⏳ SLIT-SCAN · ⏪ REPLAY · 💬 BULLES (at the very end, before the master GPU pass) ──
+function v26TimePass(ctx, w, h, t, dt) {
+  const R = V26.ring;
+  if ((V26.slit || V26.replay) && !V26.rep) {
+    const s = Math.min(1, (IS_MOBILE_LIGHT ? 300 : 460) / Math.min(w, h));
+    const RW = Math.round(w * s), RH = Math.round(h * s);
+    if (R.W !== RW || R.H !== RH) { R.frames = []; R.idx = 0; R.n = 0; R.W = RW; R.H = RH; }
+    if (t - R.lastT >= 1 / 31 || t < R.lastT) {
+      R.lastT = t;
+      let c = R.frames[R.idx]; if (!c) c = R.frames[R.idx] = _v26cv(RW, RH);
+      c.getContext('2d').drawImage(ctx.canvas, 0, 0, RW, RH);
+      R.idx = (R.idx + 1) % V26_RING; R.n = Math.min(V26_RING, R.n + 1);
+    }
+  }
+  if (V26.rep) v26DrawReplay(ctx, w, h, t);
+  else if (V26.slit && R.n > 3) {
+    const N = V26_RING, B = 60, bandH = h / B, sb = R.H / h;
+    ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
+    for (let b = 1; b < B; b++) {
+      const lag = Math.min(R.n - 1, Math.round(b / (B - 1) * (R.n - 1)));
+      const fr = R.frames[(R.idx - 1 - lag + N * 2) % N]; if (!fr) continue;
+      ctx.drawImage(fr, 0, b * bandH * sb, R.W, bandH * sb + 1, 0, Math.floor(b * bandH), w, Math.ceil(bandH) + 1);
+    }
+    ctx.restore();
+  } else if (!V26.slit && !V26.replay && R.frames.length) { R.frames = []; R.n = 0; R.idx = 0; }
+  if (V26.bub.list.length) v26DrawBubbles(ctx, w, h, t);
+}
+function v26StartReplay() {
+  const R = V26.ring;
+  if (!V26.replay && !V26.slit) {
+    V26.replay = true; if ($('v26Replay')) $('v26Replay').checked = true;
+    showToast('⏪ Replay prêt : le studio garde maintenant les 2 dernières secondes. Refais ton geste et appuie sur 9 !');
+    return;
+  }
+  if (V26.rep) return;
+  if (R.n < 12) { showToast('⏪ Encore une seconde…'); return; }
+  const N = V26_RING, frames = [];
+  for (let k = R.n; k >= 1; k--) { const fr = R.frames[(R.idx - k + N * 2) % N]; if (fr) frames.push(fr); }
+  V26.rep = { frames, t0: null, speed: 0.4 };
+}
+function v26DrawReplay(ctx, w, h, t) {
+  const Rp = V26.rep;
+  if (Rp.t0 == null || t < Rp.t0 - 1) Rp.t0 = t;
+  const pos = (t - Rp.t0) * 30 * Rp.speed, i = Math.floor(pos), k = pos - i;
+  if (i >= Rp.frames.length - 1) { V26.rep = null; V26.ring.n = 0; V26.ring.idx = 0; return; }
+  const U = Math.min(w, h) / 1080;
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.globalAlpha = 1; ctx.drawImage(Rp.frames[i], 0, 0, w, h);
+  ctx.globalAlpha = k; ctx.drawImage(Rp.frames[i + 1], 0, 0, w, h); ctx.globalAlpha = 1;
+  const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+  const blink = Math.sin(t * 6) > -0.2;
+  ctx.font = `800 ${Math.round(34 * U)}px system-ui, sans-serif`; ctx.textBaseline = 'middle';
+  const lab = '⏪ REPLAY  ×0.4', tw = ctx.measureText(lab).width;
+  const lx = w - tw - 98 * U; // top-right: the live bubbles live above your head
+  ctx.fillStyle = 'rgba(8,10,18,0.72)'; ctx.beginPath(); ctx.roundRect(lx, 28 * U, tw + 70 * U, 58 * U, 29 * U); ctx.fill();
+  if (blink) { ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.arc(lx + 28 * U, 57 * U, 10 * U, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.fillText(lab, lx + 48 * U, 58 * U);
+  ctx.restore();
+}
+// head position from the AI mask (top of the silhouette), ~8 times per second
+function v26HeadPos(w, h) {
+  if (!EXP.ai.hasRealMask || !STATE.camA.active) return null;
+  const SW = 64, SH = 36;
+  const s = V26.bub.smp || (V26.bub.smp = _v26cv(SW, SH)), g = s.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, SW, SH); g.drawImage(EXP.ai.maskCanvas, 0, 0, SW, SH);
+  let d; try { d = g.getImageData(0, 0, SW, SH).data; } catch (_) { return null; }
+  for (let y = 0; y < SH; y++) {
+    let sx = 0, n = 0;
+    for (let yy = y; yy < Math.min(SH, y + 3); yy++) for (let x = 0; x < SW; x++) if (d[(yy * SW + x) * 4 + 3] > 140) { sx += x; n++; }
+    if (n >= 3) {
+      const r = camMaskRect(w, h);
+      let px = r.x + ((sx / n + 0.5) / SW) * r.w; if (STATE.camA.mirror) px = w - px;
+      return { x: Math.max(0, Math.min(w, px)), y: Math.max(0, r.y + (y / SH) * r.h) };
+    }
+  }
+  return null;
+}
+function v26PushBubble(raw) {
+  let text = String(raw || '').trim(); if (!text) return;
+  let name = '';
+  const m = text.match(/^@(\S{1,24})\s*[:\-–]?\s+(.+)$/); if (m) { name = '@' + m[1]; text = m[2]; }
+  V26.bub.list.push({ text: text.slice(0, 160), name, t0: performance.now() / 1000 });
+  if (V26.bub.list.length > 3) V26.bub.list.shift();
+  if (STATE.camA.active && !EXP.ai.ready && !V26.bub.asked) { V26.bub.asked = true; v26NeedPerson('💬 la bulle suit ta tête'); }
+}
+function v26DrawBubbles(ctx, w, h, t) {
+  const B = V26.bub, U = Math.min(w, h) / 1080, now = performance.now() / 1000;
+  if (now - B.headT > 0.12) { B.headT = now; const hp = v26HeadPos(w, h); B.head = hp ? (B.head ? { x: B.head.x + (hp.x - B.head.x) * 0.5, y: B.head.y + (hp.y - B.head.y) * 0.5 } : hp) : null; }
+  const anchor = B.head ? { x: B.head.x, y: Math.max(h * 0.2, B.head.y - 26 * U) } : { x: w / 2, y: h * 0.3 };
+  const fsz = Math.round(44 * U), lh = fsz * 1.22, pad = 26 * U, maxW = Math.min(w * 0.82, 760 * U), tail = 34 * U;
+  let stack = 0;
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (let i = B.list.length - 1; i >= 0; i--) {
+    const b = B.list[i], life = 5 + b.text.length * 0.06, a = now - b.t0;
+    if (a > life + 0.5 || a < -1) { B.list.splice(i, 1); continue; }
+    ctx.font = `700 ${fsz}px system-ui, sans-serif`;
+    const lines = []; let cur = '';
+    for (const wd of b.text.split(/\s+/)) { const tryS = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tryS).width > maxW - pad * 2 && cur) { lines.push(cur); cur = wd; } else cur = tryS; }
+    if (cur) lines.push(cur);
+    const nameH = b.name ? fsz * 0.9 : 0;
+    const bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width), b.name ? ctx.measureText(b.name).width * 0.7 : 0) + pad * 2);
+    const bh = lines.length * lh + pad * 2 + nameH;
+    const tipX = anchor.x;
+    let tipY = anchor.y - stack;
+    if (stack === 0) tipY = Math.max(tipY, 16 * U + tail + bh);        // the newest bubble always fits on screen
+    else if (tipY - tail - bh < 12 * U) continue;                      // no room left above: older bubbles wait
+    const bx = Math.max(16 * U, Math.min(w - bw - 16 * U, tipX - bw / 2)), by = tipY - tail - bh;
+    const pop = _easeBack(Math.min(1, a / 0.32)), fade = a > life ? 1 - (a - life) / 0.5 : 1;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.translate(tipX, tipY); ctx.scale(pop, pop); ctx.translate(-tipX, -tipY);
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24 * U; ctx.shadowOffsetY = 8 * U;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 30 * U); ctx.fill();
+    if (stack === 0) { const tx = Math.max(bx + 40 * U, Math.min(bx + bw - 40 * U, tipX)); ctx.beginPath(); ctx.moveTo(tx - 22 * U, by + bh - 2); ctx.lineTo(tipX, tipY); ctx.lineTo(tx + 18 * U, by + bh - 2); ctx.closePath(); ctx.fill(); }
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#141018'; ctx.lineWidth = 4 * U; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 30 * U); ctx.stroke();
+    if (b.name) { ctx.font = `800 ${Math.round(fsz * 0.62)}px system-ui, sans-serif`; ctx.fillStyle = '#ff2d7a'; ctx.fillText(b.name, bx + pad, by + pad + nameH * 0.35); }
+    ctx.font = `700 ${fsz}px system-ui, sans-serif`; ctx.fillStyle = '#141018';
+    lines.forEach((l, k) => ctx.fillText(l, bx + pad, by + pad + nameH + lh * (k + 0.5)));
+    ctx.restore();
+    stack = anchor.y - by + 12 * U;
+  }
+  ctx.restore();
+}
+function v26AskOpen() {
+  let bar = $('v26Ask');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'v26Ask'; bar.className = 'v26-ask';
+    bar.innerHTML = '<b>💬 BULLE</b><input id="v26AskInput" maxlength="160" placeholder="Ta réponse… (@pseudo message pour citer quelqu’un) · Entrée = afficher · Échap = annuler" autocomplete="off" />';
+    document.body.appendChild(bar);
+    const inp = bar.querySelector('input');
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); v26PushBubble(inp.value); inp.value = ''; bar.classList.remove('on'); inp.blur(); }
+      else if (e.key === 'Escape') { e.preventDefault(); inp.value = ''; bar.classList.remove('on'); inp.blur(); }
+    });
+    inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) bar.classList.remove('on'); }, 120));
+  }
+  bar.classList.add('on');
+  setTimeout(() => bar.querySelector('input').focus(), 0);
+}
+
+// ── 📺 LIVE ──
+function v26OpenLive() {
+  const W = stageCanvas.width, H = stageCanvas.height, k = Math.min(1, 880 / Math.max(W, H));
+  const win = window.open('', 'stellar_live_out', `width=${Math.round(W * k)},height=${Math.round(H * k)}`);
+  if (!win) { showToast('⚠ Le navigateur a bloqué la fenêtre : autorise les fenêtres pop-up pour ce site, puis réessaie'); return; }
+  try {
+    win.document.open();
+    win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>STELLAR LIVE · sortie</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}video{width:100vw;height:100vh;object-fit:contain;display:block;background:#000}</style></head><body><video autoplay muted playsinline></video></body></html>');
+    win.document.close();
+    const tr = V26.liveStream && V26.liveStream.getVideoTracks()[0];
+    if (!tr || tr.readyState !== 'live') V26.liveStream = stageCanvas.captureStream(30);
+    const v = win.document.querySelector('video');
+    v.srcObject = V26.liveStream; v.play().catch(() => {});
+    showToast('📺 Fenêtre LIVE ouverte : ajoute-la comme « Capture de fenêtre » dans TikTok LIVE Studio ou OBS');
+  } catch (e) { showToast('⚠ Fenêtre LIVE impossible : ' + (e && e.message || e)); }
+}
+function v26LiveHelp() {
+  let m = $('v26Help');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'v26Help'; m.className = 'v26-help'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Faire un live avec Stellar Studio');
+    m.innerHTML = `<div class="box">
+      <h3>🔴 Faire un live avec le studio</h3>
+      <h4>💻 Sur ordinateur (TikTok, YouTube, Twitch, Instagram)</h4>
+      <ol>
+        <li>Allume ta caméra et ton son dans le studio, choisis ton look.</li>
+        <li>Clique <b>📺 FENÊTRE LIVE</b> : une fenêtre propre s’ouvre, juste l’image, sans boutons.</li>
+        <li>Dans <b>TikTok LIVE Studio</b> ou <b>OBS</b>, ajoute une source <b>« Capture de fenêtre »</b> et choisis <b>« STELLAR LIVE · sortie »</b>.</li>
+        <li>Ajoute ton <b>micro</b> (et le son de l’ordinateur si tu joues ta musique) comme source audio dans LIVE Studio / OBS : la fenêtre LIVE n’a que l’image.</li>
+        <li>Lance le live depuis LIVE Studio (TikTok) ou OBS (YouTube, Twitch, ou Instagram avec une clé de stream).</li>
+      </ol>
+      <h4>🎛 Pendant le live</h4>
+      <ul>
+        <li><kbd>1</kbd>…<kbd>8</kbd> effets instantanés (drop, glitch, nova…) · <kbd>9</kbd> replay au ralenti des 2 dernières secondes</li>
+        <li><kbd>Entrée</kbd> : tape ta réponse à un commentaire, elle apparaît dans une <b>bulle de BD au-dessus de ta tête</b>. Écris <i>@pseudo message</i> pour citer la personne.</li>
+        <li><kbd>H</kbd> cache l’interface · <kbd>M</kbd> coupe le micro · clic droit : le menu radial</li>
+      </ul>
+      <h4>⚠ À savoir</h4>
+      <ul>
+        <li>Laisse la fenêtre du studio ouverte à l’écran (pas réduite) : sinon le navigateur met l’image en pause.</li>
+        <li>TikTok réserve souvent le LIVE (et LIVE Studio) aux comptes qui remplissent ses conditions (âge, nombre d’abonnés selon le pays). Vérifie dans ton appli TikTok.</li>
+        <li>📱 Sur téléphone, l’appli TikTok utilise sa propre caméra : elle ne peut pas prendre l’image du studio. Fais le live depuis un ordinateur, ou enregistre un clip ici et poste-le avec 📲 PARTAGER.</li>
+        <li>Rien n’est envoyé par le studio : c’est TikTok LIVE Studio ou OBS qui diffuse, avec ton compte.</li>
+      </ul>
+      <div style="text-align:right;margin-top:12px"><button class="btn sm primary" id="v26HelpClose">OK</button></div>
+    </div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m || e.target.id === 'v26HelpClose') m.classList.remove('on'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') m.classList.remove('on'); });
+  }
+  m.classList.add('on');
+}
+
+// ── ✂ MONTAGE LÉGER ──
+async function v26Env() {
+  if (!EDIT.take) return null;
+  if (EDIT.take._v26env) return EDIT.take._v26env;
+  let buf = EDIT.take._decodedAudio;
+  if (!buf) {
+    try { const oc = new OfflineAudioContext(1, 1, 48000); buf = await oc.decodeAudioData(await EDIT.take.blob.arrayBuffer()); }
+    catch (_) { buf = null; }
+    if (buf) EDIT.take._decodedAudio = buf;
+  }
+  if (!buf) return null;
+  const sr = buf.sampleRate, win = Math.max(1, Math.round(sr * 0.02)), n = Math.floor(buf.length / win);
+  const chs = []; for (let i = 0; i < buf.numberOfChannels; i++) chs.push(buf.getChannelData(i));
+  const env = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0, c = 0;
+    for (const ch of chs) for (let j = i * win; j < (i + 1) * win; j += 4) { s += ch[j] * ch[j]; c++; }
+    env[i] = Math.sqrt(s / Math.max(1, c));
+  }
+  return (EDIT.take._v26env = { env, dt: 0.02 });
+}
+function v26CutRange(a, b) {
+  const out = [];
+  for (const s of EDIT.segments) {
+    if (!s.keep || b <= s.start || a >= s.end) { out.push(s); continue; }
+    if (a > s.start + 0.01) out.push({ ...s, end: a });
+    out.push({ ...s, start: Math.max(a, s.start), end: Math.min(b, s.end), keep: false });
+    if (b < s.end - 0.01) out.push({ ...s, start: b });
+  }
+  EDIT.segments = out.filter(s => s.end - s.start > 0.005);
+}
+async function v26RemoveSilences() {
+  if (!EDIT.take) { showToast('Ouvre d’abord une prise'); return; }
+  $('editStatusText').textContent = '✂ J’écoute ta prise pour trouver les blancs…';
+  const E = await v26Env();
+  if (!E || !E.env.length) { showToast('⚠ Pas de son dans cette prise : rien à enlever'); return; }
+  const env = E.env, n = env.length, sorted = Array.from(env).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(n * 0.1)], loud = sorted[Math.floor(n * 0.9)];
+  if (loud < 0.004) { showToast('⚠ Le son est presque muet : rien à enlever'); return; }
+  const thr = floor + (loud - floor) * 0.12, minRun = Math.round(0.6 / E.dt), padS = 0.12, dur = EDIT.duration;
+  const cuts = [];
+  let runStart = -1;
+  for (let i = 0; i <= n; i++) {
+    const quiet = i < n && env[i] < thr;
+    if (quiet && runStart < 0) runStart = i;
+    if (!quiet && runStart >= 0) {
+      if (i - runStart >= minRun) {
+        const a = runStart === 0 ? 0 : runStart * E.dt + padS, b = i === n ? dur : i * E.dt - padS;
+        if (b - a > 0.15) cuts.push([a, Math.min(dur, b)]);
+      }
+      runStart = -1;
+    }
+  }
+  const before = getKeptDuration(), saved = EDIT.segments.map(s => ({ ...s }));
+  cuts.forEach(([a, b]) => v26CutRange(a, b));
+  if (!EDIT.segments.some(s => s.keep)) { EDIT.segments = saved; showToast('⚠ Toute la prise serait coupée : je ne touche à rien'); return; }
+  renderEditSegments(); drawEditTimeline();
+  const gain = before - getKeptDuration();
+  if (!cuts.length || gain < 0.1) { showToast('👌 Aucun blanc trouvé : ta prise est déjà bien serrée'); $('editStatusText').textContent = '👌 Aucun blanc de plus de 0,6 s.'; return; }
+  showToast(`✂ ${cuts.length} blanc${cuts.length > 1 ? 's' : ''} enlevé${cuts.length > 1 ? 's' : ''} · −${gain.toFixed(1)} s (↺ TOUT GARDER pour annuler)`);
+  $('editStatusText').textContent = `✂ ${cuts.length} blanc(s) enlevé(s), ${gain.toFixed(1)} s en moins. Les segments barrés ne seront pas exportés.`;
+}
+async function v26BestMoment() {
+  if (!EDIT.take) { showToast('Ouvre d’abord une prise'); return; }
+  const L = Number(($('v26BestLen') && $('v26BestLen').value) || 30), dur = EDIT.duration;
+  if (dur <= L + 0.5) { showToast(`👌 Ta prise fait déjà moins de ${L} s`); return; }
+  const E = await v26Env();
+  let a = 0;
+  if (E && E.env.length) {
+    const env = E.env, win = Math.round(L / E.dt);
+    let s = 0; for (let i = 0; i < Math.min(win, env.length); i++) s += env[i];
+    let best = s, bi = 0;
+    for (let i = win; i < env.length; i++) { s += env[i] - env[i - win]; if (s > best) { best = s; bi = i - win + 1; } }
+    a = bi * E.dt;
+    // start on a fresh hit rather than in the middle of a note: look back up to 0.6 s for the quietest point
+    let qi = Math.round(a / E.dt), qv = env[qi] || 0;
+    for (let j = Math.max(0, qi - 30); j <= qi; j++) if (env[j] < qv) { qv = env[j]; qi = j; }
+    // …then move forward to just before the sound really starts (no dead air at the beginning)
+    const mean = best / Math.max(1, win), stop = Math.min(env.length - 1, qi + Math.round(1 / E.dt));
+    while (qi < stop && env[qi] < mean * 0.25) qi++;
+    a = Math.max(0, Math.min(dur - L, qi * E.dt - 0.05));
+  }
+  const b = Math.min(dur, a + L);
+  EDIT.segments = [{ start: 0, end: a, keep: false }, { start: a, end: b, keep: true }, { start: b, end: dur, keep: false }].filter(s => s.end - s.start > 0.01);
+  EDIT.video.currentTime = a;
+  renderEditSegments(); drawEditTimeline();
+  showToast(`🔥 Gardé ${fmtTimecode(a)} → ${fmtTimecode(b)} : le passage le plus fort (${L} s)`);
+}
+
+// ── 🚀 PUBLIER ──
+function v26Handles() { try { return JSON.parse(localStorage.getItem('stellar_handles_v26') || '{}') || {}; } catch (_) { return {}; } }
+function v26Caption() {
+  const Hd = v26Handles(), at = v => (v ? '@' + String(v).replace(/^@+/, '').trim() : '');
+  const title = String(EDIT.overlayText || STATE.audio.trackTitle || '').replace(/\|/g, ' ').trim();
+  const scene = (STATE.layers.find(l => l.kind === 'scene' && l.visible) || {}).scene || '';
+  const tags = ['#music', '#newmusic', '#musicvideo', '#songwriter'];
+  if (document.body.classList.contains('asmr-on') || /rainglass|candles/.test(scene)) tags.push('#asmr', '#relax');
+  if (/noel/.test(scene)) tags.push('#christmas', '#noel');
+  if (/newyear/.test(scene)) tags.push('#newyear');
+  if (STATE.layers.some(l => l.kind === 'lyrics' && l.visible)) tags.push('#lyrics');
+  const ats = [Hd.tt && 'TikTok ' + at(Hd.tt), Hd.ig && 'Insta ' + at(Hd.ig), Hd.yt && 'YouTube ' + at(Hd.yt)].filter(Boolean);
+  return [title ? `${title} 🎵` : '🎵 Nouveau son', '', 'Dis-moi en commentaire ce que tu en penses 👇', ats.length ? 'Retrouve-moi : ' + ats.join(' · ') : '', '', tags.slice(0, 7).join(' '), '🎬 clip fait avec Stellar Studio (gratuit)'].filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0)).join('\n').trim();
+}
+function v26SafeZones(ctx, w, h) {
+  if (!V26.safe) return;
+  const r = w / h, U = Math.min(w, h) / 1080;
+  ctx.save();
+  const zone = (x, y, zw, zh, label) => {
+    ctx.fillStyle = 'rgba(255,59,92,0.2)'; ctx.fillRect(x, y, zw, zh);
+    ctx.setLineDash([10 * U, 8 * U]); ctx.strokeStyle = 'rgba(255,90,120,0.9)'; ctx.lineWidth = 3 * U; ctx.strokeRect(x, y, zw, zh); ctx.setLineDash([]);
+    ctx.font = `800 ${Math.round(38 * U)}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
+    ctx.fillText(label, x + 14 * U, y + 12 * U);
+  };
+  if (r < 0.8) {
+    zone(0, 0, w, h * 0.09, 'onglets TikTok / Reels');
+    zone(w * 0.84, h * 0.4, w * 0.16, h * 0.42, '❤💬↗');
+    zone(0, h * 0.8, w * 0.84, h * 0.2, '@toi · légende · son');
+  } else if (r < 1.2) {
+    zone(0, h * 0.85, w, h * 0.15, 'légende / boutons');
+  } else {
+    zone(0, h * 0.88, w, h * 0.12, 'barre de lecture YouTube');
+  }
+  ctx.strokeStyle = 'rgba(87,227,168,0.9)'; ctx.setLineDash([14 * U, 10 * U]); ctx.lineWidth = 3 * U;
+  if (r < 0.8) ctx.strokeRect(w * 0.06, h * 0.1, w * 0.76, h * 0.68); else ctx.strokeRect(w * 0.05, h * 0.06, w * 0.9, h * 0.78);
+  ctx.setLineDash([]);
+  ctx.font = `800 ${Math.round(36 * U)}px system-ui, sans-serif`; ctx.fillStyle = '#57e3a8'; ctx.textBaseline = 'top';
+  ctx.fillText('ZONE SÛRE ✓ (aperçu seulement)', (r < 0.8 ? w * 0.06 : w * 0.05) + 14 * U, (r < 0.8 ? h * 0.1 : h * 0.06) + 12 * U);
+  ctx.restore();
+}
+
+function v26ResetFx() {
+  V26.echoes = V26.parallax = V26.slit = V26.replay = false; V26.rep = null;
+  V26.echo.list = []; V26.ring.frames = []; V26.ring.n = 0; V26.par.primed = false; V26.bub.list = [];
+  ['v26Echoes', 'v26Parallax', 'v26Slit', 'v26Replay'].forEach(id => { if ($(id)) $(id).checked = false; });
+  STATE.layers.forEach(l => { if (l.behind) l.behind = false; });
+}
+function v26Dot() { updateExpDot(); if (V26.echoes || V26.parallax || V26.slit || V26.replay) $('dotExp')?.classList.add('live'); }
+
+function initV26() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('change', () => { fn(el.checked); v26Dot(); }); };
+  on('v26Echoes', v => { V26.echoes = v; if (v) v26NeedPerson('👥 Échos de toi'); });
+  on('v26Parallax', v => { V26.parallax = v; V26.par.primed = false; if (v) v26NeedPerson('🎞 Parallaxe 2.5D'); });
+  on('v26Slit', v => { V26.slit = v; if (v) showToast('⏳ Bouge lentement : tu vas couler dans le temps'); });
+  on('v26Replay', v => { V26.replay = v; if (v) showToast('⏪ Replay prêt : appuie sur 9 pour revoir les 2 dernières secondes au ralenti'); });
+  on('v26BubbleOn', v => { V26.bubbleOn = v; });
+  if ($('v26ReplayBtn')) $('v26ReplayBtn').onclick = v26StartReplay;
+  if ($('v26LiveWinBtn')) $('v26LiveWinBtn').onclick = v26OpenLive;
+  if ($('v26LiveHelpBtn')) $('v26LiveHelpBtn').onclick = v26LiveHelp;
+  if ($('v26SilenceBtn')) $('v26SilenceBtn').onclick = v26RemoveSilences;
+  if ($('v26BestBtn')) $('v26BestBtn').onclick = v26BestMoment;
+  if ($('v26SafeBtn')) $('v26SafeBtn').onclick = () => { V26.safe = !V26.safe; $('v26SafeBtn').classList.toggle('active', V26.safe); $('v26SafeBtn').setAttribute('aria-pressed', String(V26.safe)); };
+  if ($('v26CaptionBtn')) $('v26CaptionBtn').onclick = async () => {
+    const c = v26Caption();
+    try { await navigator.clipboard.writeText(c); showToast('📋 Légende copiée : colle-la sous ta vidéo'); }
+    catch (_) { window.prompt('Copie ta légende :', c); }
+  };
+  const Hd = v26Handles();
+  [['v26HTiktok', 'tt'], ['v26HInsta', 'ig'], ['v26HYt', 'yt']].forEach(([id, k]) => {
+    const el = $(id); if (!el) return;
+    el.value = Hd[k] || '';
+    el.addEventListener('input', () => { const cur = v26Handles(); cur[k] = el.value.trim(); try { localStorage.setItem('stellar_handles_v26', JSON.stringify(cur)); } catch (_) {} });
+  });
+  if ($('v26SignBtn')) $('v26SignBtn').onclick = () => {
+    const h = v26Handles(), first = h.tt || h.ig || h.yt;
+    if (!first) { showToast('✍ Écris d’abord ton @ (TikTok, Insta ou YouTube) juste au-dessus'); return; }
+    const sig = '@' + String(first).replace(/^@+/, '');
+    $('editWatermark').value = sig; EDIT.watermark = sig;
+    showToast('✍ ' + sig + ' sera en bas à droite de ta vidéo');
+  };
+  addEventListener('keydown', e => {
+    const ae = document.activeElement, tag = ae && ae.tagName;
+    if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag) || (ae && ae.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || EDIT.open) return;
+    if ($('welcomeOverlay') && !$('welcomeOverlay').classList.contains('hidden')) return;
+    if (e.key === 'Enter' && V26.bubbleOn) { e.preventDefault(); v26AskOpen(); }
+    else if (e.key === '9') { e.preventDefault(); v26StartReplay(); }
+  });
+  window.__v26 = { V26, push: v26PushBubble, replay: v26StartReplay, live: v26OpenLive, help: v26LiveHelp, caption: v26Caption, silences: v26RemoveSilences, best: v26BestMoment };
 }
 
 /* ── WIRE ALL V75 COMMUNITY FEATURES ── */
@@ -15501,15 +16241,20 @@ function initV75Community() {
   if ($('editShareNativeBtn')) {
     $('editShareNativeBtn').onclick = async () => {
       if (!EDIT.take) return;
-      const file = new File([EDIT.take.blob], EDIT.take.name, { type: EDIT.take.blob.type || 'video/mp4' });
+      // V2.6 · share the video you just exported (cuts, text, slow motion…), not the raw take
+      const tk = EDIT._lastMaster && EDIT._lastMaster.blob ? EDIT._lastMaster : EDIT.take;
+      const nm = /\.\w{3,4}$/.test(tk.name) ? tk.name : tk.name + (/webm/.test(tk.blob.type) ? '.webm' : '.mp4');
+      const file = new File([tk.blob], nm, { type: tk.blob.type || 'video/mp4' });
+      const caption = typeof v26Caption === 'function' ? v26Caption() : 'Créé avec STELLAR STUDIO ✨';
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: EDIT.take.name, text: 'Créé avec STELLAR STUDIO ✨' });
-          showToast('📲 PARTAGE LANCÉ !');
+          try { await navigator.clipboard.writeText(caption); } catch (_) {}
+          await navigator.share({ files: [file], title: tk.name, text: caption });
+          showToast('📲 PARTAGE LANCÉ ! (ta légende est copiée : colle-la dans TikTok / Insta)');
           return;
         } catch (_) {}
       }
-      downloadTake(EDIT.take);
+      downloadTake(tk);
       showToast('⬇ VIDÉO TÉLÉCHARGÉE (Prête à poster sur TikTok / Insta / Shorts)');
     };
   }
@@ -15755,6 +16500,7 @@ function initV80Ux() {
       if (d.comp) { d.comp.enabled = false; d.comp.party = false; }
       S.apply({ exp: d }, '');
       EXP.comp.enabled = false; EXP.comp.party = false; $('expCompEnabled').checked = false;
+      if (typeof v26ResetFx === 'function') v26ResetFx();
       if (wipeLayers) {
         STATE.layers = STATE.layers.filter(l => CORE_KINDS.includes(l.kind));
         STATE.selectedLayerId = (STATE.layers.find(l => l.kind === 'world') || STATE.layers[0] || {}).id;
@@ -15801,7 +16547,7 @@ function initV80Ux() {
     // 👾 PIXEL SCENES: one tap = a living pixel-art backdrop; each tap = next scene; last tap = back to the 3D world
     const scn = document.createElement('button');
     scn.type = 'button'; scn.className = 'look-chip look-scene';
-    scn.title = '15 scènes pixel-art animées qui réagissent au son (Océan, Baleine des Nuages, Train de Nuit, Lo-fi, Lanternes…) + 🧩 Compose ta scène (écris-la !) + Ma Scène avec TON image. Re-clique pour la suivante.';
+    scn.title = '19 scènes animées qui réagissent au son (Océan, Baleine, Train de Nuit, Lo-fi, Noël, Nouvel An, 🌧 Pluie sur la vitre, 🕯 Bougies…) + 🧩 Compose ta scène (écris-la !) + Ma Scène avec TON image. Re-clique pour la suivante.';
     const tsuChip = document.createElement('button');
     tsuChip.type = 'button'; tsuChip.className = 'look-chip look-tsu';
     tsuChip.innerHTML = '🌊 TSUNAMI';
@@ -16108,7 +16854,7 @@ function initV2Creative() {
     const pop = document.createElement('div');
     pop.className = 'v2-logo-pop'; pop.hidden = true; pop.setAttribute('role', 'menu');
     pop.innerHTML = `
-      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.5 · 3 Wild Monkeys × SHILL</small></div>
+      <div class="v2lp-head"><b>✦ STELLAR STUDIO</b><small>V2.6 · 3 Wild Monkeys × SHILL</small></div>
       <button type="button" data-lp="party">🎉 <b>MOKO PARTY</b><small>Les 3 mascottes débarquent et dansent 10 s</small></button>
       <button type="button" data-lp="kara">🎤 <b>Karaoké</b><small>Les paroles de ta chanson en bas, avec la petite boule</small></button>
       <button type="button" data-lp="surprise">🎲 <b>Surprise totale</b><small>Scène + look + effet au hasard (RESET pour revenir)</small></button>
@@ -16301,6 +17047,7 @@ function initV2Creative() {
   step('v80', initV80Ux);
   step('v81', initV81Access);
   step('v2', () => typeof initV2Creative === 'function' && initV2Creative());
+  step('v26', () => typeof initV26 === 'function' && initV26());
   step('layout', layoutStageViewport);
   step('layers', renderLayerList);
   step('flow', updateSignalFlowBar);

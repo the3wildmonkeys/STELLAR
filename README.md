@@ -11,6 +11,48 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🔴 Nouveautés V2.6 — texte vivant, caméra, montage léger, live
+
+![Texte qui tombe, bulle live, texte doux sur la pluie](assets/v26-texte-live.jpg)
+
+**Texte**
+| | |
+|---|---|
+| **🧱 Gravité** | Nouvelle animation de titre : les mots **tombent un par un**, rebondissent, **s’empilent en petit mur**… et **sautent tous sur le drop**. |
+| **🫥 Texte derrière moi** | Le titre passe **derrière toi** : tu restes devant, comme sur une affiche de film (détourage IA sur ton appareil). |
+| **💬 Bulle live** | Pendant un live ou un enregistrement, appuie sur **Entrée**, tape ta réponse : elle apparaît dans une **bulle de BD au-dessus de ta tête**, et elle te suit. Écris `@pseudo message` pour citer quelqu’un. |
+
+**Caméra** *(🧪 EXP, mode 🎛 Complet)*
+| | |
+|---|---|
+| **👥 Échos de toi** | Sur chaque beat, une copie colorée de toi reste derrière et s’efface. Toi, tu restes net devant. |
+| **🎞 Parallaxe 2.5D** | Le décor et toi bougez différemment, comme un travelling de cinéma. Le décor caché derrière toi est « appris » pendant que tu bouges. |
+| **⏳ Le temps qui coule** | Slit-scan : chaque bande de l’image a un peu de retard, tu t’étires quand tu bouges. |
+| **⏪ Replay ralenti** | Touche **9** : les 2 dernières secondes rejouées au ralenti, comme un replay de sport. |
+
+**Montage léger** *(Cut & Mix, sans devenir un logiciel de montage)*
+| | |
+|---|---|
+| **🐢 Ralenti par segment** | Chaque segment a son bouton vitesse : 1× → 🐢 0,5× → 🐢 0,25× → ⚡ 2×. À l’export, le ralenti reste **fluide** (images intermédiaires fondues). |
+| **✂ Enlever les blancs** | Coupe tout seul les silences de plus de 0,6 s : parfait quand tu parles face caméra. ↺ pour tout remettre. |
+| **🔥 Meilleur moment** | Garde seulement le passage le plus fort de ta prise (15, 30 ou 60 s), souvent le refrain : prêt pour TikTok. |
+
+**Publier** *(Cut & Mix › 🚀 PUBLIER)*
+- **📱 Zones TikTok** : montre (dans l’aperçu seulement) où TikTok / Reels posent leurs boutons et ta légende.
+- **📋 Légende + #** : une légende prête à coller, avec tes @ et quelques hashtags.
+- **Mes comptes** : tes @ TikTok / Insta / YouTube, gardés sur ton appareil, et ✍ en signature sur la vidéo.
+- **📲 PARTAGER** envoie maintenant **la vidéo exportée** (pas la prise brute) et copie ta légende.
+
+Le studio ne se connecte à aucun compte (pas de mot de passe, rien n’est envoyé). Publier directement sur TikTok ou Instagram demanderait un serveur et une autorisation de leur part. Sur téléphone, 📲 PARTAGER ouvre directement l’appli avec ta vidéo.
+
+**🔴 Live** *(🧪 EXP › LIVE)*
+- **📺 Fenêtre LIVE** : une fenêtre propre, juste l’image, à capturer dans **TikTok LIVE Studio** ou **OBS** (« Capture de fenêtre »), pour TikTok, YouTube, Twitch ou Instagram (clé de stream).
+- Pendant le live : **1–8** effets, **9** replay ralenti, **Entrée** bulle, **H** interface cachée. Le guide **❓ COMMENT** explique tout, y compris les limites (sur téléphone, l’appli TikTok ne peut pas prendre l’image du studio).
+
+Aussi : le détourage IA tombe maintenant juste en **9:16** et **1:1** (il était étiré sur toute l’image).
+
+---
+
 ## 🌧 Nouveautés V2.5 — scènes réalistes (ASMR, romantique) et fêtes
 
 ![Pluie sur la vitre, bougies, Noël et Nouvel An](assets/v25-scenes.jpg)
