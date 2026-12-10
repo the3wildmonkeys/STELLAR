@@ -11,6 +11,20 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🤪 Nouveautés V2.9 — le fun à fond (mais rangé)
+
+- **🎢 Parcours express.** Pas le temps ? 8 expériences prêtes en 1 clic : boule à neige, jardin magique, océan, magicien, ton nom en étoiles, soirée feu d'artifice, toi en étoiles, jeu des bulles. Un petit coach te guide pas à pas, et **↶ Annuler tout** remet tout comme avant.
+- **La roue (clic droit / appui long) dit enfin ce qu'elle fait.** Chaque action affiche une grande carte (ce qui vient de se passer) avec des confettis et un **↶ RETOUR**. Nouveaux boutons : 🎆 FEU D'ARTIFICE et 🎢 PARCOURS.
+- **🎤 Karaoké expliqué.** Avant de demander un fichier, le studio explique en 3 étapes ce qu'il va faire (ta chanson reste sur ton appareil). Dès que la chanson est chargée, les paroles se lancent toutes seules.
+- **👾 Une scène choisie passe devant tout.** Caméra allumée ? La scène remonte au-dessus de ta caméra pour qu'on la voie tout de suite, et une carte te propose « 🙋 Me mettre dans la scène » (détourage IA).
+- **🌌 Particules : 6 modes dingues.** 🧲 Aimant (maintiens… lâche = BOUM), 🌊 Encre fluide, 🎆 Feux d'artifice, 🐦 Nuée d'oiseaux, ✍ Ton texte en particules, 🙋 Ta silhouette en particules. Nouvelle carte **🤪 FOLIE & INTERACTION** : ton doigt fait tourbillonner, attire, repousse ou colore ; force, rayon, turbulence et gravité.
+- **🖌 Pinceaux magiques.** 🌱 *La nature pousse* : une liane suit ton trait, puis des feuilles et des fleurs éclosent et dansent sur la basse. 🌊 *Vagues* : ton trait devient une ligne d'eau, les vagues s'en éloignent.
+- **🎮 Ça joue avec toi.** 🫧 Bulles à éclater avec ton corps (score), 🦋 papillons qui se posent sur ta tête, 🔥 aura de flammes, ⚡ éclairs sur le beat. Réglages de la neige (❄ neige, 🌸 pétales, 🎊 confettis, ⭐ étoiles, 🍂 feuilles, vent) et des particules poussées (6 couleurs ; libres, 📌 qui reviennent à leur place, ou ⏳ sable).
+- **🧊 Voxel.** Badges 3D qui tournent (étoile, cœur, vinyle, éclair, note, trophée), feu d'artifice en cubes, et surprises sur les gros drops (soucoupe, pluie de cubes, étoile géante, MOKO qui traverse). Tout est dans ta vidéo.
+- **✨ 6 nouveaux textes « Eye Candy »** : 🧊 glaçons qui gouttent, 🟢 slime, ⚡ électrifié, ✨ constellation, 🪨 gravé dans la pierre, 🧸 fourrure.
+- **🎬 Les MP4 enregistrés s'ouvrent partout et on peut avancer dedans** (remis en MP4 classique, sans réencodage).
+- **⟲ RESET remet vraiment TOUT à zéro**, nouveautés comprises (et ↶ ANNULER pendant 15 s). La barre des looks montre une flèche › quand il y en a d'autres.
+
 ## 🐒 Nouveautés V2.8 — MOKO prend vie
 
 - **Sans musique, MOKO ne s'endort plus tout de suite.** Il vit : il fait coucou 👋, s'étire, fredonne ♪, jongle 🤹, se gratte la tête, bâille, joue à cache-cache… et fait juste une petite sieste de temps en temps.

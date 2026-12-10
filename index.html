@@ -3994,7 +3994,14 @@ const PARTICLE_MODES = [
   { id: 8,  name: 'Beat Shockwave' },
   { id: 9,  name: 'Hyperspace' },
   { id: 10, name: 'DNA Orbitals' },
-  { id: 11, name: 'Audio Fountain' }
+  { id: 11, name: 'Audio Fountain' },
+  // V2.9 · 🤪 the crazy ones (touch them: mouse / finger)
+  { id: 12, name: '🧲 Aimant (maintiens… lâche = BOUM)' },
+  { id: 13, name: '🌊 Encre fluide' },
+  { id: 14, name: '🎆 Feux d’artifice' },
+  { id: 15, name: '🐦 Nuée d’oiseaux' },
+  { id: 16, name: '✍ Ton texte en particules' },
+  { id: 17, name: '🙋 Ta silhouette en particules' }
 ];
 
 const LUT_MODES = [
@@ -5386,6 +5393,9 @@ function renderParticlesGPU(t, dt, w, h) {
   const up = GL.ptUpload;
 
   if (mode === 1 || mode === 2) updateCameraAuraPoints(mode === 1);
+  const crazy = mode >= 12 && typeof v29PtFrame === 'function';
+  if (crazy) v29PtFrame(mode, count, t, dt, beat, w, h);
+  const PC = typeof PCFG !== 'undefined' ? PCFG : null, IO = crazy ? PT_IO : null;
   const auraPts = GL.auraPts || [];
   const auraLen = auraPts.length >> 1;
   const motPts = GL.motionPts || [];
@@ -5528,6 +5538,10 @@ function renderParticlesGPU(t, dt, w, h) {
       size = (3.0 + 2.5 * Math.sin(ang) * strand) * (0.8 + seed * 0.5);
       hue = strand > 0 ? 0.15 : 0.78;
       alpha = 0.38 + seed * 0.40;
+    } else if (crazy) {
+      IO.x = x; IO.y = y; IO.z = z; IO.vx = vx; IO.vy = vy; IO.size = size; IO.alpha = alpha; IO.hue = hue;
+      v29Pt(mode, i, count, seed, t, dt, spd, bass, mids, beat);
+      x = IO.x; y = IO.y; z = IO.z; vx = IO.vx; vy = IO.vy; size = IO.size; alpha = IO.alpha; hue = IO.hue;
     } else {
       // 11: Audio Fountain
       vy -= 1.4 * spd;
@@ -5541,14 +5555,25 @@ function renderParticlesGPU(t, dt, w, h) {
       alpha = 0.35 + seed * 0.42;
     }
 
+    // V2.9 · global « folie » settings: turbulence + gravity for every mode
+    if (PC) {
+      if (PC.turb > 0) { const cx = _v29Curl(x * 1.3, y * 1.3, t * 0.35); x += cx[0] * PC.turb * 0.004 * spd * 60; y += cx[1] * PC.turb * 0.004 * spd * 60; }
+      if (PC.grav) y -= PC.grav * 0.006 * spd * 60;
+    }
     // Direct Live Mouse Interaction on Stage (gliding/dragging on the video swirls & illuminates particles!)
     if (STAGE_MOUSE.energy > 0.02) {
       const mdx = x - STAGE_MOUSE.x;
       const mdy = y - STAGE_MOUSE.y;
       const md = Math.hypot(mdx, mdy) + 0.001;
-      const rad = STAGE_MOUSE.down ? 0.46 : 0.32;
-      if (md < rad) {
-        const pull = (1 - md / rad) * STAGE_MOUSE.energy * (STAGE_MOUSE.down ? 1.55 : 0.72);
+      const rad = (STAGE_MOUSE.down ? 0.46 : 0.32) * (PC ? PC.radius / 100 : 1);
+      if (md < rad && PC && PC.touch !== 'swirl') {
+        const k = (1 - md / rad) * STAGE_MOUSE.energy * (PC.force / 100), nx = mdx / md, ny = mdy / md;
+        if (PC.touch === 'magnet') { x -= nx * 0.05 * k; y -= ny * 0.05 * k; x += -ny * 0.012 * k; y += nx * 0.012 * k; }
+        else if (PC.touch === 'repel') { x += nx * 0.07 * k; y += ny * 0.07 * k; }
+        else if (PC.touch === 'paint') { hue = (t * 0.25 + md) % 1; }
+        size *= 1 + k * 0.6; alpha = Math.min(1, alpha + k * 0.45);
+      } else if (md < rad) {
+        const pull = (1 - md / rad) * STAGE_MOUSE.energy * (STAGE_MOUSE.down ? 1.55 : 0.72) * (PC ? PC.force / 100 : 1);
         const nx = mdx / md, ny = mdy / md;
         // Swirl + gentle push outward + momentum from mouse movement
         x += (-ny * 0.024 + nx * 0.014 + STAGE_MOUSE.vx * 0.22) * pull;
@@ -5561,7 +5586,7 @@ function renderParticlesGPU(t, dt, w, h) {
     }
 
     // Optional Clear-Face Center Protection (keeps your face crystal-clear!)
-    if (P.clearCenter && mode !== 1 && mode !== 2) {
+    if (P.clearCenter && mode !== 1 && mode !== 2 && mode < 12) {
       const distCenter = Math.hypot(x * 1.15, (y - 0.05) * 0.95);
       if (distCenter < 0.52) {
         alpha *= Math.max(0.0, (distCenter - 0.20) / 0.32);
@@ -6730,6 +6755,13 @@ const TEXT_STYLES = [
   { v: 'extrude',   l: '🧊 3D extrudé (bloc qui tourne)' },
   { v: 'bubble',    l: '🫧 Bubble gum (gonflé, brillant)' },
   { v: 'aqua',      l: '💧 Gel aqua (verre brillant)' },
+  // V2.8 · 🍬 the crazy filters of the Fireworks / Photoshop plugin years (Eye Candy, Xenofex…), rebuilt from scratch
+  { v: 'icicle',    l: '🧊 Glaçons (gouttes qui tombent)' },
+  { v: 'slime',     l: '🟢 Slime qui dégouline' },
+  { v: 'electric',  l: '⚡ Électrifié (éclairs sur les lettres)' },
+  { v: 'constel',   l: '✨ Constellation (lettres en étoiles)' },
+  { v: 'stone',     l: '🪨 Gravé dans la pierre' },
+  { v: 'fur',       l: '🧸 Fourrure (poilu !)' },
   { v: 'clean',     l: 'Clean Studio' }
 ];
 const TEXT_ANIMS = [
@@ -6758,7 +6790,8 @@ const TEXT_PER_LETTER = new Set(['wave', 'rise', 'bounce', 'spread']);
    Each word is painted ONCE into a small sprite (gradients, bevel, glitter, gloss…) and cached; every frame only
    stamps the sprite + a cheap moving reflection. The 3D block stamps a cached silhouette N times.
    « lite » (auto when the FPS drops, or forced) = no moving reflection and a thinner 3D block. */
-const TXFX = { styles: new Set(['chrome', 'retro80', 'candy', 'extrude', 'bubble', 'aqua']), cache: new Map(), lite: false, tmp: null, low: 0, good: 0 };
+const TXFX = { styles: new Set(['chrome', 'retro80', 'candy', 'extrude', 'bubble', 'aqua', 'icicle', 'slime', 'electric', 'constel', 'stone', 'fur']), cache: new Map(), lite: false, tmp: null, low: 0, good: 0,
+  sheen: new Set(['chrome', 'retro80', 'candy', 'bubble', 'aqua', 'icicle', 'slime']) };
 const FPSCTL = { cap: 0, txq: 'auto' };
 try { const s = JSON.parse(localStorage.getItem('stellar_fpsctl_v1') || 'null'); if (s) { FPSCTL.cap = [0, 60, 30, 24].includes(+s.cap) ? +s.cap : 0; FPSCTL.txq = ['auto', 'hi', 'lite'].includes(s.txq) ? s.txq : 'auto'; } } catch (_) {}
 function _txMix(hex, k) { // k<0 darker, k>0 lighter
@@ -6837,7 +6870,76 @@ function _txSprite(str, font, fs, style, color) {
       const bl = c.createLinearGradient(0, y + fs * 0.1, 0, bot + fs * 0.2); bl.addColorStop(0, 'rgba(255,255,255,0)'); bl.addColorStop(1, 'rgba(255,255,255,0.45)'); c.fillStyle = bl; c.fillRect(0, y, W, fs);
     });
   }
-  S = { cv, mask, side, pad, w, W, H };
+  // ── V2.8 · plugin-era filters: they need to « see » the letters (edges, bottoms, inside) → read the mask once
+  let fx = null;
+  if (['icicle', 'slime', 'electric', 'constel', 'stone', 'fur'].includes(style)) {
+    const A = mg.getImageData(0, 0, W, H).data, a = (px, py) => (px < 0 || py < 0 || px >= W || py >= H) ? 0 : A[(py * W + px) * 4 + 3];
+    const step = Math.max(2, Math.round(fs / 24)), edges = [], bottoms = [], inside = [];
+    for (let py = 1; py < H - 1; py += step) for (let px = 1; px < W - 1; px += step) {
+      if (a(px, py) < 128) continue;
+      const isEdge = a(px + step, py) < 128 || a(px - step, py) < 128 || a(px, py + step) < 128 || a(px, py - step) < 128;
+      if (isEdge) { let gx = a(px + 2, py) - a(px - 2, py), gy = a(px, py + 2) - a(px, py - 2), l = Math.hypot(gx, gy) || 1; edges.push([px, py, -gx / l, -gy / l]); }
+      else inside.push([px, py]);
+      if (a(px, py + step) < 128) {
+        let by = py; while (by < H - 1 && a(px, by + 1) >= 128) by++;
+        let open = true; for (let yy = by + 2; yy < H; yy += 2) if (a(px, yy) >= 128) { open = false; break; } // only real undersides (not inside an O, under a crossbar…)
+        if (open) bottoms.push([px, by]);
+      }
+    }
+    const spaced = (list, gap) => { const out = []; list.slice().sort((p, q) => p[0] - q[0]).forEach(p => { if (!out.length || p[0] - out[out.length - 1][0] >= gap || Math.abs(p[1] - out[out.length - 1][1]) > fs * 0.3) out.push(p); }); return out; };
+    fx = { edges, inside };
+    if (style === 'icicle') {
+      g.shadowColor = 'rgba(0,20,60,0.6)'; g.shadowBlur = fs * 0.16; g.shadowOffsetY = fs * 0.05;
+      g.strokeStyle = '#0d2a55'; g.lineWidth = fs * 0.1; g.strokeText(str, x, y); g.shadowColor = 'transparent';
+      g.fillStyle = lin([[0, '#ffffff'], [0.35, '#d9f6ff'], [0.7, '#7fd3f7'], [1, '#2b86c8']]); g.fillText(str, x, y);
+      clipPaint(c => { for (let i = 0; i < (w * fs) / 40; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + rnd(i) * 0.5})`; c.fillRect(pad + rnd(i + 3) * w, top - fs * 0.2 + rnd(i + 7) * fs * 1.4, 1 + rnd(i + 9) * 2, 1); } });
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = Math.max(1, fs * 0.02); g.strokeText(str, x, y);
+      fx.tips = [];
+      spaced(bottoms, fs * 0.11).forEach((p, i) => {
+        const len = fs * (0.12 + rnd(i + 50) * 0.36), wd = fs * (0.035 + rnd(i + 60) * 0.03);
+        const gr = g.createLinearGradient(0, p[1], 0, p[1] + len); gr.addColorStop(0, '#bfeeff'); gr.addColorStop(1, 'rgba(255,255,255,0.9)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(p[0] - wd, p[1] - 1); g.lineTo(p[0] + wd, p[1] - 1); g.lineTo(p[0] + wd * 0.15, p[1] + len); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(13,42,85,0.55)'; g.lineWidth = 1; g.stroke();
+        fx.tips.push([p[0], p[1] + len, rnd(i + 70)]);
+      });
+    } else if (style === 'slime') {
+      const sc = color === '#38f2ff' ? '#7be32b' : color;
+      g.shadowColor = 'rgba(0,30,0,0.55)'; g.shadowBlur = fs * 0.14; g.shadowOffsetY = fs * 0.05;
+      g.strokeStyle = _txMix(sc, -0.7); g.lineWidth = fs * 0.12; g.strokeText(str, x, y); g.shadowColor = 'transparent';
+      g.fillStyle = lin([[0, _txMix(sc, 0.6)], [0.45, sc], [1, _txMix(sc, -0.45)]]); g.fillText(str, x, y);
+      clipPaint(c => { for (let i = 0; i < str.length * 3; i++) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.ellipse(pad + rnd(i) * w, top + fs * (0.08 + rnd(i + 4) * 0.25), fs * 0.06, fs * 0.03, 0, 0, 7); c.fill(); } });
+      fx.col = sc; fx.drips = spaced(bottoms, fs * 0.16).filter((_, i) => rnd(i + 80) > 0.3).map((p, i) => [p[0], p[1], fs * (0.1 + rnd(i + 90) * 0.35), fs * (0.04 + rnd(i + 95) * 0.03), rnd(i + 99)]);
+    } else if (style === 'electric') {
+      g.shadowColor = color; g.shadowBlur = Math.min(40, fs * 0.22); g.strokeStyle = color; g.lineWidth = fs * 0.07; g.strokeText(str, x, y);
+      g.shadowBlur = fs * 0.12; g.fillStyle = '#0a1030'; g.fillText(str, x, y); g.shadowColor = 'transparent';
+      g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1, fs * 0.022); g.strokeText(str, x, y);
+    } else if (style === 'constel') {
+      g.fillStyle = color; g.globalAlpha = 0.13; g.fillText(str, x, y); g.globalAlpha = 1; // a faint nebula so the word stays readable
+      const pts = edges.concat(inside.filter((_, i) => rnd(i + 200) > 0.86)).map(p => [p[0] + (rnd(p[0] * 3 + p[1]) - 0.5) * step, p[1] + (rnd(p[1] * 5 + p[0]) - 0.5) * step]);
+      const keep = pts.filter((_, i) => rnd(i + 300) < Math.min(1, Math.max(60, str.length * 22) / pts.length));
+      g.strokeStyle = 'rgba(180,220,255,0.22)'; g.lineWidth = Math.max(0.6, fs * 0.008);
+      for (let i = 0; i < keep.length; i++) for (let j = i + 1; j < Math.min(keep.length, i + 14); j++) { const d = Math.hypot(keep[i][0] - keep[j][0], keep[i][1] - keep[j][1]); if (d < step * 2.6) { g.beginPath(); g.moveTo(keep[i][0], keep[i][1]); g.lineTo(keep[j][0], keep[j][1]); g.stroke(); } }
+      fx.stars = keep.map((p, i) => [p[0], p[1], 0.5 + rnd(i + 400) * 1.1, rnd(i + 500) * 6.28]);
+      const gl = document.createElement('canvas'), R = Math.max(4, Math.round(fs * 0.09)); gl.width = gl.height = R * 2; const gg = gl.getContext('2d'), rg = gg.createRadialGradient(R, R, 0, R, R, R);
+      rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.25, color); rg.addColorStop(1, 'rgba(0,0,0,0)'); gg.fillStyle = rg; gg.fillRect(0, 0, R * 2, R * 2); fx.glow = gl; fx.R = R;
+    } else if (style === 'stone') {
+      g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = fs * 0.12; g.shadowOffsetX = fs * 0.03; g.shadowOffsetY = fs * 0.05;
+      g.fillStyle = lin([[0, '#a7a39b'], [0.5, '#8a857c'], [1, '#6d685f']]); g.fillText(str, x, y); g.shadowColor = 'transparent';
+      clipPaint(c => { for (let i = 0; i < (w * fs) / 34; i++) { const v = rnd(i); c.fillStyle = v > 0.5 ? `rgba(255,255,255,${(v - 0.5) * 0.35})` : `rgba(0,0,0,${(0.5 - v) * 0.4})`; const s2 = 1 + rnd(i + 1) * fs * 0.025; c.fillRect(pad + rnd(i + 2) * w, top - fs * 0.2 + rnd(i + 3) * fs * 1.4, s2, s2); }
+        c.strokeStyle = 'rgba(40,36,30,0.6)'; c.lineWidth = Math.max(1, fs * 0.012); for (let k = 0; k < str.length; k++) { let cx2 = pad + rnd(k + 600) * w, cy2 = top + rnd(k + 610) * fs; c.beginPath(); c.moveTo(cx2, cy2); for (let s3 = 0; s3 < 4; s3++) { cx2 += (rnd(k * 9 + s3) - 0.5) * fs * 0.3; cy2 += rnd(k * 7 + s3) * fs * 0.15; c.lineTo(cx2, cy2); } c.stroke(); } });
+      const k = Math.max(1.5, fs * 0.035), bev = (shift, col) => { const [c2, g2] = mk(); g2.fillStyle = col; g2.fillRect(0, 0, W, H); g2.globalCompositeOperation = 'destination-out'; g2.drawImage(mask, shift, shift); g2.globalCompositeOperation = 'destination-in'; g2.drawImage(mask, 0, 0); g.drawImage(c2, 0, 0); };
+      bev(k, 'rgba(255,255,255,0.55)'); bev(-k, 'rgba(0,0,0,0.6)');
+    } else if (style === 'fur') {
+      const fc = color === '#38f2ff' ? '#c98a4b' : color;
+      g.fillStyle = _txMix(fc, -0.35); g.fillText(str, x, y);
+      g.lineCap = 'round';
+      const strand = (px, py, nx, ny, len, i, col) => { const bend = (rnd(i + 700) - 0.5) * 0.9, ex = px + (nx + bend * ny) * len, ey = py + (ny - bend * nx) * len + len * 0.15; g.strokeStyle = col; g.lineWidth = Math.max(1, fs * (0.012 + rnd(i + 710) * 0.012)); g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + nx * len * 0.5, py + ny * len * 0.5, ex, ey); g.stroke(); };
+      inside.forEach((p, i) => { for (let r = 0; r < 2; r++) { const an = rnd(i * 3 + r) * 6.28; strand(p[0], p[1], Math.cos(an), Math.sin(an), fs * (0.05 + rnd(i + r + 720) * 0.07), i * 5 + r, rnd(i + r) > 0.5 ? _txMix(fc, -0.15) : _txMix(fc, 0.2)); } });
+      edges.forEach((p, i) => { for (let r = 0; r < 3; r++) strand(p[0], p[1], p[2], p[3], fs * (0.07 + rnd(i * 4 + r + 800) * 0.1), i * 7 + r, r === 2 ? _txMix(fc, 0.45) : rnd(i + r + 900) > 0.5 ? fc : _txMix(fc, 0.15)); });
+      clipPaint(c => { const gl = c.createLinearGradient(0, top - fs * 0.2, 0, bot); gl.addColorStop(0, 'rgba(255,240,220,0.25)'); gl.addColorStop(1, 'rgba(0,0,0,0.2)'); c.fillStyle = gl; c.fillRect(0, 0, W, H); });
+    }
+  }
+  S = { cv, mask, side, pad, w, W, H, fx };
   TXFX.cache.set(key, S);
   while (TXFX.cache.size > 260) TXFX.cache.delete(TXFX.cache.keys().next().value);
   return S;
@@ -6859,7 +6961,7 @@ function v28TxDraw(ctx, str, ox, oy, fs, style, color, t, beat, safe) {
   if (sx !== 1 || sy !== 1) { const cxs = left + S.W / 2, cys = oy; ctx.translate(cxs, cys); ctx.scale(sx, sy); ctx.translate(-cxs, -cys); }
   ctx.drawImage(S.cv, left, top);
   // moving reflection (shine sweep) — skipped in lite & for extrude
-  if (!lite && style !== 'extrude') {
+  if (!lite && TXFX.sheen.has(style)) {
     const per = style === 'bubble' ? 3.6 : 2.6, ph = ((t / per) % 1) * 1.8 - 0.4 + (safe ? 0 : Math.min(1, beat) * 0.05);
     const tc = TXFX.tmp || (TXFX.tmp = document.createElement('canvas')); if (tc.width < S.W || tc.height < S.H) { tc.width = Math.max(tc.width, S.W); tc.height = Math.max(tc.height, S.H); }
     const tg = tc.getContext('2d'); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, S.W, S.H);
@@ -6869,6 +6971,44 @@ function v28TxDraw(ctx, str, ox, oy, fs, style, color, t, beat, safe) {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= style === 'candy' ? 0.55 : 0.7; ctx.drawImage(tc, 0, 0, S.W, S.H, left, top, S.W, S.H); ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
+  // ── live parts of the plugin-era filters (drawn every frame, light)
+  const F = S.fx;
+  if (F) {
+    const B = Math.min(1, beat || 0);
+    if (style === 'icicle' && F.tips && !lite) {
+      ctx.save(); ctx.fillStyle = 'rgba(210,245,255,0.9)';
+      for (const [px, py, r] of F.tips) { const ph = (t * (0.35 + r * 0.3) + r * 7) % 1; if (ph > 0.55) continue; const k = ph / 0.55, dy = k * k * fs * 0.9; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(left + px, top + py + dy, fs * 0.022, fs * 0.032, 0, 0, 7); ctx.fill(); }
+      ctx.restore();
+    } else if (style === 'slime' && F.drips) {
+      ctx.save(); ctx.fillStyle = F.col;
+      for (const [px, py, base, wd, r] of F.drips) {
+        const ph = safe ? 0.4 : (t * (0.18 + r * 0.14) + r * 5) % 1, grow = Math.min(1, ph / 0.8), len = base * (0.35 + grow * 0.9) + B * fs * 0.05, X = left + px, Y = top + py - 2;
+        ctx.beginPath(); ctx.moveTo(X - wd, Y); ctx.lineTo(X - wd * 0.8, Y + len); ctx.arc(X, Y + len, wd * 0.95, Math.PI, 0, true); ctx.lineTo(X + wd, Y); ctx.closePath(); ctx.fill();
+        if (ph > 0.8 && !safe) { const k = (ph - 0.8) / 0.2; ctx.beginPath(); ctx.arc(X, Y + len + wd + k * k * fs * 0.9, wd * 0.8, 0, 7); ctx.fill(); }
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(X - wd * 0.45, Y + 2, Math.max(1, wd * 0.3), len * 0.7); ctx.fillStyle = F.col;
+      }
+      ctx.restore();
+    } else if (style === 'electric' && F.edges.length > 4) {
+      const tick = Math.floor(t * (safe ? 3 : 14)), R2 = i => { const s = Math.sin((tick * 97.3 + i * 13.1) * 12.9898) * 43758.5453; return s - Math.floor(s); };
+      const n = safe ? 1 : lite ? 2 : 3 + Math.round(B * 5);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (let k = 0; k < n; k++) {
+        const e0 = F.edges[Math.floor(R2(k) * F.edges.length)]; let e1 = null;
+        for (let tries = 0; tries < 8 && !e1; tries++) { const c = F.edges[Math.floor(R2(k * 11 + tries + 1) * F.edges.length)], d = Math.hypot(c[0] - e0[0], c[1] - e0[1]); if (d > fs * 0.25 && d < fs * 1.3) e1 = c; }
+        if (!e1) continue;
+        let pts = [[left + e0[0], top + e0[1]], [left + e1[0], top + e1[1]]];
+        for (let lv = 0, amp = fs * 0.22; lv < 4; lv++, amp *= 0.55) { const nx = []; for (let i = 0; i < pts.length - 1; i++) { const a2 = pts[i], b2 = pts[i + 1], mx = (a2[0] + b2[0]) / 2, my = (a2[1] + b2[1]) / 2, dx = b2[0] - a2[0], dy = b2[1] - a2[1], l2 = Math.hypot(dx, dy) || 1, o = (R2(k * 31 + lv * 7 + i) - 0.5) * amp; nx.push(a2, [mx - dy / l2 * o, my + dx / l2 * o]); } nx.push(pts[pts.length - 1]); pts = nx; }
+        const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); };
+        path(); ctx.strokeStyle = color; ctx.globalAlpha = 0.35; ctx.lineWidth = fs * 0.07; ctx.stroke();
+        path(); ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(1, fs * 0.018); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (style === 'constel' && F.stars) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let si = lite ? 1 : 0; si < F.stars.length; si += lite ? 2 : 1) { const [px, py, s, ph] = F.stars[si]; const tw = safe ? 0.8 : 0.55 + 0.45 * Math.sin(t * 2.6 + ph), k = (s * tw + B * 0.5) * F.R; ctx.drawImage(F.glow, left + px - k, top + py - k, k * 2, k * 2); }
+      ctx.restore();
+    }
+  }
   // ✦ 80s chrome star twinkle on a corner
   if (style === 'retro80' && !lite && !safe) {
     const k = (t * 0.8) % 1, s = Math.sin(k * Math.PI) * fs * 0.22; if (s > 1) {
@@ -6961,7 +7101,7 @@ function renderStyledText(ctx, rawTxt, cx, cy, fs, opts = {}) {
       ctx.font = fontFor(fs);
     }
     const maxW = widest();
-    const extra = (style === 'cinema' || style === 'lower' || style === 'highlight') ? fs * 1.3 : (style === 'relief' ? fs * 0.12 : style === 'extrude' ? fs * 0.4 : style === 'bubble' ? fs * 0.26 : TXFX.styles.has(style) ? fs * 0.16 : 0);
+    const extra = (style === 'cinema' || style === 'lower' || style === 'highlight') ? fs * 1.3 : (style === 'relief' ? fs * 0.12 : style === 'extrude' ? fs * 0.4 : style === 'bubble' || style === 'fur' || style === 'electric' ? fs * 0.26 : TXFX.styles.has(style) ? fs * 0.16 : 0);
     if (maxW + extra > maxWidth) {
       // wrap already handled normal titles; only a single giant word can still need this shrink
       fs = Math.max(8, Math.floor(fs * maxWidth / (maxW + extra)));
@@ -7412,6 +7552,7 @@ function karaokeLayer() {
 async function karaokeAuto() {
   if (KARA.busy) return;
   if (!AUDIO.deckLoaded || !AUDIO._deckUrl) {
+    if (typeof v29KaraExplain === 'function') { v29KaraExplain(); return; } // V2.9: explain first, THEN ask for the file
     showToast('🎵 Charge d’abord ta chanson (♪ MON MP3), puis 🎤 KARAOKÉ');
     $('audioFileInput').click(); return;
   }
@@ -8143,6 +8284,17 @@ function ensureSceneLayer(scene) {
   if (scene) L.scene = scene;
   L.visible = true;
   L.name = 'SCÈNE · ' + ((PIXEL_SCENES.find(s => s.v === L.scene) || {}).l || L.scene).replace(/^\S+\s/, '').toUpperCase();
+  // V2.9: camera on → a chosen scene must SHOW (nobody thinks in layers): it comes back on top of the camera
+  // (texts / HUD stay above it). One tap on the card puts you INSIDE the scene instead (AI cut-out).
+  const camOn = STATE.camA.active || STATE.camB.active, ci = STATE.layers.findIndex(l => l.kind === 'camMix'), si = STATE.layers.indexOf(L);
+  if (camOn && ci >= 0 && !SCENE.behindMe && si > ci) {
+    STATE.layers.splice(si, 1); STATE.layers.splice(ci, 0, L);
+    if (!SCENE.hinted && typeof careCard === 'function') {
+      SCENE.hinted = true;
+      setTimeout(() => careCard('🎬 La scène passe devant ta caméra. Tu veux plutôt être DEDANS (la scène derrière toi) ?', [
+        ['🙋 Me mettre dans la scène', () => window.__v29SceneBehindMe && window.__v29SceneBehindMe()], ['Non, c’est bien', null]], 12000), 300);
+    }
+  }
   return L;
 }
 function restoreParkedLayers() {
@@ -13937,7 +14089,7 @@ let _VOX_EXTRA = null; // an accessory (hat) added to the next model built
 function _voxModel(pal, build) {
   const parts = {}, piv = {};
   const api = {
-    add(p, x, y, z, c) { (parts[p] = parts[p] || new Map()).set(x + ',' + y + ',' + z, [x, y, z, c]); },
+    add(p, x, y, z, c) { if (c == null) return; (parts[p] = parts[p] || new Map()).set(x + ',' + y + ',' + z, [x, y, z, c]); },
     ell(p, cx, cy, cz, rx, ry, rz, col) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.floor(cz - rz); z <= Math.ceil(cz + rz); z++) {
         const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2; if (d <= 1) api.add(p, x, y, z, typeof col === 'function' ? col(x, y, z) : col);
@@ -14728,6 +14880,7 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
 
   if ((SNOW.on || DUST.on || FX3D.rings || FX3D.disco) && typeof v27CamFx === 'function') { try { v27CamFx(ctx, w, h, t, dt); } catch (e) { console.warn('[noël caméra]', e); } }
   if (EXP.comp.enabled) drawCompanions(ctx, w, h, t);
+  if (typeof v29Stage === 'function') { try { v29Stage(ctx, w, h, t, dt); } catch (e) { console.warn('[v2.9 scène]', e); } }
 
   // 4. Pro Live Neon Strokes + Floating Stardust Brush (up to 8,000 pts, 4s / 12s / Permanent!)
   if (EXP.brush.strokes.length || EXP.brush.sparks.length) {
@@ -14745,6 +14898,9 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
       if (pts.length < 2) continue;
       const lw = Math.max(2, st.size * (w / 1000) * (1 + STATE.audio.beat * 0.28));
       const a = Math.min(1, st.life * 1.4);
+      if ((st.kind === 'nature' || st.kind === 'waves') && typeof v29BrushNature === 'function') { // V2.9 magic brushes
+        ctx.save(); ctx.shadowBlur = 0; (st.kind === 'nature' ? v29BrushNature : v29BrushWaves)(ctx, st, w, h, t, a); ctx.restore(); continue;
+      }
 
       ctx.globalAlpha = a * 0.85;
       ctx.strokeStyle = st.col;
@@ -16308,7 +16464,7 @@ function initV75Community() {
     const col = EXP.brush.color === 'rainbow' ? rainbowCols[brushColIdx % rainbowCols.length] : EXP.brush.color;
     if (startNew || !EXP.brush.activeStroke) {
       brushColIdx++;
-      const st = { pts: [{ x: nx, y: ny }], col, size: EXP.brush.size, life: 1.0 };
+      const st = { pts: [{ x: nx, y: ny }], col, size: EXP.brush.size, life: 1.0, kind: EXP.brush.kind || 'neon', t0: performance.now() / 1000, seed: Math.random() * 100 };
       EXP.brush.strokes.push(st);
       EXP.brush.activeStroke = st;
       // Keep total points generous (8,000) so long drawings never cut off!
@@ -16323,7 +16479,8 @@ function initV75Community() {
       if (!last || Math.hypot(nx - last.x, ny - last.y) > 0.0025) {
         pts.push({ x: nx, y: ny });
         // Emit gentle stardust sparks along the neon stroke
-        if (EXP.brush.sparks.length < 900) {
+        const kd = EXP.brush.activeStroke.kind;
+        if (EXP.brush.sparks.length < 900 && (kd === 'neon' || !kd || Math.random() < 0.35)) {
           EXP.brush.sparks.push({
             x: nx + (Math.random() - 0.5) * 0.014,
             y: ny + (Math.random() - 0.5) * 0.014,
@@ -16331,7 +16488,7 @@ function initV75Community() {
             vy: -0.015 - Math.random() * 0.025,
             r: 2.5 + Math.random() * 4.5,
             life: 1.0,
-            col
+            col: kd === 'nature' ? '#c6ff7a' : kd === 'waves' ? '#bff6ff' : col
           });
         }
       }
@@ -17280,8 +17437,9 @@ function initV80Ux() {
     const CORE_KINDS = ['world', 'camMix', 'particles', 'hud'];
     const fullReset = wipeLayers => {
       const S = window.__v2Snap; if (!S) return;
-      const before = S.capture(), layersBefore = STATE.layers.slice();
+      const before = S.capture(), layersBefore = STATE.layers.slice(), v29Before = typeof v29Capture === 'function' ? v29Capture() : null;
       resetChip.onclick();
+      if (typeof v29ResetAll === 'function') { try { v29ResetAll(); } catch (e) { console.warn('[reset v2.9]', e); } }
       if (STATE.layers.some(l => l.kind === 'scene')) removeSceneLayer();
       const d = JSON.parse(JSON.stringify(S.def.exp || {}));
       if (d.comp) { d.comp.enabled = false; d.comp.party = false; }
@@ -17294,9 +17452,10 @@ function initV80Ux() {
       }
       renderLayerList(); updateSignalFlowBar(); syncSceneChip && syncSceneChip();
       showToast('⟲ Tout est remis à zéro');
-      careCard(wipeLayers ? '⟲ Studio remis à zéro : effets, scène, mascottes et calques.' : '⟲ Studio remis à zéro : effets, scène et mascottes. Tes calques sont gardés.', [
+      careCard(wipeLayers ? '⟲ TOUT est remis à zéro : effets, filtres, scène, particules, neige, dessins, voxels, mascottes et calques.' : '⟲ TOUT est remis à zéro : effets, filtres, scène, particules, neige, dessins, voxels et mascottes. Tes calques sont gardés.', [
         ['↶ ANNULER', () => {
           S.apply(before, '');
+          if (v29Before && typeof v29Restore === 'function') { try { v29Restore(v29Before); } catch (_) {} }
           const fresh = STATE.layers.slice();
           STATE.layers = layersBefore.map(o => fresh.find(f => f.id === o.id) || o);
           fresh.forEach(f => { if (!STATE.layers.includes(f)) STATE.layers.push(f); });
@@ -17312,7 +17471,7 @@ function initV80Ux() {
       const pop = document.createElement('div');
       pop.className = 'reset-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Tout remettre à zéro');
       pop.innerHTML = `<b>⟲ Tout remettre à zéro ?</b>
-        <p>Looks, scène, effets 3D, mascottes, modules 🧪 et AUTO-DJ reviennent par défaut. Ta caméra, ton son et tes vidéos enregistrées restent.</p>
+        <p>TOUT revient par défaut : looks, scène, filtres, effets 3D, particules et leurs réglages, neige, pinceaux et dessins, jeux caméra, voxels, feux d’artifice, mascottes, modules 🧪, FPS et AUTO-DJ. Ta caméra, ton son, tes vidéos enregistrées et la cabane de MOKO restent.</p>
         <label><input type="checkbox" class="rp-wipe"> Supprimer aussi mes calques (textes, images, paroles)</label>
         <div class="rp-btns"><button type="button" class="btn xs rp-no">Annuler</button><button type="button" class="btn xs rp-yes">⟲ OUI, TOUT RESET</button></div>
         <small>Tu pourras annuler pendant 15 s.</small>`;
@@ -17729,18 +17888,30 @@ function initV2Creative() {
   // ✦ V2.4 · MENU RADIAL — clic droit (sans glisser) sur l'image, ou appui long au doigt : MOKO au centre, 8 actions en cercle
   const chip = sel => document.querySelector('#lookStrip ' + sel);
   const act = k => window.__v2LogoAct && window.__v2LogoAct[k] && window.__v2LogoAct[k]();
+  // V2.9: every action says what it did (big card + confetti) and can be undone (↶ RETOUR). [icon, label, tooltip, fn → message, class, plain]
+  const sceneName = () => { const L = STATE.layers.find(l => l.kind === 'scene' && l.visible); return L ? (PIXEL_SCENES.find(s => s.v === L.scene) || {}).l || L.scene : ''; };
   const RADIAL = [
-    ['🤪', 'DÉLIRE', 'Le grand délire : scène + effet + les 3 mascottes', () => { act('surprise'); act('party'); STATE.particles.manualBurst = 1.6; }],
-    ['👾', 'SCÈNE', 'Scène pixel suivante', () => chip('.look-scene')?.click()],
+    ['🤪', 'DÉLIRE', 'Le grand délire : scène + effet + les 3 mascottes + feu d’artifice', () => {
+      act('surprise'); act('party'); STATE.particles.manualBurst = 1.6; v29SceneTop(); v29Fireworks(6);
+      return 'Une scène au hasard, un effet, les 3 mascottes qui dansent et un feu d’artifice. Clique encore pour un autre délire !';
+    }],
+    ['👾', 'SCÈNE', 'Scène animée suivante (elle passe devant tout)', () => {
+      chip('.look-scene')?.click(); const n = sceneName(); if (n) v29SceneTop();
+      return n ? `${n} est devant ta caméra. Re-clique SCÈNE pour la suivante.` : 'Scènes coupées : le monde 3D est revenu.';
+    }],
     ['💥', 'SURPRISE', 'La surprise de la scène : vague, orage, pétales, blizzard, bouquet final…', () => {
       if (!STATE.layers.some(l => l.kind === 'scene' && l.visible)) chip('.look-scene')?.click();
-      setTimeout(() => { if (!triggerTsunami()) showToast('🌊 La vague est déjà en route…'); }, 250);
+      v29SceneTop();
+      setTimeout(() => { if (!triggerTsunami()) showToast('🌊 La surprise est déjà en route…'); }, 250);
+      return `La surprise de ${sceneName() || 'la scène'} arrive (8 s) ! Regarde l’image.`;
     }],
-    ['🐒', 'MOKO', 'MOKO danse sur ton son (on / off)', () => chip('.look-moko')?.click()],
-    ['🎉', 'PARTY', 'MOKO PARTY : les 3 mascottes 10 s', () => act('party')],
-    ['🌙', 'ASMR', 'Mode doux ASMR (on / off)', () => chip('.look-asmr')?.click()],
-    ['🎤', 'KARAOKÉ', 'Les paroles avec la petite boule', () => act('kara')],
-    ['⟲', 'RESET', 'Tout remettre à zéro (avec confirmation)', () => window.__v24AskReset && window.__v24AskReset(null), 'danger']
+    ['🎆', 'FEU D’ART.', 'Feu d’artifice voxel 12 s (il est dans la vidéo)', () => { v29Fireworks(12); STATE.particles.manualBurst = 1.2; return '12 secondes de feu d’artifice, dans ta vidéo. Sur chaque gros beat, une fusée de plus !'; }],
+    ['🐒', 'MOKO', 'MOKO danse sur ton son (on / off)', () => { chip('.look-moko')?.click(); return EXP.comp.enabled ? 'MOKO danse en bas de l’image, sur ton son. NEKO et HIBOU sont dans 🧪 EXP.' : 'MOKO est parti se reposer.'; }],
+    ['🎉', 'PARTY', 'MOKO PARTY : les 3 mascottes 10 s', () => { act('party'); return 'MOKO, NEKO et HIBOU dansent ensemble pendant 10 secondes !'; }],
+    ['🌙', 'ASMR', 'Mode doux ASMR (on / off)', () => { chip('.look-asmr')?.click(); return chip('.look-asmr')?.classList.contains('active') ? 'Tout devient doux et lent : couleurs calmes, pas de flash.' : 'Le mode doux est coupé.'; }],
+    ['🎤', 'KARAOKÉ', 'Les paroles qui s’écrivent toutes seules', () => act('kara'), '', true],
+    ['🎢', 'PARCOURS', 'Pas le temps ? 8 expériences prêtes en 1 clic', () => v29OpenParcours(), '', true],
+    ['⟲', 'RESET', 'Tout remettre à zéro (avec confirmation)', () => window.__v24AskReset && window.__v24AskReset(null), 'danger', true]
   ];
   let rd = null, rdRaf = 0;
   const closeRadial = () => {
@@ -17749,22 +17920,26 @@ function initV2Creative() {
   };
   const openRadial = (x, y) => {
     closeRadial();
-    const M = 128; x = Math.max(M, Math.min(innerWidth - M, x)); y = Math.max(M, Math.min(innerHeight - M - 30, y));
+    const M = 146; x = Math.max(M, Math.min(innerWidth - M, x)); y = Math.max(M, Math.min(innerHeight - M - 30, y));
     const el = document.createElement('div');
     el.className = 'radial'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Menu rapide');
     el.style.left = x + 'px'; el.style.top = y + 'px';
     el.innerHTML = `<div class="rd-hub" title="MOKO"><canvas width="128" height="128"></canvas></div><div class="rd-tip">Clic droit ou appui long = ce menu</div>`;
     const tip = el.querySelector('.rd-tip');
-    RADIAL.forEach(([ic, lab, title, fn, cls], i) => {
+    RADIAL.forEach(([ic, lab, title, fn, cls, plain], i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'rd-it' + (cls ? ' ' + cls : ''); b.setAttribute('role', 'menuitem');
       b.title = title; b.setAttribute('aria-label', title);
       b.innerHTML = `<span>${ic}</span>${lab}`;
-      const a = -Math.PI / 2 + i / RADIAL.length * Math.PI * 2, R = 96;
+      const a = -Math.PI / 2 + i / RADIAL.length * Math.PI * 2, R = 112;
       b.dataset.tx = Math.round(Math.cos(a) * R); b.dataset.ty = Math.round(Math.sin(a) * R);
       b.style.transitionDelay = (i * 22) + 'ms';
       b.onmouseenter = b.onfocus = () => { tip.textContent = title; };
-      b.onclick = e => { e.stopPropagation(); closeRadial(); try { fn(); } catch (err) { console.warn('[radial]', err); } };
+      b.onclick = e => {
+        e.stopPropagation(); const r = b.getBoundingClientRect(); closeRadial();
+        if (plain || typeof v29Do !== 'function') { try { fn(); } catch (err) { console.warn('[radial]', err); } return; }
+        v29Do(ic, lab.replace('FEU D’ART.', 'FEU D’ARTIFICE'), fn, r.left + r.width / 2, r.top + r.height / 2);
+      };
       el.appendChild(b);
     });
     document.body.appendChild(el); rd = el;
@@ -17883,16 +18058,17 @@ function v27Snow(ctx, w, h, t, dt) {
   const B = v27Body(w, h), NC = 96, U = w / 1080, phone = Math.min(innerWidth, innerHeight) < 600;
   if (!SNOW.dP || SNOW.W !== w || SNOW.H !== h) { SNOW.dP = new Float32Array(NC); SNOW.dG = new Float32Array(NC); SNOW.W = w; SNOW.H = h; SNOW.flakes = []; SNOW.clumps = []; }
   const cw = w / NC, dP = SNOW.dP, dG = SNOW.dG, safe = STATE.master.safeMode;
-  const target = phone ? 170 : 300;
+  const SC = typeof SNOWCFG !== 'undefined' ? SNOWCFG : { kind: 'snow', amount: 100, size: 100, wind: 0 };
+  const target = Math.round((phone ? 170 : 300) * SC.amount / 100);
   // new flakes (a little more on the beat)
   let spawn = target * dt / 4.5 * (1 + (STATE.audio.beat || 0) * 0.6);
   while (spawn > 0 && SNOW.flakes.length < target * 1.2) {
     if (spawn < 1 && Math.random() > spawn) break; spawn--;
     const z = 0.35 + Math.random() * 0.65; // depth: the near ones are big and fast
-    SNOW.flakes.push({ x: Math.random() * w, y: -10 * U, z, r: (1.2 + z * 3.3) * U, vy: h * (0.05 + z * 0.09), ph: Math.random() * 7, sw: (8 + Math.random() * 22) * U });
+    SNOW.flakes.push({ x: Math.random() * w, y: -10 * U, z, r: (1.2 + z * 3.3) * U * SC.size / 100 * (SC.kind === 'snow' ? 1 : 1.6), vy: h * (0.05 + z * 0.09) * (SC.kind === 'snow' ? 1 : 0.75), ph: Math.random() * 7, sw: (8 + Math.random() * 22) * U });
   }
   const surfP = c => { if (!B) return -1; const bc = Math.min(B.GW - 1, Math.floor(c * B.GW / NC)); return B.top[bc]; };
-  const capP = h * 0.032, capG = h * 0.035, wind = Math.sin(t * 0.17) * 14 * U;
+  const capP = h * 0.032, capG = h * 0.035, wind = Math.sin(t * 0.17) * 14 * U + SC.wind * 2.2 * U;
   // flakes fall, land on you (only the near ones, so it looks like they come down in front of you) or on the ground
   for (let i = SNOW.flakes.length - 1; i >= 0; i--) {
     const f = SNOW.flakes[i];
@@ -17936,7 +18112,7 @@ function v27Snow(ctx, w, h, t, dt) {
   }
   // ── draw ──
   ctx.save(); ctx.globalCompositeOperation = 'source-over';
-  const pile = (depth, surfAt, shade) => { // one white path per run of snowy columns
+  const pile = (depth, surfAt, shade, hi = '#ffffff') => { // one white path per run of snowy columns
     let c = 0;
     while (c < NC) {
       while (c < NC && (depth[c] < 0.6 || surfAt(c) < 0)) c++;
@@ -17950,18 +18126,21 @@ function v27Snow(ctx, w, h, t, dt) {
       for (let j = b; j >= a; j--) ctx.lineTo((j + 0.5) * cw, surfAt(j) + Math.min(6 * U, depth[j] * 0.4));
       ctx.closePath();
       const top = surfAt(a) - Math.max(...Array.from(depth.subarray(a, b + 1))), gr = ctx.createLinearGradient(0, top, 0, top + h * 0.05);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, shade);
+      gr.addColorStop(0, hi); gr.addColorStop(1, shade);
       ctx.fillStyle = gr; ctx.shadowColor = 'rgba(160,200,255,0.55)'; ctx.shadowBlur = 6 * U; ctx.fill();
     }
   };
   ctx.lineJoin = 'round';
-  pile(dP, surfP, '#cfe0f5');
-  pile(dG, () => h, '#b9cde6');
+  const SK = (typeof SNOW_KINDS !== 'undefined' && SNOW_KINDS[SC.kind]) || null;
+  const tint = SK && SC.kind !== 'snow';
+  pile(dP, surfP, tint ? SK.pile[1] : '#cfe0f5', tint ? SK.pile[0] : '#ffffff');
+  pile(dG, () => h, tint ? SK.ground[1] : '#b9cde6', tint ? SK.ground[0] : '#ffffff');
   ctx.shadowBlur = 0;
-  for (const k of SNOW.clumps) { ctx.globalAlpha = Math.min(1, k.life); ctx.fillStyle = '#f4f8ff'; ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, Math.PI * 2); ctx.fill(); }
+  for (const k of SNOW.clumps) { ctx.globalAlpha = Math.min(1, k.life); ctx.fillStyle = SK && SC.kind !== 'snow' ? SK.pile[0] : '#f4f8ff'; ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, Math.PI * 2); ctx.fill(); }
   for (const f of SNOW.flakes) {
     ctx.globalAlpha = 0.45 + f.z * 0.5; ctx.fillStyle = '#ffffff';
-    if (f.r < 2.2 * U) ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    if (typeof v29DrawFlake === 'function' && SC.kind !== 'snow') v29DrawFlake(ctx, f, U, t);
+    else if (f.r < 2.2 * U) ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
     else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
   }
   ctx.restore();
@@ -17970,16 +18149,23 @@ function v27Snow(ctx, w, h, t, dt) {
 // ── 🫳 PARTICULES QUE TU POUSSES ──
 const DUST = { on: false, p: [], W: 0, H: 0 };
 function v27Dust(ctx, w, h, t, dt) {
-  const B = v27Body(w, h), U = w / 1080, phone = Math.min(innerWidth, innerHeight) < 600, N = phone ? 520 : 950;
-  if (DUST.W !== w || DUST.H !== h || DUST.p.length !== N) {
-    DUST.W = w; DUST.H = h;
-    DUST.p = Array.from({ length: N }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, s: 1.6 + Math.random() * 2.6, hue: [188, 275, 42, 320][Math.floor(Math.random() * 4)], ph: Math.random() * 7 }));
+  const C = typeof DUSTCFG !== 'undefined' ? DUSTCFG : { look: 'neon', amount: 100, size: 100, push: 100, mode: 'free' };
+  const B = v27Body(w, h), U = w / 1080, phone = Math.min(innerWidth, innerHeight) < 600, N = Math.round((phone ? 520 : 950) * C.amount / 100);
+  if (DUST.W !== w || DUST.H !== h || DUST.p.length !== N || DUST.look !== C.look || DUST.mode !== C.mode) {
+    DUST.W = w; DUST.H = h; DUST.look = C.look; DUST.mode = C.mode;
+    const HU = (typeof DUST_HUES !== 'undefined' && DUST_HUES[C.look]) || null, cols = Math.ceil(Math.sqrt(N * w / h)), rows = Math.ceil(N / cols);
+    DUST.p = Array.from({ length: N }, (_, i) => { const hx = ((i % cols) + 0.5) / cols * w, hy = (Math.floor(i / cols) + 0.5) / rows * h;
+      return { x: C.mode === 'home' ? hx : Math.random() * w, y: C.mode === 'home' ? hy : Math.random() * h, hx, hy, vx: 0, vy: 0, s: 1.6 + Math.random() * 2.6, hue: HU ? HU[Math.floor(Math.random() * 4)] : Math.random() * 360, ph: Math.random() * 7 }; });
   }
-  const fr = Math.pow(0.9, dt * 60), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), push = w * (STATE.master.safeMode ? 1.4 : 2.6);
+  const fr = Math.pow(0.9, dt * 60), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), push = w * (STATE.master.safeMode ? 1.4 : 2.6) * C.push / 100;
   for (const p of DUST.p) {
+    if (C.mode === 'home') { p.vx += (p.hx - p.x) * 5 * dt; p.vy += (p.hy - p.y) * 5 * dt; } // 📌 pin-screen: they come back to their place
+    else if (C.mode === 'sand') { p.vy += h * 0.8 * dt; p.vx += Math.sin(t + p.ph) * 4 * U * dt; } // ⏳ sand: falls and piles up
+    else {
     // a slow swirl when nobody touches them
     const fx = Math.sin(p.y * 0.0042 / U + t * 0.35 + p.ph) * 18 * U, fy = Math.cos(p.x * 0.0037 / U - t * 0.28) * 12 * U - 6 * U;
     p.vx += (fx - p.vx) * 0.02; p.vy += (fy - p.vy) * 0.02;
+    }
     if (B && _bodyAt(B, p.x, p.y)) { // you are here: push the dust out of your outline, harder where you just moved
       const e = Math.max(B.cw, B.ch) * 1.5;
       let nx = _bodyAt(B, p.x - e, p.y) - _bodyAt(B, p.x + e, p.y), ny = _bodyAt(B, p.x, p.y - e) - _bodyAt(B, p.x, p.y + e);
@@ -17991,17 +18177,22 @@ function v27Dust(ctx, w, h, t, dt) {
     if (!B && beat > 0.92) { const dx = p.x - w / 2, dy = p.y - h / 2, l = Math.hypot(dx, dy) || 1; p.vx += dx / l * 60 * U; p.vy += dy / l * 60 * U; } // no camera: a puff on the drop
     p.vx *= fr; p.vy *= fr; p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.x < 0) p.x += w; else if (p.x > w) p.x -= w;
-    if (p.y < 0) p.y += h; else if (p.y > h) p.y -= h;
+    if (C.mode === 'sand') { if (p.y > h - 3 * U) { p.y = h - 3 * U - Math.random() * 2 * U; p.vy *= -0.15; p.vx *= 0.6; } else if (p.y < 0) p.y = 0; }
+    else if (p.y < 0) p.y += h; else if (p.y > h) p.y -= h;
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const sizeK = C.size / 100, fire = C.look === 'fireflies', rainbow = C.look === 'rainbow';
   for (const p of DUST.p) {
-    const sp = Math.hypot(p.vx, p.vy), tw = 0.55 + 0.45 * Math.sin(t * 2.2 + p.ph);
+    const sp = Math.hypot(p.vx, p.vy), tw = fire ? Math.max(0, Math.sin(t * 1.3 + p.ph * 3)) ** 3 : 0.55 + 0.45 * Math.sin(t * 2.2 + p.ph);
+    if (rainbow) p.hue = (p.hue + dt * 30) % 360;
+    const s0 = p.s; p.s = s0 * sizeK;
     const a = Math.min(1, (0.45 + tw * 0.35 + beat * 0.2) * (1 + Math.min(1.5, sp / (300 * U))));
     if (sp > 160 * U) { // fast: a little streak, like sand or smoke
       const l = Math.min(26 * U, sp * 0.04);
       ctx.strokeStyle = `hsla(${p.hue},100%,72%,${a})`; ctx.lineWidth = p.s * U * 1.4;
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / sp * l, p.y - p.vy / sp * l); ctx.stroke();
     } else { ctx.fillStyle = `hsla(${p.hue},100%,74%,${a})`; const r = p.s * U * 1.3; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
+    p.s = s0;
   }
   ctx.restore();
 }
@@ -18714,9 +18905,10 @@ window.__mokoHome = v28OpenHome;
 const PARA = { on: false, x: 0, y: 0, ax: 0, ay: 0, hx: null, hy: 0, n: 0 };
 function v28Parallax(dt) {
   let tx = 0, ty = 0;
-  if (PARA.on && STATE.camA.active && EXP.ai.hasRealMask) {
-    if (++PARA.n % 3 === 0) { const w = stageCanvas.width, h = stageCanvas.height, hp = v26HeadPos(w, h); if (hp) { PARA.hx = (hp.x / w - 0.5) * 2; PARA.hy = (hp.y / h - 0.32) * 2; } }
-    if (PARA.hx != null) { tx = -PARA.hx * 0.6; ty = -PARA.hy * 0.22; }
+  if (PARA.on && STATE.camA.active) {
+    // v27Body also keeps the AI cut-out running (the old version waited for another effect to start it → nothing moved)
+    if (++PARA.n % 2 === 0) { const w = stageCanvas.width, h = stageCanvas.height, B = typeof v27Body === 'function' ? v27Body(w, h) : null; if (B && B.head) { PARA.hx = (B.head.x / w - 0.5) * 2; PARA.hy = (B.head.y / h - 0.32) * 2; } }
+    if (PARA.hx != null) { tx = -PARA.hx * 0.95; ty = -PARA.hy * 0.35; }
   }
   const k = 1 - Math.exp(-dt * 5);
   PARA.x += (tx - PARA.x) * k; PARA.y += (ty - PARA.y) * k;
@@ -18799,7 +18991,13 @@ function initV28() {
   const pc = $('v28ParaOn');
   if (pc) pc.onchange = () => {
     PARA.on = pc.checked;
-    if (PARA.on) { if (typeof v26NeedPerson === 'function') v26NeedPerson('🪟 la fenêtre 3D suit ta tête'); if (!STATE.camA.active) showToast('🪟 Allume ta caméra (CAM A) : le monde 3D va suivre ta tête'); else showToast('🪟 Bouge la tête de gauche à droite… le monde 3D suit !'); }
+    if (PARA.on) {
+      if (typeof v26NeedPerson === 'function') v26NeedPerson('🪟 la fenêtre 3D suit ta tête');
+      // the 3D world must be visible BEHIND you, otherwise the camera hides it: you in front, the world as a window
+      if (typeof setCamWorldFusion === 'function' && typeof currentFusionMode !== 'undefined' && currentFusionMode !== 'aiBg') { PARA.prevFusion = currentFusionMode; try { setCamWorldFusion('aiBg'); } catch (_) {} }
+      if (!STATE.camA.active) showToast('🪟 Allume ta caméra (CAM A) : le monde 3D va suivre ta tête');
+      else showToast('🪟 Tu es devant le monde 3D : bouge la tête de gauche à droite… il suit !');
+    } else if (PARA.prevFusion && typeof setCamWorldFusion === 'function') { try { setCamWorldFusion(PARA.prevFusion); } catch (_) {} PARA.prevFusion = null; }
     typeof updateExpDot === 'function' && updateExpDot();
   };
   // 💡 a tip once the welcome screen is gone
@@ -18840,6 +19038,843 @@ function v28InitFpsPop() {
   setInterval(() => { if (pop.classList.contains('open') && $('fpsPopNow')) $('fpsPopNow').textContent = $('telFps').textContent; }, 500);
 }
 
+/* ═══ V2.9 · 🤪 FUN À FOND (mais rangé) ═══════════════════════════════════════════════════════════════
+   • Particules : 6 modes qu'on touche (aimant, encre, feux d'artifice, nuée, ton texte, ta silhouette)
+     + réglages « folie » (doigt/souris, force, rayon, turbulence, gravité)
+   • ÇA JOUE AVEC TOI : réglages neige (neige, pétales, confettis, étoiles, feuilles) et particules poussées,
+     + bulles à éclater, papillons qui se posent sur toi, aura de flammes, éclairs sur ta silhouette
+   • Pinceaux : ✨ néon · 🌱 la nature pousse sur ton trait · 🌊 des vagues partent de ton trait
+   • 🎆 Feux d'artifice voxel (dans la vidéo) · badges voxel qui tournent · surprises voxel sur les gros drops
+   • Roue rapide : chaque action dit ce qu'elle a fait + ↶ RETOUR · karaoké expliqué avant de demander un fichier
+   • 🎢 Parcours express : 7 expériences prêtes en 1 clic, pas à pas, annulables
+   • ⟲ Reset : remet aussi tout ça à zéro */
+
+// ── 🤪 main particle engine: the crazy modes ──
+const PCFG_DEF = { touch: 'swirl', force: 100, radius: 100, turb: 0, grav: 0, text: '' };
+const PCFG = Object.assign({}, PCFG_DEF);
+const PT_IO = { x: 0, y: 0, z: 0, vx: 0, vy: 0, size: 3, alpha: 0.5, hue: 0 };
+const _v29c = [0, 0];
+function _v29Curl(x, y, t) { // divergence-free swirl field (smoke / ink)
+  const a = 2.1 * x + 0.5 * t, b = 1.8 * y - 0.4 * t, c = 3.3 * x - 2.7 * y + 0.9 * t;
+  const dPx = 2.1 * Math.cos(a) * Math.cos(b) + 1.65 * Math.cos(c), dPy = -1.8 * Math.sin(a) * Math.sin(b) - 1.35 * Math.cos(c);
+  _v29c[0] = dPy; _v29c[1] = -dPx; return _v29c;
+}
+const _v29h = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const PTX = { tx: 0, ty: 0, held: 0, boom: 0, wasDown: false, lastB: 0, scatter: 0, targets: null, tKey: '', tAt: 0, fw: null, fwNext: 0 };
+function v29PtFrame(mode, count, t, dt, beat, w, h) {
+  const down = STAGE_MOUSE.down, touching = STAGE_MOUSE.energy > 0.05;
+  // where the crowd goes: your finger, else your head (camera), else a slow figure-8
+  if (touching) { PTX.tx = STAGE_MOUSE.x; PTX.ty = STAGE_MOUSE.y; }
+  else {
+    let hp = null; try { const B = STATE.camA.active && typeof v27Body === 'function' && (mode === 12 || mode === 15) ? v27Body(w, h) : null; if (B) hp = B.head; } catch (_) {}
+    if (hp) { PTX.tx = hp.x / w * 2 - 1; PTX.ty = 1 - hp.y / h * 2; } else { PTX.tx = Math.sin(t * 0.43) * 0.6; PTX.ty = Math.sin(t * 0.71) * 0.38; }
+  }
+  if (down) PTX.held += dt; else { if (PTX.wasDown && PTX.held > 0.25) PTX.boom = 1; PTX.held = 0; }
+  PTX.wasDown = down;
+  const rising = beat > 0.75 && PTX.lastB <= 0.75; PTX.lastB = beat;
+  if (rising && !STATE.master.safeMode) { PTX.scatter = 1; if (mode === 12 && Math.random() < 0.5) PTX.boom = Math.max(PTX.boom, 0.6); }
+  PTX.scatter = Math.max(0, PTX.scatter - dt * 1.6); PTX.boom = Math.max(0, PTX.boom - dt * 2.2);
+  // 🎆 groups of particles = one rocket each
+  if (mode === 14) {
+    const G = 18;
+    if (!PTX.fw) PTX.fw = Array.from({ length: G }, () => ({ st: 0, t0: 0, x: 0, apex: 0.4, hue: 0, shape: 0 }));
+    const now = t, idle = PTX.fw.filter(g => g.st === 0 || (g.st === 2 && now - g.t0 > 2.6));
+    const launch = () => { const g = idle.shift(); if (!g) return; g.st = 1; g.t0 = now; g.x = (Math.random() - 0.5) * 1.5; g.apex = 0.05 + Math.random() * 0.65; g.hue = Math.random(); g.shape = Math.floor(Math.random() * 4); };
+    if (now > PTX.fwNext) { launch(); PTX.fwNext = now + (STATE.master.safeMode ? 1.2 : 0.28) + Math.random() * 0.3; }
+    if (rising) { launch(); launch(); }
+    for (const g of PTX.fw) if (g.st === 1 && now - g.t0 > 0.85) { g.st = 2; g.t0 = now; }
+  }
+  // ✍ / 🙋 shapes to fill
+  if ((mode === 16 || mode === 17) && t - PTX.tAt > (mode === 17 ? 0.25 : 0.6)) { PTX.tAt = t; v29PtTargets(mode, w, h); }
+}
+function v29PtTargets(mode, w, h) {
+  const cw = 320, ch = Math.max(90, Math.round(320 * h / w)), c = PTX._cv || (PTX._cv = document.createElement('canvas'));
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, cw, ch);
+  let key = '';
+  if (mode === 17 && STATE.camA.active && EXP.ai.hasRealMask) {
+    try { v26Seg(); g.save(); if (typeof drawCamMask === 'function') drawCamMask(g, cw, ch); g.restore(); key = 'mask' + Math.random(); } catch (_) {}
+  }
+  if (!key) {
+    if (mode === 17) { // no camera: a big heart (the silhouette mode waits for you)
+      g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2, x = 16 * Math.pow(Math.sin(a), 3), y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); g.lineTo(cw / 2 + x * ch / 40, ch * 0.45 - y * ch / 40); } g.fill(); key = 'heart';
+    } else {
+      const layer = STATE.layers.find(l => l.kind === 'text' && l.visible && l.text);
+      const txt = String(PCFG.text || (layer && layer.text) || STATE.audio.trackTitle || 'STELLAR').slice(0, 40);
+      key = 'T' + txt + cw + 'x' + ch;
+      if (key === PTX.tKey) return;
+      const lines = txt.split('|').map(s => s.trim()).filter(Boolean).slice(0, 3);
+      let fs = ch * 0.8 / lines.length; g.font = `900 ${fs}px "Inter","Segoe UI",system-ui,sans-serif`;
+      const wid = Math.max(...lines.map(l => g.measureText(l).width)); if (wid > cw * 0.9) fs *= cw * 0.9 / wid;
+      g.font = `900 ${fs}px "Inter","Segoe UI",system-ui,sans-serif`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * fs * 1.05));
+    }
+  }
+  if (key === PTX.tKey) return; PTX.tKey = key;
+  const d = g.getImageData(0, 0, cw, ch).data, pts = [];
+  for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (d[(y * cw + x) * 4 + 3] > 128) pts.push(x / cw * 2 - 1, 1 - y / ch * 2);
+  if (pts.length) { for (let i = pts.length / 2 - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pts[2 * i], pts[2 * j]] = [pts[2 * j], pts[2 * i]]; [pts[2 * i + 1], pts[2 * j + 1]] = [pts[2 * j + 1], pts[2 * i + 1]]; } PTX.targets = new Float32Array(pts); }
+}
+function v29Pt(mode, i, count, seed, t, dt, spd, bass, mids, beat) {
+  const P = PT_IO, sp = STATE.particles.speed / 100;
+  if (mode === 12) { // 🧲 magnet: hold = they orbit your finger, release = BOOM
+    const dx = PTX.tx - P.x, dy = PTX.ty - P.y, r = Math.hypot(dx, dy) + 0.03, pull = STAGE_MOUSE.down ? 3.4 : 1.3;
+    P.vx += ((dx / r) * pull - (dy / r) * (0.9 + bass)) * dt * sp; P.vy += ((dy / r) * pull + (dx / r) * (0.9 + bass)) * dt * sp;
+    if (PTX.boom > 0) { const k = PTX.boom * (2 + seed * 3) * dt * 9; P.vx -= dx / r * k; P.vy -= dy / r * k; }
+    P.vx *= 0.975; P.vy *= 0.975; const v = Math.hypot(P.vx, P.vy); if (v > 2.2) { P.vx *= 2.2 / v; P.vy *= 2.2 / v; }
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    if (Math.abs(P.x) > 1.6 || Math.abs(P.y) > 1.6) { const a = seed * 6.28 + t; P.x = PTX.tx + Math.cos(a) * 1.2; P.y = PTX.ty + Math.sin(a) * 1.2; P.vx = P.vy = 0; }
+    P.size = 2.2 + seed * 4.2 + v * 2.2; P.alpha = 0.3 + seed * 0.4 + Math.min(0.3, v * 0.2); P.hue = (0.55 + r * 0.25 + t * 0.03) % 1;
+  } else if (mode === 13) { // 🌊 ink: a smoke flow you stir with your finger
+    const c = _v29Curl(P.x * 1.25, P.y * 1.25, t * (0.3 + bass * 0.4)), k = 0.32 * (1 + bass * 1.2 + beat * 0.8) * sp;
+    P.vx = P.vx * 0.9 + c[0] * k * 0.1; P.vy = P.vy * 0.9 + c[1] * k * 0.1;
+    P.x += P.vx * dt * 3; P.y += P.vy * dt * 3; P.z -= dt * (0.08 + seed * 0.1);
+    if (P.z <= 0 || Math.abs(P.x) > 1.15 || Math.abs(P.y) > 1.15) { P.x = (Math.random() - 0.5) * 2.1; P.y = (Math.random() - 0.5) * 2.1; P.z = 0.6 + Math.random(); P.vx = P.vy = 0; }
+    P.hue = (Math.atan2(P.vy, P.vx) / 6.283 + 1 + t * 0.02) % 1; P.size = 2.8 + seed * 4.6; P.alpha = Math.min(0.8, P.z * 0.7) * (0.6 + seed * 0.5);
+  } else if (mode === 14) { // 🎆 fireworks
+    const G = PTX.fw.length, g = PTX.fw[i % G], j = Math.floor(i / G), n = Math.max(1, Math.floor(count / G)), k = t - g.t0;
+    if (g.st === 0) { P.alpha = 0; P.size = 0; return; }
+    if (g.st === 1) {
+      const e = 1 - Math.pow(1 - Math.min(1, k / 0.85), 3), ry = -1.15 + (g.apex + 1.15) * e;
+      if (j > 7) { P.alpha = 0; P.size = 0; P.x = g.x; P.y = ry; return; }
+      P.x = g.x + Math.sin(k * 30 + j) * 0.004; P.y = ry - j * 0.018; P.size = 3.5 - j * 0.35; P.alpha = 0.9 - j * 0.1; P.hue = 0.1; return;
+    }
+    const u = j / n, a = u * Math.PI * 2 * 7.0 + _v29h(j) * 0.3, sp2 = 0.25 + _v29h(j * 3.1 + g.hue) * 0.3;
+    let dx, dy;
+    if (g.shape === 1) { dx = Math.cos(a); dy = Math.sin(a); } // ring
+    else if (g.shape === 2) { const s = Math.sin(a); dx = 16 * s * s * s / 16; dy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; } // heart
+    else { const ph = Math.acos(1 - 2 * _v29h(j * 7.7)), th = j * 2.39996; dx = Math.sin(ph) * Math.cos(th); dy = Math.sin(ph) * Math.sin(th) * 0.9; } // sphere
+    const go = (1 - Math.exp(-k * 2.6)) / 2.6 * (g.shape === 0 ? sp2 * 1.6 : 0.55 * (0.7 + 0.45 * _v29h(j * 5.3 + 1)));
+    P.x = g.x + dx * go; P.y = g.apex + dy * go - 0.16 * k * k;
+    const life = Math.max(0, 1 - k / 2.6), sparkle = 0.6 + 0.4 * Math.sin(t * 22 + j);
+    P.alpha = life * (k > 1.4 ? sparkle : 1) * 0.95; P.size = (3.4 + seed * 4) * (0.6 + life * 0.8) * (1 + beat * 0.2);
+    P.hue = (j % 9 === 0) ? 0.14 : (g.hue + (seed - 0.5) * 0.06 + 1) % 1;
+  } else if (mode === 15) { // 🐦 murmuration: thousands follow a leader (your finger / your head)
+    const ring = 0.12 + seed * 0.32, ang = seed * 40 + t * (0.6 + seed * 0.4);
+    const tx = PTX.tx + Math.cos(ang) * ring * (1 + bass * 0.4), ty = PTX.ty + Math.sin(ang * 1.3) * ring * 0.7;
+    const c = _v29Curl(P.x * 2, P.y * 2, t * 0.5);
+    P.vx += ((tx - P.x) * 2.4 + c[0] * 0.25) * dt * sp; P.vy += ((ty - P.y) * 2.4 + c[1] * 0.25) * dt * sp;
+    if (PTX.scatter > 0) { P.vx += (seed - 0.5) * PTX.scatter * 0.12; P.vy += (_v29h(i) - 0.5) * PTX.scatter * 0.12; }
+    P.vx *= 0.965; P.vy *= 0.965; P.x += P.vx * dt * 1.6; P.y += P.vy * dt * 1.6;
+    const v = Math.hypot(P.vx, P.vy); P.size = 2.6 + seed * 3.2; P.alpha = 0.5 + Math.min(0.45, v * 0.5); P.hue = (0.58 + v * 0.2) % 1;
+  } else { // ✍ 16 text · 🙋 17 silhouette: particles fly into the shape, the beat blows them away, they come back
+    const T = PTX.targets; if (!T || !T.length) { P.alpha = 0; return; }
+    const nT = T.length >> 1, ti = (i % nT) * 2, jit = 0.006 * (seed - 0.5);
+    const tx = T[ti] + jit, ty = T[ti + 1] + jit * 0.7;
+    P.vx += (tx - P.x) * 9 * dt * sp; P.vy += (ty - P.y) * 9 * dt * sp;
+    if (PTX.scatter > 0.85) { const a = seed * 6.283; P.vx += Math.cos(a) * 0.08 * (0.5 + seed); P.vy += Math.sin(a) * 0.08 * (0.5 + seed); }
+    P.vx *= 0.86; P.vy *= 0.86; P.x += P.vx; P.y += P.vy;
+    const v = Math.hypot(P.vx, P.vy); P.size = (3.2 + seed * 3.6) * (1 + bass * 0.3) + v * 40; P.alpha = 0.62 + seed * 0.38;
+    P.hue = mode === 17 ? (0.5 + ty * 0.2 + t * 0.03) % 1 : (0.12 + (tx + 1) * 0.35 + t * 0.02) % 1;
+  }
+}
+
+// ── ❄🫳 settings for « ÇA JOUE AVEC TOI » (snow / pushed particles) ──
+const SNOWCFG_DEF = { kind: 'snow', amount: 100, size: 100, wind: 0 };
+const DUSTCFG_DEF = { look: 'neon', amount: 100, size: 100, push: 100, mode: 'free' };
+const SNOWCFG = Object.assign({}, SNOWCFG_DEF), DUSTCFG = Object.assign({}, DUSTCFG_DEF);
+const DUST_HUES = { neon: [188, 275, 42, 320], gold: [38, 45, 50, 30], fire: [8, 22, 35, 0], ice: [190, 200, 210, 180], rainbow: null, fireflies: [70, 80, 60, 90] };
+const SNOW_KINDS = {
+  snow: { pile: ['#ffffff', '#cfe0f5'], ground: ['#ffffff', '#b9cde6'] },
+  petals: { pile: ['#ffd3e6', '#ff8fbf'], ground: ['#ffe0ee', '#f59ac2'], cols: ['#ffc2dc', '#ff8fbf', '#ffe3ef', '#f7a8cf'] },
+  confetti: { pile: ['#fff2a8', '#ff8fd8'], ground: ['#ffd36b', '#7be0ff'], cols: ['#ff4fd8', '#38f2ff', '#ffbe55', '#57e3a8', '#b07bff', '#ff5c5c'] },
+  stars: { pile: ['#fff6c2', '#ffbe55'], ground: ['#fff6c2', '#e0a030'], cols: ['#fff6c2', '#ffe28a', '#ffffff'] },
+  leaves: { pile: ['#ffb04a', '#b5541c'], ground: ['#e8913a', '#8a4416'], cols: ['#e8913a', '#c8571d', '#f2c14e', '#9a3d12'] }
+};
+function v29DrawFlake(ctx, f, U, t) { // a falling thing, by kind (snow = round, petals = curved, confetti = spinning paper…)
+  const k = SNOWCFG.kind, K = SNOW_KINDS[k], r = f.r;
+  if (k === 'snow') { if (r < 2.2 * U) ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2); else { ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fill(); } return; }
+  const col = K.cols[(f.ci = f.ci ?? Math.floor(Math.random() * K.cols.length))], a = t * (1.5 + f.z * 2) + f.ph;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a); ctx.fillStyle = col;
+  if (k === 'confetti') { ctx.scale(1, Math.abs(Math.cos(a * 1.7)) + 0.15); ctx.fillRect(-r * 1.2, -r * 0.6, r * 2.4, r * 1.2); }
+  else if (k === 'petals') { ctx.scale(Math.abs(Math.cos(a * 0.9)) * 0.7 + 0.3, 1); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.9, r * 1.7, 0, 0, Math.PI * 2); ctx.fill(); }
+  else if (k === 'leaves') { ctx.scale(Math.abs(Math.cos(a)) * 0.8 + 0.2, 1); ctx.beginPath(); ctx.moveTo(0, -r * 2); ctx.quadraticCurveTo(r * 1.4, 0, 0, r * 2); ctx.quadraticCurveTo(-r * 1.4, 0, 0, -r * 2); ctx.fill(); }
+  else { const s = r * 1.6; ctx.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? s * 0.42 : s, aa = q / 10 * Math.PI * 2; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } ctx.fill(); }
+  ctx.restore();
+}
+
+// ── 🎮 « ÇA JOUE AVEC TOI » mini-games on your silhouette ──
+const PLAY = { bubbles: false, butterflies: false, flames: false, bolts: false, bub: [], score: 0, pops: [], bf: [], fl: [], lastB: 0 };
+function _v29PointerPx(w, h) { return STAGE_MOUSE.energy > 0.05 ? [(STAGE_MOUSE.x + 1) / 2 * w, (1 - STAGE_MOUSE.y) / 2 * h, STAGE_MOUSE.down] : null; }
+function v29Play(ctx, w, h, t, dt) {
+  const B = (PLAY.bubbles || PLAY.butterflies || PLAY.flames || PLAY.bolts) && typeof v27Body === 'function' ? v27Body(w, h) : null;
+  const U = w / 1080, beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), safe = STATE.master.safeMode, ptr = _v29PointerPx(w, h);
+  const inBody = (x, y) => B && typeof _bodyAt === 'function' ? _bodyAt(B, x, y) : 0;
+  // edges of you (for flames & lightning)
+  let edges = null;
+  if (B && (PLAY.flames || PLAY.bolts)) {
+    edges = [];
+    for (let r = 1; r < B.GH - 1; r += 2) for (let c = 1; c < B.GW - 1; c++) { const o = B.occ[r * B.GW + c]; if (o && (!B.occ[(r - 1) * B.GW + c] || !B.occ[r * B.GW + c - 1] || !B.occ[r * B.GW + c + 1])) edges.push([(c + 0.5) * B.cw, (r + 0.5) * B.ch, !B.occ[(r - 1) * B.GW + c]]); }
+  }
+  ctx.save();
+  // 🫧 bubbles: touch them with your body (or the mouse) to pop them
+  if (PLAY.bubbles) {
+    if (PLAY.bub.length < (safe ? 10 : 18) && Math.random() < dt * 3) PLAY.bub.push({ x: Math.random() * w, y: h + 40 * U, r: (18 + Math.random() * 34) * U, vy: -(40 + Math.random() * 60) * U, ph: Math.random() * 7 });
+    for (let i = PLAY.bub.length - 1; i >= 0; i--) {
+      const b = PLAY.bub[i]; b.y += b.vy * dt; b.x += Math.sin(t * 1.4 + b.ph) * 22 * U * dt;
+      const hit = inBody(b.x, b.y) || (ptr && Math.hypot(ptr[0] - b.x, ptr[1] - b.y) < b.r * 1.1);
+      if (hit || b.y < -b.r * 2) {
+        if (hit) { PLAY.score++; PLAY.pops.push({ x: b.x, y: b.y, r: b.r, t0: t }); }
+        PLAY.bub.splice(i, 1); continue;
+      }
+      const g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
+      g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.55, 'rgba(160,220,255,0.08)'); g.addColorStop(0.9, `hsla(${(b.ph * 50 + t * 40) % 360},100%,75%,0.45)`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2 * U; ctx.stroke();
+    }
+    for (let i = PLAY.pops.length - 1; i >= 0; i--) {
+      const p = PLAY.pops[i], k = (t - p.t0) / 0.45; if (k > 1) { PLAY.pops.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * U;
+      for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283, r0 = p.r * (0.6 + k * 0.8), r1 = r0 + 10 * U; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * r0, p.y + Math.sin(a) * r0); ctx.lineTo(p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1); ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(26 * U)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('+1', p.x, p.y - k * 40 * U);
+    }
+    ctx.globalAlpha = 1;
+    if (PLAY.score > 0) { ctx.font = `900 ${Math.round(30 * U)}px system-ui, "Segoe UI Emoji"`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText('🫧 ' + PLAY.score, 26 * U, 52 * U); ctx.fillStyle = '#fff'; ctx.fillText('🫧 ' + PLAY.score, 24 * U, 50 * U); }
+  }
+  // 🔥 flame aura: fire climbs from your outline
+  if (PLAY.flames && edges && edges.length) {
+    const n = Math.round((safe ? 60 : 140) * dt * 60 * (0.5 + (STATE.audio.bass || 0)));
+    for (let k = 0; k < n && PLAY.fl.length < 700; k++) { const e = edges[Math.floor(Math.random() * edges.length)]; if (!e[2] && Math.random() < 0.6) continue; PLAY.fl.push({ x: e[0], y: e[1], vx: (Math.random() - 0.5) * 30 * U, vy: -(60 + Math.random() * 120) * U, life: 1, s: (6 + Math.random() * 12) * U }); }
+  }
+  if (PLAY.fl.length) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = PLAY.fl.length - 1; i >= 0; i--) {
+      const f = PLAY.fl[i]; f.life -= dt * 1.6; if (f.life <= 0) { PLAY.fl.splice(i, 1); continue; }
+      f.x += f.vx * dt + Math.sin(t * 9 + i) * 0.6 * U; f.y += f.vy * dt;
+      const r = f.s * (0.4 + f.life * 0.8), g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+      g.addColorStop(0, `rgba(255,${Math.round(180 + 60 * f.life)},${Math.round(80 * f.life)},${0.55 * f.life})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // ⚡ lightning around you on the beat
+  if (PLAY.bolts && edges && edges.length > 6) {
+    const rising = beat > 0.6 && PLAY.lastB <= 0.6; if (rising || (!safe && Math.random() < dt * 1.5)) PLAY.boltT = t;
+    if (PLAY.boltT && t - PLAY.boltT < (safe ? 0.25 : 0.14)) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      for (let k = 0; k < (safe ? 1 : 3); k++) {
+        const a = edges[Math.floor(Math.random() * edges.length)]; let pts = [[a[0], a[1]], [a[0] + (Math.random() - 0.5) * w * 0.25, a[1] + (Math.random() - 0.5) * h * 0.25]];
+        for (let lv = 0, amp = w * 0.04; lv < 4; lv++, amp *= 0.55) { const nx = []; for (let q = 0; q < pts.length - 1; q++) { const p0 = pts[q], p1 = pts[q + 1]; nx.push(p0, [(p0[0] + p1[0]) / 2 + (Math.random() - 0.5) * amp, (p0[1] + p1[1]) / 2 + (Math.random() - 0.5) * amp]); } nx.push(pts[pts.length - 1]); pts = nx; }
+        const path = () => { ctx.beginPath(); pts.forEach((p, q) => q ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); };
+        path(); ctx.strokeStyle = 'rgba(120,200,255,0.5)'; ctx.lineWidth = 9 * U; ctx.stroke(); path(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2 * U; ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  PLAY.lastB = beat;
+  // 🦋 butterflies land on your head and shoulders, fly away when you move
+  if (PLAY.butterflies) {
+    if (PLAY.bf.length < 6) PLAY.bf.push({ x: Math.random() * w, y: -30 * U, st: 'fly', tx: Math.random() * w, ty: h * 0.4, hue: [320, 200, 45, 280, 160, 20][PLAY.bf.length], ph: Math.random() * 7, until: 0, col: -1 });
+    for (const b of PLAY.bf) {
+      if (b.st === 'sit') {
+        const sp = B && b.col >= 0 ? B.top[b.col] : -1;
+        if (sp < 0 || Math.abs(sp - b.y) > h * 0.03 || t > b.until) { b.st = 'fly'; b.tx = Math.random() * w; b.ty = Math.random() * h * 0.5; b.until = t + 3 + Math.random() * 3; }
+        else b.y = sp - 4 * U;
+      } else {
+        if (Math.hypot(b.tx - b.x, b.ty - b.y) < 20 * U || Math.random() < dt * 0.3) {
+          if (B && t > b.until) { const cols = []; for (let c = 2; c < B.GW - 2; c++) if (B.top[c] >= 0) cols.push(c); if (cols.length) { b.col = cols[Math.floor(Math.random() * cols.length)]; b.tx = (b.col + 0.5) * B.cw; b.ty = B.top[b.col] - 4 * U; b.landing = true; } }
+          else { b.tx = Math.random() * w; b.ty = Math.random() * h * 0.6; b.landing = false; }
+        }
+        const dx = b.tx - b.x, dy = b.ty - b.y, l = Math.hypot(dx, dy) || 1, v = 160 * U;
+        b.x += dx / l * Math.min(l, v * dt) + Math.sin(t * 5 + b.ph) * 30 * U * dt; b.y += dy / l * Math.min(l, v * dt) + Math.cos(t * 4 + b.ph) * 26 * U * dt;
+        if (b.landing && l < 8 * U) { b.st = 'sit'; b.until = t + 4 + Math.random() * 6; }
+      }
+      const flap = b.st === 'sit' ? 0.35 + 0.25 * Math.sin(t * 2.5 + b.ph) : Math.abs(Math.sin(t * 18 + b.ph)), s = 16 * U;
+      ctx.save(); ctx.translate(b.x, b.y);
+      for (const side of [-1, 1]) { ctx.save(); ctx.scale(side * (0.15 + flap * 0.85), 1);
+        ctx.fillStyle = `hsl(${b.hue},90%,62%)`; ctx.beginPath(); ctx.ellipse(s * 0.75, -s * 0.45, s * 0.8, s * 0.6, -0.4, 0, 7); ctx.fill();
+        ctx.fillStyle = `hsl(${b.hue + 30},90%,72%)`; ctx.beginPath(); ctx.ellipse(s * 0.55, s * 0.4, s * 0.5, s * 0.4, 0.5, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(s * 0.9, -s * 0.55, s * 0.13, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = '#1a1020'; ctx.fillRect(-s * 0.08, -s * 0.6, s * 0.16, s * 1.2); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// ── 🖌 magic brushes: 🌱 nature grows on your line · 🌊 waves leave your line ──
+function _v29StrokePx(st, w, h) { // cumulative lengths & normals in pixels (cached while the stroke doesn't change)
+  if (st._n === st.pts.length && st._w === w) return st._px;
+  const P = st.pts.map(p => [p.x * w, p.y * h]), cum = [0], nrm = [];
+  for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; nrm.push([-dy / l, dx / l]); }
+  st._n = st.pts.length; st._w = w; st._px = { P, cum, nrm }; return st._px;
+}
+const FLOWER_COLS = ['#ff7eb6', '#ffd23f', '#b07bff', '#ffffff', '#57f2ff', '#ff5c5c', '#ffa94d'];
+function v29BrushNature(ctx, st, w, h, t, a) {
+  const S = _v29StrokePx(st, w, h), { P, cum, nrm } = S, U = w / 1000, age = t - (st.t0 || t), speed = w * 1.1, vis = age * speed, total = cum[cum.length - 1];
+  const lw = Math.max(2, st.size * U * 0.7), bass = STATE.audio.bass || 0, beat = STATE.audio.beat || 0;
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'source-over';
+  // the vine grows along your line
+  ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+  for (let i = 1; i < P.length; i++) { if (cum[i] > vis) { const k = (vis - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); ctx.lineTo(P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k); break; } ctx.lineTo(P[i][0], P[i][1]); }
+  ctx.strokeStyle = '#1f5a1c'; ctx.lineWidth = lw * 1.5; ctx.stroke(); ctx.strokeStyle = '#4caf3a'; ctx.lineWidth = lw; ctx.stroke();
+  // sprouts every ~3.5 % of the width, alternating sides
+  const gap = w * 0.035, n = Math.min(90, Math.floor(total / gap));
+  let pi = 0;
+  for (let k = 1; k <= n; k++) {
+    const d = k * gap; while (pi < cum.length - 1 && cum[pi + 1] < d) pi++;
+    const born = d / speed, gr = Math.max(0, Math.min(1, (age - born) / 1.1)); if (gr <= 0) continue;
+    const rr = _v29h(k * 13.7 + (st.seed || 0)), side = k % 2 ? 1 : -1, p = P[pi], nn = nrm[pi];
+    let dx = nn[0] * side, dy = nn[1] * side; if (dy > 0.3) dy = -dy * 0.5; // a bit upward
+    const sway = Math.sin(t * 2 + k) * 0.12 * (1 + bass), cs = Math.cos(sway), sn = Math.sin(sway); [dx, dy] = [dx * cs - dy * sn, dx * sn + dy * cs];
+    const L = w * (0.03 + rr * 0.045) * gr, ex = p[0] + dx * L, ey = p[1] + dy * L - L * 0.25, mx = p[0] + dx * L * 0.5 + dy * L * 0.2, my = p[1] + dy * L * 0.5 - dx * L * 0.2;
+    ctx.strokeStyle = '#3f9a30'; ctx.lineWidth = Math.max(1.2, lw * 0.5); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+    // leaves
+    for (const f of [0.45, 0.75]) { if (gr < f) continue; const lx = p[0] + (ex - p[0]) * f, ly = p[1] + (ey - p[1]) * f, la = Math.atan2(dy, dx) + (f < 0.6 ? 0.9 : -0.9);
+      ctx.fillStyle = f < 0.6 ? '#5cc94a' : '#3d9e34'; ctx.beginPath(); ctx.ellipse(lx + Math.cos(la) * lw * 1.2, ly + Math.sin(la) * lw * 1.2, lw * 1.6, lw * 0.7, la, 0, Math.PI * 2); ctx.fill(); }
+    // a flower (or a bud) blooms at the tip
+    if (gr >= 1) {
+      const bloom = Math.min(1, (age - born - 1.1) / 0.8); if (bloom <= 0) continue;
+      const fr = lw * (1.6 + rr * 1.6) * bloom * (1 + beat * 0.18), col = st.col && st.col !== '#ffffff' && st.flowerOwn ? st.col : FLOWER_COLS[Math.floor(rr * FLOWER_COLS.length)];
+      if (rr < 0.28) { ctx.fillStyle = '#7bd66a'; ctx.beginPath(); ctx.arc(ex, ey, fr * 0.45, 0, 7); ctx.fill(); continue; }
+      const np = 5 + Math.floor(rr * 3), rot = t * 0.4 + k;
+      ctx.fillStyle = col; for (let q = 0; q < np; q++) { const aa = rot + q / np * Math.PI * 2; ctx.beginPath(); ctx.ellipse(ex + Math.cos(aa) * fr * 0.6, ey + Math.sin(aa) * fr * 0.6, fr * 0.55, fr * 0.3, aa, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(ex, ey, fr * 0.3, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function v29BrushWaves(ctx, st, w, h, t, a) {
+  const S = _v29StrokePx(st, w, h), { P, cum, nrm } = S, U = w / 1000, age = t - (st.t0 || t), bass = STATE.audio.bass || 0, beat = STATE.audio.beat || 0;
+  const lw = Math.max(2, st.size * U * 0.6), A = lw * (0.9 + bass * 1.4 + beat * 0.8), lam = w * 0.06;
+  const line = (off, amp, phase) => { ctx.beginPath(); for (let i = 0; i < P.length; i++) { const s = Math.sin(cum[i] / lam * 6.283 - t * 4 + phase) * amp + off; const x = P[i][0] + nrm[i][0] * s, y = P[i][1] + nrm[i][1] * s; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // ripples travel away from your line, on both sides, again and again
+  for (let k = 0; k < 4; k++) {
+    const p = ((age * 0.5 + k / 4) % 1), off = p * w * 0.09 + lw, al = (1 - p) * 0.55 * a;
+    for (const side of [-1, 1]) { line(side * off, A * (1 - p * 0.6), k + side); ctx.strokeStyle = `rgba(120,225,255,${al})`; ctx.lineWidth = lw * (1 - p * 0.7); ctx.stroke(); }
+  }
+  // the water line itself
+  line(0, A, 0); ctx.strokeStyle = `rgba(40,170,255,${0.55 * a})`; ctx.lineWidth = lw * 2.4; ctx.stroke();
+  line(0, A, 0); ctx.strokeStyle = `rgba(235,252,255,${0.9 * a})`; ctx.lineWidth = lw * 0.6; ctx.stroke();
+  // foam
+  ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`;
+  for (let i = 0; i < P.length; i += 3) { if (Math.sin(t * 6 + i * 1.7) < 0.6) continue; const s = Math.sin(cum[i] / lam * 6.283 - t * 4) * A; ctx.beginPath(); ctx.arc(P[i][0] + nrm[i][0] * s, P[i][1] + nrm[i][1] * s - lw, lw * 0.35, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+// ── 🧊 voxel props: badges, fireworks, surprises (drawn INTO the video) ──
+function _v29Poly(px, py, poly) { let ins = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+Object.assign(VOX_BUILD, {
+  b_star: () => _voxModel({ s1: '#ffd23f', s2: '#ffb020', s3: '#fff6c2' }, V => {
+    const poly = []; for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k / 10 * Math.PI * 2, r = k % 2 ? 3.2 : 7.6; poly.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) if (_v29Poly(x, y, poly)) for (let z = -1; z <= 1; z++) V.add('body', x, y, z, z === 1 ? ((x + y) % 5 === 0 ? 's3' : 's1') : 's2');
+  }),
+  b_heart: () => _voxModel({ h1: '#ff3f6e', h2: '#c41f4c', h3: '#ffd0dc' }, V => {
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const X = x / 7, Y = (y + 1.5) / 7, f = Math.pow(X * X + Y * Y - 1, 3) - X * X * Y * Y * Y; if (f <= 0) { const th = Math.max(1, Math.round(2.2 * Math.sqrt(Math.max(0, -f) * 6))); for (let z = -th; z <= th; z++) V.add('body', x, y, z, z === th ? (x === -3 && y === 3 ? 'h3' : 'h1') : 'h2'); } }
+  }),
+  b_vinyl: () => _voxModel({ v1: '#14121c', v2: '#2a2638', v3: '#ff4fd8', v4: '#ffd23f' }, V => {
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const r = Math.hypot(x, y); if (r > 8.2 || r < 0.8) continue; V.add('body', x, y, -1, 'v1'); V.add('body', x, y, 0,r < 3 ? (r < 1.8 ? 'v4' : 'v3') : (Math.round(r) % 2 ? 'v1' : 'v2')); }
+  }),
+  b_bolt: () => _voxModel({ l1: '#57f2ff', l2: '#1aa6c8', l3: '#ffffff' }, V => {
+    const poly = [[1, 8], [-5, -1], [-1, -1], [-3, -8], [5, 2], [1, 2], [3, 8]];
+    for (let x = -6; x <= 6; x++) for (let y = -8; y <= 8; y++) if (_v29Poly(x, y, poly)) for (let z = -1; z <= 1; z++) V.add('body', x, y, z, z === 1 ? (y > 4 ? 'l3' : 'l1') : 'l2');
+  }),
+  b_note: () => _voxModel({ n1: '#b07bff', n2: '#6a3fd0', n3: '#ffffff' }, V => {
+    V.ell('body', -2, -5, 0, 3.2, 2.4, 1.6, 'n1'); V.box('body', 0, -5, -1, 1, 6, 0, 'n2');
+    for (let k = 0; k < 4; k++) V.box('body', 1, 6 - k, -1, 3 + k * 0.6, 6 - k, 0, 'n1'); V.add('body', -3, -4, 2, 'n3');
+  }),
+  b_trophy: () => _voxModel({ t1: '#ffcf4a', t2: '#c9922a', t3: '#fff1a6' }, V => {
+    V.ell('body', 0, 3, 0, 5, 4.5, 4, (x, y, z) => (y > 5 ? null : z > 2 && x < -1 ? 't3' : 't1')); V.box('body', -1, -3, -1, 1, -1, 1, 't2'); V.box('body', -4, -6, -3, 4, -4, 3, 't2');
+    for (const s of [-1, 1]) { V.add('body', s * 6, 5, 0, 't1'); V.add('body', s * 7, 4, 0, 't1'); V.add('body', s * 7, 3, 0, 't1'); V.add('body', s * 6, 2, 0, 't1'); }
+  }),
+  b_ufo: () => _voxModel({ u1: '#b8c2d8', u2: '#7a849c', u3: '#57f2ff', u4: '#ff4fd8', u5: '#ffd23f' }, V => {
+    V.ell('body', 0, 0, 0, 9, 1.8, 9, (x, y, z) => (y === 0 && (x * 3 + z * 7) % 9 === 0 && Math.hypot(x, z) > 7 ? ['u4', 'u5', 'u3'][(x + z + 30) % 3] : y < 0 ? 'u2' : 'u1'));
+    V.ell('body', 0, 2.6, 0, 4, 3, 4, (x, y, z) => (y >= 2 ? 'u3' : 'u1'));
+  })
+});
+const VXS = new Map();
+function v29VoxSprite(kind, yaw, px) { // a voxel prop rendered once per angle (48 steps) and size
+  const yi = ((Math.round(yaw / (Math.PI * 2) * 48) % 48) + 48) % 48, sz = Math.max(24, Math.round(px / 8) * 8), key = kind + '|' + yi + '|' + sz;
+  let c = VXS.get(key); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = sz;
+  try { voxDraw(c.getContext('2d'), kind, sz / 2, sz / 2, sz * 0.62, { yaw: yi / 48 * Math.PI * 2, parts: {} }); } catch (e) { console.warn('[vox prop]', e); }
+  VXS.set(key, c); if (VXS.size > 600) VXS.delete(VXS.keys().next().value);
+  return c;
+}
+const CUBES = new Map();
+function v29Cube(col, s) { // little iso cube (3 shaded faces)
+  const S = Math.max(4, Math.round(s)), key = col + S; let c = CUBES.get(key); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = S * 2; const g = c.getContext('2d'), m = /^#?([0-9a-f]{6})$/i.exec(col), n = m ? parseInt(m[1], 16) : 0xffffff;
+  const sh = k => `rgb(${Math.round(((n >> 16) & 255) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`;
+  const cx = S, cy = S, r = S * 0.9;
+  g.fillStyle = sh(1); g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r * 0.87, cy - r * 0.5); g.lineTo(cx, cy); g.lineTo(cx - r * 0.87, cy - r * 0.5); g.fill();
+  g.fillStyle = sh(0.72); g.beginPath(); g.moveTo(cx - r * 0.87, cy - r * 0.5); g.lineTo(cx, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r * 0.87, cy + r * 0.5); g.fill();
+  g.fillStyle = sh(0.5); g.beginPath(); g.moveTo(cx + r * 0.87, cy - r * 0.5); g.lineTo(cx, cy); g.lineTo(cx, cy + r); g.lineTo(cx + r * 0.87, cy + r * 0.5); g.fill();
+  CUBES.set(key, c); if (CUBES.size > 300) CUBES.delete(CUBES.keys().next().value); return c;
+}
+const BADGE_KINDS = ['b_star', 'b_heart', 'b_vinyl', 'b_bolt', 'b_note', 'b_trophy'];
+const VB_DEF = { on: false, which: 'mix', count: 3, place: 'corners', size: 100 };
+const VB = Object.assign({}, VB_DEF);
+const VS = { on: false, lastB: 0, cool: 0, cur: null };
+const FW = { show: 0, rockets: [], cubes: [], next: 0, lastB: 0 };
+const FW_COLS = ['#ff4fd8', '#38f2ff', '#ffd23f', '#57e3a8', '#b07bff', '#ff5c5c', '#ffffff', '#ffa94d'];
+function v29Fireworks(sec) { FW.show = Math.max(FW.show, sec || 10); FW.next = 0; }
+function _v29Launch(w, h, shape) {
+  const col = FW_COLS[Math.floor(Math.random() * FW_COLS.length)];
+  FW.rockets.push({ x: w * (0.15 + Math.random() * 0.7), y: h + 10, vy: -h * (1.04 + Math.random() * 0.39), col, shape: shape ?? Math.floor(Math.random() * 4) });
+}
+function _v29Burst(x, y, col, shape, w, h, big) {
+  const n = STATE.master.safeMode ? 40 : big ? 140 : 80, U = Math.min(w, h) / 1000;
+  for (let k = 0; k < n; k++) {
+    let dx, dy; const a = k / n * Math.PI * 2;
+    if (shape === 1) { dx = Math.cos(a); dy = Math.sin(a); }
+    else if (shape === 2) { const s = Math.sin(a); dx = s * s * s; dy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; }
+    else if (shape === 3) { const r = k % 2 ? 0.45 : 1; dx = Math.cos(a) * r; dy = Math.sin(a) * r; }
+    else { const ph = Math.acos(1 - 2 * Math.random()), th = Math.random() * 6.283; dx = Math.sin(ph) * Math.cos(th); dy = Math.sin(ph) * Math.sin(th); }
+    const sp = h * (big ? 0.55 : 0.38) * (shape ? 1 : 0.5 + Math.random() * 0.6);
+    FW.cubes.push({ x, y, vx: dx * sp, vy: dy * sp, life: 1.8 + Math.random() * 0.8, col: k % 7 === 0 ? '#ffffff' : col, s: (7 + Math.random() * 7) * U * (big ? 1.4 : 1) });
+  }
+}
+function v29Stage(ctx, w, h, t, dt) {
+  dt = Math.min(0.1, Math.max(0.001, dt || 0.016));
+  const au = STATE.audio, beat = Math.max(au.beat || 0, (au.hit || 0) * 0.8), safe = STATE.master.safeMode, m = Math.min(w, h);
+  if (PLAY.bubbles || PLAY.butterflies || PLAY.flames || PLAY.bolts || PLAY.fl.length) v29Play(ctx, w, h, t, dt);
+  // 🏅 badges that spin (on any background; at their best on the classic one)
+  if (VB.on) {
+    const n = Math.max(1, Math.min(4, VB.count)), sz = m * 0.17 * VB.size / 100;
+    for (let i = 0; i < n; i++) {
+      const kind = VB.which === 'mix' ? BADGE_KINDS[i % BADGE_KINDS.length] : VB.which;
+      let x, y;
+      if (VB.place === 'corners') { const mg = sz * 0.75; x = i % 2 ? w - mg : mg; y = i < 2 ? mg : h - mg - h * 0.08; }
+      else if (VB.place === 'top') { x = w * (i + 1) / (n + 1); y = sz * 0.8; }
+      else { x = w * (0.5 + 0.38 * Math.sin(t * 0.21 + i * 1.9)); y = h * (0.5 + 0.34 * Math.sin(t * 0.27 + i * 2.6)); }
+      y += Math.sin(t * 1.6 + i) * sz * 0.06;
+      const pop = 1 + (safe ? 0 : beat * 0.18), s = sz * pop, spr = v29VoxSprite(kind, t * 1.3 + i * 0.8, sz * 1.3);
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, s * 0.75); gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(x - s, y - s, s * 2, s * 2);
+      ctx.drawImage(spr, x - s * 0.65, y - s * 0.65, s * 1.3, s * 1.3);
+    }
+  }
+  // 💥 voxel surprise on a big drop
+  const drop = !safe && au.beat > 0.72 && VS.lastB <= 0.72 && (au.bass || 0) > 0.5; VS.lastB = au.beat;
+  if (VS.on && drop && t > VS.cool) { VS.cool = t + 8; v29Surprise(null, w, h, t); }
+  const S = VS.cur;
+  if (S) {
+    const k = (t - S.t0) / S.dur; if (k > 1) VS.cur = null;
+    else if (S.k === 'ufo') {
+      const x = -m * 0.2 + (w + m * 0.4) * k, y = h * 0.2 + Math.sin(t * 3) * m * 0.02, sz = m * 0.24, spr = v29VoxSprite('b_ufo', t * 2, sz * 1.3);
+      if (k > 0.3 && k < 0.7) { const g = ctx.createLinearGradient(0, y, 0, h); g.addColorStop(0, 'rgba(87,242,255,0.45)'); g.addColorStop(1, 'rgba(87,242,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - sz * 0.15, y); ctx.lineTo(x + sz * 0.15, y); ctx.lineTo(x + sz * 0.6, h); ctx.lineTo(x - sz * 0.6, h); ctx.fill(); }
+      ctx.drawImage(spr, x - sz * 0.65, y - sz * 0.65, sz * 1.3, sz * 1.3);
+    } else if (S.k === 'star') {
+      const sz = m * (0.1 + k * 0.6), spr = v29VoxSprite('b_star', t * 6, Math.min(512, sz * 1.3));
+      if (k < 0.8) { ctx.globalAlpha = Math.min(1, k * 4); ctx.drawImage(spr, w / 2 - sz * 0.65, h * 0.45 - sz * 0.65, sz * 1.3, sz * 1.3); ctx.globalAlpha = 1; }
+      else if (!S.done) { S.done = true; _v29Burst(w / 2, h * 0.45, '#ffd23f', 0, w, h, true); }
+    } else if (S.k === 'rain' && !S.done) {
+      S.done = true; for (let q = 0; q < (safe ? 30 : 70); q++) FW.cubes.push({ x: Math.random() * w, y: -Math.random() * h * 0.6, vx: (Math.random() - 0.5) * 40, vy: 0, life: 4.5, col: FW_COLS[q % FW_COLS.length], s: m * (0.012 + Math.random() * 0.014), floor: true });
+    } else if (S.k === 'moko') {
+      const x = w + m * 0.3 - (w + m * 0.6) * k, s = Math.sin(t * 14);
+      try { voxDraw(ctx, 'moko', x, h - m * 0.2, m * 0.32, { yaw: -0.95, bodyY: Math.abs(s) * 0.8, parts: { head: { rz: s * 0.06 }, armL: { rz: -0.3 - s * 0.6 }, armR: { rz: 0.3 - s * 0.6 }, legL: { rx: s * 0.7 }, legR: { rx: -s * 0.7 }, tail: { rz: Math.sin(t * 5) * 0.5 } } }); } catch (_) {}
+    }
+  }
+  // 🎆 fireworks (voxel cubes)
+  if (FW.show > 0) {
+    FW.show -= dt;
+    const rising = beat > 0.6 && FW.lastB <= 0.6;
+    if (t > FW.next) { _v29Launch(w, h); FW.next = t + (safe ? 1.2 : 0.55) + Math.random() * 0.4; }
+    if (rising && !safe) _v29Launch(w, h);
+  }
+  FW.lastB = beat;
+  if (FW.rockets.length || FW.cubes.length) {
+    ctx.save();
+    for (let i = FW.rockets.length - 1; i >= 0; i--) {
+      const r = FW.rockets[i]; r.vy += h * 1.2 * dt; r.y += r.vy * dt;
+      const c = v29Cube(r.col, m * 0.012); ctx.drawImage(c, r.x - c.width / 2, r.y - c.height / 2);
+      for (let q = 1; q < 6; q++) { ctx.globalAlpha = 0.5 - q * 0.08; const c2 = v29Cube('#ffd27a', m * 0.006); ctx.drawImage(c2, r.x - c2.width / 2 + Math.sin(t * 40 + q) * 2, r.y + q * m * 0.018); }
+      ctx.globalAlpha = 1;
+      if (r.vy >= -h * 0.05) { _v29Burst(r.x, r.y, r.col, r.shape, w, h, false); FW.rockets.splice(i, 1); }
+    }
+    for (let i = FW.cubes.length - 1; i >= 0; i--) {
+      const c = FW.cubes[i]; c.life -= dt; if (c.life <= 0) { FW.cubes.splice(i, 1); continue; }
+      c.vy += h * (c.floor ? 1.1 : 0.32) * dt; c.vx *= c.floor ? 1 : 0.985; c.vy *= c.floor ? 1 : 0.985; c.x += c.vx * dt; c.y += c.vy * dt;
+      if (c.floor && c.y > h - c.s) { c.y = h - c.s; c.vy = -Math.abs(c.vy) * 0.45; c.vx *= 0.7; }
+      const sp = v29Cube(c.col, c.s); ctx.globalAlpha = Math.min(1, c.life * 1.4) * (c.life < 0.8 && Math.sin(t * 30 + i) > 0.3 ? 0.55 : 1);
+      ctx.drawImage(sp, c.x - sp.width / 2, c.y - sp.height / 2);
+    }
+    ctx.restore();
+  }
+}
+function v29Surprise(kind, w, h, t) {
+  w = w || stageCanvas.width; h = h || stageCanvas.height; t = t ?? performance.now() / 1000;
+  const k = kind || ['fireworks', 'ufo', 'rain', 'star', 'moko'][Math.floor(Math.random() * 5)];
+  if (k === 'fireworks') v29Fireworks(4);
+  else VS.cur = { k, t0: t, dur: k === 'rain' ? 0.1 : k === 'ufo' ? 5 : k === 'star' ? 2.2 : 3.2 };
+  return k;
+}
+
+// ── state you can capture / restore / reset (⟲ RESET and ↶ RETOUR use it) ──
+function v29Capture() {
+  return { PCFG: { ...PCFG }, SNOWCFG: { ...SNOWCFG }, DUSTCFG: { ...DUSTCFG }, VB: { ...VB }, vs: VS.on,
+    play: { bubbles: PLAY.bubbles, butterflies: PLAY.butterflies, flames: PLAY.flames, bolts: PLAY.bolts },
+    snow: !!SNOW.on, dust: !!DUST.on, rings: !!FX3D.rings, disco: !!FX3D.disco, para: !!(typeof PARA !== 'undefined' && PARA.on),
+    brushKind: EXP.brush.kind || 'neon', brushOn: !!EXP.brush.enabled, strokes: EXP.brush.strokes.slice(), ptMode: STATE.particles.mode, fw: FW.show };
+}
+function _v29Check(id, on) { const el = $(id); if (el && el.checked !== !!on) { el.checked = !!on; el.dispatchEvent(new Event('change')); } }
+function v29Restore(o) {
+  Object.assign(PCFG, o.PCFG); Object.assign(SNOWCFG, o.SNOWCFG); Object.assign(DUSTCFG, o.DUSTCFG); Object.assign(VB, o.VB); VS.on = o.vs;
+  Object.assign(PLAY, o.play); if (!PLAY.bubbles) { PLAY.bub = []; PLAY.score = 0; } if (!PLAY.butterflies) PLAY.bf = []; if (!PLAY.flames) PLAY.fl = [];
+  _v29Check('v27SnowOn', o.snow); _v29Check('v27DustOn', o.dust); _v29Check('v27RingsOn', o.rings); _v29Check('v27DiscoOn', o.disco); _v29Check('v28ParaOn', o.para);
+  EXP.brush.kind = o.brushKind; EXP.brush.strokes.length = 0; o.strokes.forEach(s => EXP.brush.strokes.push(s));
+  if (!!EXP.brush.enabled !== o.brushOn) _v29Check('expBrushEnabled', o.brushOn);
+  v29SetPtMode(o.ptMode, true); FW.show = o.fw; if (!o.fw) { FW.rockets.length = 0; FW.cubes.length = 0; }
+  PTX.tKey = ''; v29SyncUi();
+}
+function v29ResetAll() {
+  v29Restore({ PCFG: PCFG_DEF, SNOWCFG: SNOWCFG_DEF, DUSTCFG: DUSTCFG_DEF, VB: VB_DEF, vs: false, play: { bubbles: false, butterflies: false, flames: false, bolts: false },
+    snow: false, dust: false, rings: false, disco: false, para: false, brushKind: 'neon', brushOn: false, strokes: [], ptMode: 0, fw: 0 });
+  EXP.brush.sparks.length = 0; VS.cur = null; FW.rockets.length = 0; FW.cubes.length = 0;
+  SCENE.behindMe = false; SCENE.hinted = false;
+  FPSCTL.cap = 0; FPSCTL.txq = 'auto'; TXFX.lite = false; try { localStorage.setItem('stellar_fpsctl_v1', JSON.stringify(FPSCTL)); } catch (_) {}
+  v29CoachClose();
+}
+function v29SetPtMode(id, quiet) {
+  STATE.particles.mode = id;
+  document.querySelectorAll('#particleModeGrid .fx-chip').forEach(x => x.classList.toggle('on', Number(x.dataset.ptMode) === id));
+  PTX.tKey = ''; PTX.fw = null;
+  // the crazy modes need a crowd: at least 7 000 grains (4 000 on light phones)
+  const need = typeof IS_MOBILE_LIGHT !== 'undefined' && IS_MOBILE_LIGHT ? 4000 : 7000;
+  if (id >= 12 && STATE.particles.count < need) { STATE.particles.count = need; if ($('ptCount')) { $('ptCount').value = need; $('ptCountOut').textContent = (need / 1000) + 'K'; } }
+  if (!quiet) { const m = PARTICLE_MODES.find(p => p.id === id); m && showToast('✨ Particules : ' + m.name); }
+}
+function v29PtOn() { // make sure the GPU particles are visible
+  STATE.particles.enabled = true; _v29Check('particlesEnabled', true);
+  const L = STATE.layers.find(l => l.kind === 'particles'); if (L) { L.visible = true; const p = SCENE.parked.indexOf(L.id); if (p >= 0) SCENE.parked.splice(p, 1); }
+}
+
+// ── ↶ every quick action can be undone ──
+function v29Snap() {
+  const S = window.__v2Snap, s = S ? S.capture() : null, layers = STATE.layers.slice(), vis = layers.map(l => [l, l.visible, l.scene, l.name]);
+  const v = v29Capture(), parked = SCENE.parked.slice(), behind = SCENE.behindMe, fusion = typeof currentFusionMode !== 'undefined' ? currentFusionMode : null;
+  return () => {
+    if (S && s) S.apply(s, '');
+    STATE.layers = layers; vis.forEach(([l, on, sc, nm]) => { l.visible = on; if (sc) l.scene = sc; l.name = nm; });
+    SCENE.parked = parked; SCENE.behindMe = behind;
+    if (fusion && fusion !== currentFusionMode) try { setCamWorldFusion(fusion); } catch (_) {}
+    v29Restore(v);
+    if (STATE.layers.every(l => l.id !== STATE.selectedLayerId)) STATE.selectedLayerId = STATE.layers[0]?.id || null;
+    renderLayerList(); updateSignalFlowBar(); updateExpDot();
+    showToast('↶ Revenu comme avant');
+  };
+}
+function v29Confetti(x, y, n) {
+  if (STATE.master.safeMode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'v29-confetti'; box.style.left = x + 'px'; box.style.top = y + 'px';
+  const cols = ['#ff4fd8', '#38f2ff', '#ffd23f', '#57e3a8', '#b07bff', '#ffffff'];
+  for (let i = 0; i < (n || 26); i++) {
+    const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', (Math.sin(a) * d - 40) + 'px'); s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    s.style.background = cols[i % cols.length]; s.style.animationDelay = (Math.random() * 60) + 'ms'; box.appendChild(s);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 1300);
+}
+function v29Done(ic, title, msg, undo, more) { // the big « here's what just happened » card
+  document.querySelector('.v29-done')?.remove();
+  const el = document.createElement('div'); el.className = 'v29-done'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `<div class="v29d-ic"></div><div class="v29d-tx"><b></b><span></span></div><div class="v29d-btns"></div><button type="button" class="v29d-x" aria-label="Fermer">✕</button><i class="v29d-bar"></i>`;
+  el.querySelector('.v29d-ic').textContent = ic; el.querySelector('b').textContent = title; el.querySelector('span').textContent = msg;
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); };
+  const btn = (label, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn xs ' + (cls || ''); b.textContent = label; b.onclick = () => { fn(); close(); }; el.querySelector('.v29d-btns').appendChild(b); };
+  if (more) more.forEach(([l, f]) => btn(l, f));
+  if (undo) btn('↶ RETOUR', undo, 'v29d-undo');
+  el.querySelector('.v29d-x').onclick = close;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  let left = 8000; const bar = el.querySelector('.v29d-bar'); bar.style.animationDuration = left + 'ms';
+  let tm = setTimeout(close, left);
+  el.onmouseenter = () => { clearTimeout(tm); bar.style.animationPlayState = 'paused'; };
+  el.onmouseleave = () => { tm = setTimeout(close, 2500); };
+}
+// run an action, show what it did, offer ↶ RETOUR
+function v29Do(ic, title, fn, x, y) {
+  const undo = v29Snap();
+  let msg = '';
+  try { msg = fn() || ''; } catch (e) { console.warn('[action]', e); }
+  if (x != null) v29Confetti(x, y);
+  v29Done(ic, title, msg, undo);
+}
+function v29SceneTop() { // the scene layer comes back over the camera (and is visible)
+  const L = STATE.layers.find(l => l.kind === 'scene'); if (!L) return null;
+  L.visible = true; STATE.layers.forEach(l => { l.solo = false; });
+  const ci = STATE.layers.findIndex(l => l.kind === 'camMix'), si = STATE.layers.indexOf(L);
+  if (!SCENE.behindMe && ci >= 0 && si > ci) { STATE.layers.splice(si, 1); STATE.layers.splice(ci, 0, L); }
+  renderLayerList(); return L;
+}
+window.__v29SceneBehindMe = () => { // you INSIDE the scene: scene behind, AI cut-out of you in front
+  const L = STATE.layers.find(l => l.kind === 'scene'); if (!L) return;
+  SCENE.behindMe = true;
+  const ci = STATE.layers.findIndex(l => l.kind === 'camMix'), si = STATE.layers.indexOf(L);
+  if (ci >= 0 && si < ci) { STATE.layers.splice(si, 1); STATE.layers.splice(STATE.layers.findIndex(l => l.kind === 'camMix') + 1, 0, L); }
+  try { setCamWorldFusion('aiBg'); } catch (_) {}
+  if (typeof v26NeedPerson === 'function') v26NeedPerson('🙋 Toi dans la scène');
+  renderLayerList(); updateSignalFlowBar();
+  showToast('🙋 Tu es DANS la scène (le détourage IA se charge une fois, ton image reste sur ton appareil)');
+};
+
+// ── 🎤 karaoke: explain BEFORE asking for a file ──
+function v29KaraExplain() {
+  document.querySelector('.v29-modal')?.remove();
+  const fr = typeof homeL === 'function' ? homeL() : true;
+  const el = document.createElement('div'); el.className = 'v29-modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Karaoké');
+  el.innerHTML = `<div class="v29m-box">
+    <div class="v29m-ic">🎤</div>
+    <h3>KARAOKÉ : les paroles s’écrivent toutes seules</h3>
+    <ol>
+      <li><b>Tu choisis ta chanson</b> (un fichier MP3, WAV ou M4A de ton ordinateur ou ton téléphone).</li>
+      <li><b>Le studio l’écoute</b> et écrit les paroles, mot par mot, avec la petite boule qui saute.</li>
+      <li><b>Tu chantes</b> et tu filmes : les paroles sont dans ta vidéo.</li>
+    </ol>
+    <p class="v29m-note">🔒 Tout se passe sur ton appareil : ta chanson n’est envoyée nulle part.<br>⏳ La première fois, le studio télécharge son « oreille » (une seule fois, environ 1 minute).</p>
+    <div class="v29m-btns"><button type="button" class="btn ghost v29m-no">Plus tard</button><button type="button" class="btn primary v29m-go">🎵 Choisir ma chanson</button></div>
+  </div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); removeEventListener('keydown', esc, true); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', esc, true);
+  el.onclick = e => { if (e.target === el) close(); };
+  el.querySelector('.v29m-no').onclick = close;
+  el.querySelector('.v29m-go').onclick = () => {
+    close(); const before = AUDIO._deckUrl;
+    $('audioFileInput').click();
+    // as soon as the song is loaded, the karaoke starts by itself
+    let n = 0; const iv = setInterval(() => {
+      if (++n > 600) return clearInterval(iv);
+      if (AUDIO.deckLoaded && AUDIO._deckUrl && AUDIO._deckUrl !== before) { clearInterval(iv); showToast('🎤 Chanson chargée : le studio écrit les paroles…'); setTimeout(() => karaokeAuto(), 400); }
+    }, 500);
+  };
+  el.querySelector('.v29m-go').focus();
+}
+
+// ── 🎢 express paths: no time? one click, it plays with you ──
+const PARCOURS = [
+  { id: 'snowglobe', ic: '❄', t: 'Boule à neige', d: 'La neige tombe et se pose sur toi. Secoue-toi !', cam: true,
+    go() { _v29Check('v27SnowOn', true); SNOWCFG.kind = 'snow'; }, steps: ['❄ La neige se pose sur ta tête et tes épaules.', '🕺 Bouge vite : elle tombe en paquets !', '🎄 Ajoute MOKO sur ta tête : touche 🎄 NOËL en bas.'] },
+  { id: 'garden', ic: '🌱', t: 'Jardin magique', d: 'Dessine : la nature pousse sur ton trait.',
+    go() { EXP.brush.kind = 'nature'; _v29Check('expBrushEnabled', true); }, steps: ['✏ Dessine une ligne sur l’image avec la souris ou le doigt.', '🌸 Regarde : des branches, des feuilles et des fleurs poussent !', '🎵 Mets ta musique : les fleurs dansent sur la basse.'] },
+  { id: 'ocean', ic: '🌊', t: 'Océan', d: 'La scène océan + un pinceau qui fait des vagues.',
+    go() { const L = ensureSceneLayer('ocean'); STATE.selectedLayerId = L.id; v29SceneTop(); EXP.brush.kind = 'waves'; _v29Check('expBrushEnabled', true); }, steps: ['🌊 Dessine une ligne : des vagues partent de ton trait.', '💥 Touche 🌊 TSUNAMI en bas pour la grande vague.', '🙋 Caméra allumée ? « Me mettre dans la scène » dans la carte qui s’affiche.'] },
+  { id: 'magic', ic: '🧲', t: 'Magicien', d: 'Des milliers d’étincelles suivent ta main. Lâche : BOUM.',
+    go() { v29PtOn(); v29SetPtMode(12, true); PCFG.touch = 'swirl'; }, steps: ['👆 Maintiens le clic (ou le doigt) sur l’image : elles tournent autour.', '💥 Lâche : elles explosent !', '📷 Avec la caméra, elles suivent ta tête toutes seules.'] },
+  { id: 'name', ic: '✍', t: 'Ton nom en étoiles', d: 'Écris ton nom : les particules le dessinent.', ask: 'Ton nom (ou un mot) :',
+    go(txt) { v29PtOn(); PCFG.text = (txt || '').trim() || 'STELLAR'; v29SetPtMode(16, true); }, steps: ['✨ Les particules volent pour écrire ton mot.', '🥁 Sur chaque beat, elles s’envolent… et reviennent.', '✍ Change le mot dans 🌌 PARTICULES › 🤪 FOLIE.'] },
+  { id: 'fireworks', ic: '🎆', t: 'Soirée feu d’artifice', d: 'Feux d’artifice dans la vidéo + particules en bouquets.',
+    go() { v29PtOn(); v29SetPtMode(14, true); v29Fireworks(30); VS.on = true; }, steps: ['🎆 Les fusées partent toutes seules pendant 30 s.', '🥁 Mets du son : chaque gros beat en lance d’autres.', '💥 Sur un gros drop : une surprise voxel !'] },
+  { id: 'starme', ic: '🙋', t: 'Toi en étoiles', d: 'Ta silhouette dessinée par des milliers de particules.', cam: true,
+    go() { v29PtOn(); v29SetPtMode(17, true); if (typeof v26NeedPerson === 'function') v26NeedPerson('🙋 Toi en étoiles'); }, steps: ['🙋 Mets-toi face à la caméra : tu deviens des étoiles.', '🕺 Bouge : la nuée te suit.', '🥁 Sur le beat, tu exploses… et tu reviens.'] },
+  { id: 'bubbles', ic: '🫧', t: 'Jeu des bulles', d: 'Éclate un max de bulles avec ton corps (ou la souris).', cam: false,
+    go() { PLAY.bubbles = true; PLAY.score = 0; }, steps: ['🫧 Des bulles montent : touche-les avec tes mains (caméra) ou la souris.', '🏆 Ton score est en haut à gauche.', '🦋 Essaie aussi les papillons dans 🧪 EXP › ÇA JOUE AVEC TOI.'] }
+];
+const COACH = { el: null, undo: null, p: null, i: 0 };
+function v29CoachClose() { if (COACH.el) { COACH.el.remove(); COACH.el = null; } COACH.undo = null; }
+function v29RunParcours(id, txt) {
+  const P = PARCOURS.find(p => p.id === id); if (!P) return;
+  document.querySelector('.v29-modal')?.remove(); v29CoachClose();
+  COACH.undo = v29Snap(); COACH.p = P; COACH.i = 0;
+  try { P.go(txt); } catch (e) { console.warn('[parcours]', e); }
+  if (P.cam && !STATE.camA.active) { showToast('📷 Ce parcours est encore mieux avec ta caméra (bouton CAM A)'); }
+  updateExpDot(); renderLayerList(); v29SyncUi();
+  const r = stageCanvas.getBoundingClientRect(); v29Confetti(r.left + r.width / 2, r.top + r.height / 2, 40);
+  const el = document.createElement('div'); el.className = 'v29-coach'; el.setAttribute('role', 'status'); COACH.el = el;
+  const paint = () => {
+    el.innerHTML = `<div class="v29c-h"><span>${P.ic}</span><b></b><small>${COACH.i + 1}/${P.steps.length}</small></div><p></p>
+      <div class="v29c-btns"><button type="button" class="btn xs v29c-undo">↶ Annuler tout</button><button type="button" class="btn xs v29c-keep">✓ Garder</button>${COACH.i < P.steps.length - 1 ? '<button type="button" class="btn xs primary v29c-next">Suivant ›</button>' : ''}</div>`;
+    el.querySelector('b').textContent = P.t; el.querySelector('p').textContent = P.steps[COACH.i];
+    el.querySelector('.v29c-undo').onclick = () => { const u = COACH.undo; v29CoachClose(); u && u(); };
+    el.querySelector('.v29c-keep').onclick = () => { v29CoachClose(); showToast('✓ Gardé ! Tout se règle dans 🧪 EXP (et ⟲ RESET remet tout à zéro)'); };
+    const nx = el.querySelector('.v29c-next'); if (nx) nx.onclick = () => { COACH.i++; paint(); };
+  };
+  paint(); document.body.appendChild(el);
+}
+function v29OpenParcours() {
+  document.querySelector('.v29-modal')?.remove();
+  const el = document.createElement('div'); el.className = 'v29-modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Parcours express');
+  el.innerHTML = `<div class="v29m-box wide"><div class="v29m-ic">🎢</div><h3>PARCOURS EXPRESS</h3>
+    <p class="v29m-sub">Pas le temps ? Choisis, ça joue tout de suite. Tu peux tout annuler en 1 clic.</p>
+    <div class="v29p-grid">${PARCOURS.map(p => `<button type="button" class="v29p-card" data-p="${p.id}"><span class="i">${p.ic}</span><b>${p.t}</b><small>${p.d}</small>${p.cam ? '<em>📷 caméra conseillée</em>' : ''}</button>`).join('')}</div>
+    <div class="v29m-btns"><button type="button" class="btn ghost v29m-no">Fermer</button></div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); removeEventListener('keydown', esc, true); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', esc, true);
+  el.onclick = e => { if (e.target === el) close(); };
+  el.querySelector('.v29m-no').onclick = close;
+  el.querySelectorAll('.v29p-card').forEach(b => b.onclick = () => {
+    const P = PARCOURS.find(p => p.id === b.dataset.p);
+    if (P.ask) { // a tiny inline question instead of a browser prompt
+      const box = el.querySelector('.v29m-box'); box.innerHTML = `<div class="v29m-ic">${P.ic}</div><h3>${P.t}</h3><label class="v29m-ask">${P.ask}<input type="text" maxlength="24" placeholder="STELLAR"></label><div class="v29m-btns"><button type="button" class="btn ghost v29m-no">Retour</button><button type="button" class="btn primary v29m-go">C’est parti ✨</button></div>`;
+      const inp = box.querySelector('input'); inp.value = PCFG.text || ''; setTimeout(() => inp.focus(), 50);
+      const go = () => { removeEventListener('keydown', esc, true); el.remove(); v29RunParcours(P.id, inp.value); };
+      inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      box.querySelector('.v29m-go').onclick = go; box.querySelector('.v29m-no').onclick = () => { close(); v29OpenParcours(); };
+      return;
+    }
+    removeEventListener('keydown', esc, true); el.remove(); v29RunParcours(P.id);
+  });
+  el.querySelector('.v29p-card').focus();
+}
+
+// ── settings UI (folded by default: the studio stays simple, the curious open ⚙) ──
+function v29SyncUi() {
+  document.querySelectorAll('[data-v29]').forEach(el => {
+    const [obj, key] = el.dataset.v29.split('.'), O = { PCFG, SNOWCFG, DUSTCFG, VB, PLAY, BRUSH: EXP.brush, VS }[obj]; if (!O) return;
+    const v = key === 'kind' && obj === 'BRUSH' ? (O.kind || 'neon') : O[key];
+    if (el.type === 'checkbox') el.checked = !!v; else if (el.classList.contains('v29-seg')) el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+    else el.value = v;
+    const out = el.parentElement && el.parentElement.querySelector('output'); if (out && el.type === 'range') out.textContent = v + (el.dataset.unit || '');
+  });
+}
+function v29Bind(root) {
+  root.querySelectorAll('[data-v29]').forEach(el => {
+    const [obj, key] = el.dataset.v29.split('.'), get = () => ({ PCFG, SNOWCFG, DUSTCFG, VB, PLAY, BRUSH: EXP.brush, VS }[obj]);
+    const set = v => { const O = get(); O[key] = v; if (obj === 'PCFG' && key === 'text') PTX.tKey = '';
+      if (obj === 'PLAY') { if (key === 'bubbles' && !v) { PLAY.bub = []; PLAY.score = 0; } if (key === 'butterflies' && !v) PLAY.bf = []; if (v && typeof v26NeedPerson === 'function') v26NeedPerson('🎮 Ce jeu'); }
+      updateExpDot(); v29SyncUi(); };
+    if (el.classList.contains('v29-seg')) el.querySelectorAll('button').forEach(b => b.onclick = () => set(b.dataset.v));
+    else if (el.type === 'checkbox') el.onchange = () => set(el.checked);
+    else if (el.type === 'range') el.oninput = () => set(+el.value);
+    else el.oninput = el.onchange = () => set(el.value);
+  });
+}
+const _seg = (bind, opts) => `<div class="v29-seg" data-v29="${bind}">${opts.map(([v, l, t]) => `<button type="button" data-v="${v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div>`;
+const _rng = (bind, label, min, max, unit = '%', step = 1) => `<div class="slider-row compact"><label>${label}</label><input type="range" data-v29="${bind}" data-unit="${unit}" min="${min}" max="${max}" step="${step}"><output></output></div>`;
+function v29InjectUi() {
+  // 🌌 particles: the crazy settings
+  const pg = $('particleModeGrid');
+  if (pg && !$('v29PtCard')) {
+    const c = document.createElement('div'); c.className = 'v29-card'; c.id = 'v29PtCard';
+    c.innerHTML = `<div class="v29-card-h">🤪 FOLIE &amp; INTERACTION <small>touche l’image !</small></div>
+      <label class="v29-lab">Ton doigt / ta souris :</label>
+      ${_seg('PCFG.touch', [['swirl', '🌀 Tourbillon'], ['magnet', '🧲 Attire'], ['repel', '💨 Repousse'], ['paint', '🎨 Colore']])}
+      ${_rng('PCFG.force', 'Force', 0, 300)}${_rng('PCFG.radius', 'Rayon', 30, 300)}
+      <details class="v29-more"><summary>⚙ Plus de folie</summary>
+        ${_rng('PCFG.turb', 'Turbulence', 0, 100)}${_rng('PCFG.grav', 'Gravité', -100, 100, '')}
+        <label class="v29-lab">✍ Mot écrit en particules (mode « Ton texte ») — <b>|</b> = nouvelle ligne :</label>
+        <input type="text" class="v29-in" data-v29="PCFG.text" maxlength="40" placeholder="ton texte du calque, sinon STELLAR">
+      </details>`;
+    pg.after(c);
+  }
+  // ❄ snow / 🫳 pushed particles / 🎮 games
+  const xc = $('v27XmasCard');
+  if (xc && !$('v29PlayBox')) {
+    const snowLine = $('v27SnowOn')?.closest('label'), dustLine = $('v27DustOn')?.closest('label');
+    if (snowLine) { const d = document.createElement('details'); d.className = 'v29-more'; d.innerHTML = `<summary>⚙ Réglages neige</summary>
+      ${_seg('SNOWCFG.kind', [['snow', '❄ Neige'], ['petals', '🌸 Pétales'], ['confetti', '🎊 Confettis'], ['stars', '⭐ Étoiles'], ['leaves', '🍂 Feuilles']])}
+      ${_rng('SNOWCFG.amount', 'Quantité', 20, 250)}${_rng('SNOWCFG.size', 'Taille', 40, 250)}${_rng('SNOWCFG.wind', 'Vent', -100, 100, '')}`; snowLine.after(d); }
+    if (dustLine) { const d = document.createElement('details'); d.className = 'v29-more'; d.innerHTML = `<summary>⚙ Réglages particules poussées</summary>
+      ${_seg('DUSTCFG.look', [['neon', '💠 Néon'], ['gold', '✨ Or'], ['fire', '🔥 Feu'], ['ice', '🧊 Glace'], ['rainbow', '🌈 Arc-en-ciel'], ['fireflies', '🪲 Lucioles']])}
+      ${_seg('DUSTCFG.mode', [['free', '🌀 Libres', 'Elles flottent et tourbillonnent'], ['home', '📌 Reviennent', 'Comme un écran à épingles : elles reviennent à leur place'], ['sand', '⏳ Sable', 'Elles tombent et s’entassent en bas']])}
+      ${_rng('DUSTCFG.amount', 'Quantité', 20, 250)}${_rng('DUSTCFG.size', 'Taille', 40, 300)}${_rng('DUSTCFG.push', 'Poussée', 20, 400)}`; dustLine.after(d); }
+    const box = document.createElement('div'); box.id = 'v29PlayBox'; box.className = 'v29-sub';
+    box.innerHTML = `<div class="v29-card-h">🎮 MINI-JEUX SUR TOI <small>caméra · la souris marche aussi pour les bulles</small></div>
+      <label class="toggle-line" title="Des bulles montent : éclate-les avec ton corps ou la souris, ton score s’affiche"><span>🫧 Bulles à éclater (score)</span><input type="checkbox" data-v29="PLAY.bubbles"></label>
+      <label class="toggle-line" title="Des papillons viennent se poser sur ta tête et tes épaules, et s’envolent quand tu bouges"><span>🦋 Papillons qui se posent sur moi</span><input type="checkbox" data-v29="PLAY.butterflies"></label>
+      <label class="toggle-line" title="Des flammes montent de ton contour, plus fort sur la basse"><span>🔥 Aura de flammes</span><input type="checkbox" data-v29="PLAY.flames"></label>
+      <label class="toggle-line" title="Des éclairs partent de ta silhouette sur le beat"><span>⚡ Éclairs sur le beat</span><input type="checkbox" data-v29="PLAY.bolts"></label>`;
+    $('v27XmasPack') ? $('v27XmasPack').before(box) : xc.appendChild(box);
+  }
+  // 🖌 brush kind (card + the dock on the image)
+  const bl = $('expBrushEnabled')?.closest('label');
+  if (bl && !$('v29BrushSeg')) {
+    const d = document.createElement('div'); d.id = 'v29BrushSeg';
+    d.innerHTML = `<label class="v29-lab">Pinceau magique :</label>${_seg('BRUSH.kind', [['neon', '✨ Néon'], ['nature', '🌱 La nature pousse'], ['waves', '🌊 Vagues']])}`;
+    bl.after(d);
+  }
+  const dock = document.querySelector('#stageDrawDock .draw-tools-ext');
+  if (dock && !$('v29DockKinds')) {
+    const s = document.createElement('span'); s.id = 'v29DockKinds';
+    s.innerHTML = _seg('BRUSH.kind', [['neon', '✨', 'Pinceau néon'], ['nature', '🌱', 'La nature pousse sur ton trait'], ['waves', '🌊', 'Des vagues partent de ton trait']]);
+    dock.prepend(s);
+  }
+  // 🧊 voxel card + 🎢 express card at the top of EXP
+  const pe = $('paneExp');
+  if (pe && !$('v29ExpressCard')) {
+    const c = document.createElement('div'); c.className = 'mod-card accent-gold'; c.id = 'v29ExpressCard';
+    c.innerHTML = `<div class="mod-head"><span class="mod-title">🎢 PARCOURS EXPRESS</span><span class="source-pill pill-particles">1 CLIC</span></div>
+      <p style="font-size:10px;color:var(--ink-dim);margin:0 0 6px;line-height:1.45">Pas le temps ? 8 expériences prêtes : neige, jardin magique, océan, magicien, ton nom en étoiles, feu d’artifice… Tout s’annule en 1 clic.</p>
+      <button type="button" class="btn primary" style="width:100%" id="v29ExpressBtn">🎢 CHOISIR UN PARCOURS</button>`;
+    pe.prepend(c); $('v29ExpressBtn').onclick = v29OpenParcours;
+    const v = document.createElement('div'); v.className = 'mod-card accent-violet'; v.id = 'v29VoxCard';
+    v.innerHTML = `<div class="mod-head"><span class="mod-title">🧊 VOXEL · BADGES &amp; FEUX D’ARTIFICE</span><span class="source-pill pill-camB">DANS LA VIDÉO</span></div>
+      <label class="toggle-line" title="Petits objets voxel 3D qui tournent (étoile, cœur, vinyle, éclair, note, trophée). Parfaits sur un fond classique"><span>🏅 Badges voxel qui tournent</span><input type="checkbox" data-v29="VB.on"></label>
+      <details class="v29-more"><summary>⚙ Réglages badges</summary>
+        ${_seg('VB.which', [['mix', '🎲 Mix'], ['b_star', '⭐'], ['b_heart', '❤'], ['b_vinyl', '💿'], ['b_bolt', '⚡'], ['b_note', '🎵'], ['b_trophy', '🏆']])}
+        ${_seg('VB.place', [['corners', '◰ Coins'], ['top', '▔ En haut'], ['float', '〰 Flottent']])}
+        ${_rng('VB.count', 'Nombre', 1, 4, '')}${_rng('VB.size', 'Taille', 50, 200)}
+      </details>
+      <label class="toggle-line" title="Sur les gros drops : feu d’artifice, soucoupe, pluie de cubes, étoile géante ou MOKO qui traverse (toutes les 8 s max)"><span>💥 Surprises voxel sur les gros drops</span><input type="checkbox" data-v29="VS.on"></label>
+      <div class="ctrl-row grid2"><button type="button" class="btn xs gold" id="v29FwBtn">🎆 FEU D’ARTIFICE (15 s)</button><button type="button" class="btn xs" id="v29SurpBtn">💥 SURPRISE MAINTENANT</button></div>
+      <div class="micro-note">Ils sont dans ta vidéo enregistrée. En Mode Doux : moins de flashs, pas de surprise automatique.</div>`;
+    const anchor = $('v27XmasCard'); anchor ? anchor.after(v) : pe.appendChild(v);
+    $('v29FwBtn').onclick = () => { v29Fireworks(15); showToast('🎆 Feu d’artifice ! 15 s, dans ta vidéo'); };
+    $('v29SurpBtn').onclick = () => { const k = v29Surprise(); showToast({ fireworks: '🎆 Bouquet !', ufo: '🛸 Une soucoupe passe…', rain: '🧊 Pluie de cubes !', star: '⭐ Étoile géante !', moko: '🐒 MOKO traverse !' }[k]); };
+  }
+  [$('v29PtCard'), $('v27XmasCard'), $('v29BrushSeg'), $('v29DockKinds'), $('v29VoxCard')].forEach(r => r && v29Bind(r));
+  v29SyncUi();
+}
+// ◂ ▸ the look strip scrolls: show it (arrows + wheel), nobody guesses a hidden scroll
+function v29LookArrows() {
+  const s = $('lookStrip'); if (!s || $('v29LookR')) return;
+  const mk = (id, txt, dir) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'v29-look-arr'; b.textContent = txt; b.setAttribute('aria-label', dir > 0 ? 'Voir les autres looks' : 'Revenir'); b.onclick = () => s.scrollBy({ left: dir * s.clientWidth * 0.7, behavior: 'smooth' }); s.parentElement.appendChild(b); return b; };
+  const L = mk('v29LookL', '‹', -1), R = mk('v29LookR', '›', 1);
+  const sync = () => {
+    const r = s.getBoundingClientRect(), p = s.parentElement.getBoundingClientRect(), more = s.scrollWidth - s.clientWidth > 4 && !s.classList.contains('collapsed');
+    L.style.display = more && s.scrollLeft > 4 ? '' : 'none'; R.style.display = more && s.scrollLeft < s.scrollWidth - s.clientWidth - 4 ? '' : 'none';
+    L.style.left = (r.left - p.left - 4) + 'px'; R.style.left = (r.right - p.left - 26) + 'px'; L.style.top = R.style.top = (r.top - p.top + r.height / 2 - 15) + 'px';
+    s.classList.toggle('v29-fade-r', R.style.display === ''); s.classList.toggle('v29-fade-l', L.style.display === '');
+  };
+  s.addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); setInterval(sync, 1000);
+  s.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && s.scrollWidth > s.clientWidth) { s.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  sync();
+}
+function initV29() {
+  const st = document.createElement('style'); st.textContent = `
+.v29-card{margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,190,85,.06);border:1px solid rgba(255,190,85,.22)}
+.v29-sub{margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(56,242,255,.05);border:1px solid rgba(56,242,255,.18)}
+.v29-card-h{font:800 10.5px/1.3 inherit;letter-spacing:.06em;color:var(--gold,#ffbe55);margin-bottom:6px}.v29-sub .v29-card-h{color:var(--cyan,#38f2ff)}
+.v29-card-h small{font-weight:500;letter-spacing:0;color:var(--ink-dim);margin-left:6px}
+.v29-lab{display:block;font-size:10px;color:var(--ink-dim);margin:6px 0 4px}
+.v29-seg{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
+.v29-seg button{flex:1 1 auto;min-width:0;padding:5px 7px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:var(--ink,#e8eefc);font:600 10.5px/1.2 inherit;cursor:pointer;white-space:nowrap}
+.v29-seg button:hover{border-color:rgba(56,242,255,.5)}.v29-seg button.on{background:linear-gradient(135deg,rgba(56,242,255,.28),rgba(176,123,255,.28));border-color:#38f2ff;color:#fff;box-shadow:0 0 10px rgba(56,242,255,.25)}
+.v29-more{margin:2px 0 6px;border-radius:8px;background:rgba(0,0,0,.18);padding:2px 8px}
+.v29-more>summary{cursor:pointer;font-size:10.5px;color:var(--ink-dim);padding:4px 0;list-style:none}.v29-more>summary::before{content:'▸ ';}.v29-more[open]>summary::before{content:'▾ '}
+.v29-more[open]{padding-bottom:6px}.v29-in{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(0,0,0,.3);color:#fff;font:600 12px inherit}
+#v29DockKinds .v29-seg{margin:0;gap:2px}#v29DockKinds .v29-seg button{padding:3px 5px;font-size:13px}
+.v29-done{position:fixed;left:50%;top:118px;transform:translate(-50%,-20px) scale(.96);opacity:0;z-index:10050;display:flex;align-items:center;gap:12px;padding:12px 40px 14px 14px;min-width:300px;max-width:min(560px,92vw);border-radius:18px;background:linear-gradient(135deg,rgba(14,20,40,.96),rgba(32,14,48,.96));border:1px solid rgba(56,242,255,.45);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 30px rgba(56,242,255,.18);transition:.3s cubic-bezier(.2,1.4,.4,1);color:#fff;overflow:hidden}
+.v29-done.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.v29d-ic{font-size:38px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.35));animation:v29pop .6s cubic-bezier(.2,1.8,.4,1)}
+.v29d-tx{flex:1;display:flex;flex-direction:column;gap:3px}.v29d-tx b{font:900 15px/1.2 inherit;letter-spacing:.04em}.v29d-tx span{font-size:12px;line-height:1.4;color:#cdd8f0}
+.v29d-btns{display:flex;flex-direction:column;gap:5px}.v29d-undo{background:rgba(255,190,85,.18)!important;border-color:#ffbe55!important;color:#ffe3a8!important;font-weight:800!important}
+.v29d-x{position:absolute;top:6px;right:8px;background:none;border:0;color:#9aa6c4;cursor:pointer;font-size:13px}
+.v29d-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#38f2ff,#ff4fd8);transform-origin:left;animation:v29bar linear forwards}
+@keyframes v29bar{to{transform:scaleX(0)}}@keyframes v29pop{0%{transform:scale(.2) rotate(-30deg)}100%{transform:scale(1)}}
+.v29-confetti{position:fixed;width:0;height:0;z-index:10060;pointer-events:none}
+.v29-confetti i{position:absolute;width:8px;height:12px;border-radius:2px;animation:v29cf 1.1s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes v29cf{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}80%{opacity:1}100%{transform:translate(calc(var(--dx) - 50%),calc(var(--dy) + 90px)) rotate(var(--r));opacity:0}}
+.v29-modal{position:fixed;inset:0;z-index:10070;display:grid;place-items:center;background:rgba(4,6,14,.6);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.v29-modal.show{opacity:1}
+.v29m-box{width:min(460px,92vw);max-height:88vh;overflow:auto;padding:22px 22px 18px;border-radius:22px;background:linear-gradient(160deg,#12182e,#1d1030);border:1px solid rgba(56,242,255,.35);box-shadow:0 30px 80px rgba(0,0,0,.6);color:#e8eefc;text-align:center}
+.v29m-box.wide{width:min(720px,94vw)}.v29m-ic{font-size:46px;line-height:1;margin-bottom:6px}
+.v29m-box h3{margin:0 0 10px;font:900 17px/1.3 inherit;letter-spacing:.03em}.v29m-sub{margin:-4px 0 14px;font-size:12.5px;color:#b8c4e0}
+.v29m-box ol{text-align:left;margin:0 0 12px;padding-left:22px;font-size:13.5px;line-height:1.55}.v29m-box li{margin-bottom:6px}
+.v29m-note{font-size:11.5px;line-height:1.5;color:#a8b6d6;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;margin:0 0 14px;text-align:left}
+.v29m-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.v29m-btns .btn{min-width:130px}
+.v29m-ask{display:flex;flex-direction:column;gap:8px;font-size:13px;margin:4px 0 16px}.v29m-ask input{padding:12px;border-radius:12px;border:1px solid rgba(56,242,255,.5);background:rgba(0,0,0,.35);color:#fff;font:800 20px inherit;text-align:center;letter-spacing:.06em}
+.v29p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.v29p-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:.18s;text-align:center}
+.v29p-card:hover,.v29p-card:focus-visible{transform:translateY(-3px);border-color:#38f2ff;background:rgba(56,242,255,.08);box-shadow:0 10px 26px rgba(56,242,255,.18)}
+.v29p-card .i{font-size:34px;line-height:1.1}.v29p-card b{font-size:13px}.v29p-card small{font-size:11px;line-height:1.35;color:#b8c4e0}.v29p-card em{font-size:10px;color:#ffbe55;font-style:normal}
+.v29-coach{position:fixed;right:18px;bottom:120px;z-index:10040;width:min(330px,88vw);padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(14,20,40,.96),rgba(32,14,48,.96));border:1px solid rgba(255,190,85,.5);box-shadow:0 16px 40px rgba(0,0,0,.5);color:#fff;animation:v29pop .4s}
+.v29c-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.v29c-h span{font-size:24px}.v29c-h b{flex:1;font-size:13.5px}.v29c-h small{color:#ffbe55;font-weight:800}
+.v29-coach p{margin:0 0 10px;font-size:13px;line-height:1.45}.v29c-btns{display:flex;gap:6px;flex-wrap:wrap}.v29c-btns .btn{flex:1}
+.v29-look-arr{position:absolute;z-index:14;width:30px;height:30px;border-radius:50%;border:1px solid rgba(56,242,255,.55);background:rgba(8,12,24,.92);color:#38f2ff;font:900 18px/1 inherit;cursor:pointer;box-shadow:0 0 12px rgba(56,242,255,.35);animation:v29nudge 1.6s ease-in-out 3}
+.v29-look-arr:hover{background:#38f2ff;color:#081018}@keyframes v29nudge{50%{transform:translateX(4px)}}
+.look-strip.v29-fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 60px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 60px),transparent)}
+.look-strip.v29-fade-l.v29-fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 50px,#000 calc(100% - 60px),transparent);mask-image:linear-gradient(90deg,transparent,#000 50px,#000 calc(100% - 60px),transparent)}
+.look-strip.v29-fade-l:not(.v29-fade-r){-webkit-mask-image:linear-gradient(90deg,transparent,#000 50px);mask-image:linear-gradient(90deg,transparent,#000 50px)}
+@media (prefers-reduced-motion: reduce){.v29-done,.v29d-ic,.v29-coach,.v29-look-arr{animation:none!important;transition:none!important}}`;
+  document.head.appendChild(st);
+  v29InjectUi(); v29LookArrows();
+  window.__v29 = { PCFG, SNOWCFG, DUSTCFG, VB, VS, FW, PLAY, PTX, openParcours: v29OpenParcours, runParcours: v29RunParcours, fireworks: v29Fireworks, surprise: v29Surprise, resetAll: v29ResetAll, kara: v29KaraExplain, done: v29Done };
+}
+
 (function boot() {
   // V2 · chaque étape est isolée : une API manquante sur un vieux téléphone ne bloque plus TOUT le studio
   const step = (name, fn) => { try { fn(); } catch (e) { console.warn('[boot · ' + name + ']', e); } };
@@ -18858,6 +19893,7 @@ function v28InitFpsPop() {
   step('v26', () => typeof initV26 === 'function' && initV26());
   step('v27moko', () => typeof initV27WelcomeMoko === 'function' && initV27WelcomeMoko());
   step('v28', () => typeof initV28 === 'function' && initV28());
+  step('v29', () => typeof initV29 === 'function' && initV29());
   step('layout', layoutStageViewport);
   step('layers', renderLayerList);
   step('flow', updateSignalFlowBar);
