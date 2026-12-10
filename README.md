@@ -11,6 +11,20 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🎄 Nouveau — ça joue avec TOI (caméra)
+
+Le studio sait monter une scène presque tout seul sur ta musique. Mais le vrai fun, c’est d’**expérimenter devant ta caméra** : bouge, saute, secoue la tête, et regarde ce qui se passe 😜. Tout marche avec le détourage IA, **sur ton appareil** (rien n’est envoyé).
+
+- **🎄 Joue avec ta caméra** (sur l’accueil, ou le bouton 🎄 NOËL dans la barre des looks) : il neige et MOKO s’assoit sur ta tête avec son bonnet.
+- **❄ Neige qui se pose sur toi** : elle s’accumule sur ta tête et tes épaules, puis tombe en paquets quand tu bouges.
+- **🎩 MOKO sur ta tête / 🦜 sur tes épaules** : deux nouveaux placements pour les compagnons. Ils te suivent avec un petit retard, penchent et s’agrippent si tu bouges vite, et font un salto sur le drop.
+- **🫳 Particules que tu pousses** : une poussière de lumière flotte dans l’image et s’écarte de ton corps quand tu bouges.
+- **💫 Anneaux 3D autour de toi** : trois anneaux de lumière tournent autour de toi et passent vraiment **derrière** ta tête et ton corps.
+- **🪩 Boule disco 3D** : ses reflets colorés balaient la pièce, et toi, avec des faisceaux sur le beat.
+- **🥁 Rythme plus juste** : le tempo est mieux suivi, même avec des contretemps ou des coups ratés. Les mascottes dansent maintenant aussi en mode 🌊 CHILL et 🧘 ZEN, et le cut auto caméra A / B tombe sur la mesure.
+
+Où ? **🧪 EXP › 🎄 ÇA JOUE AVEC TOI · NOËL & 3D**.
+
 ## 🕺 Nouveautés V2.7 — les compagnons dansent pour de vrai
 
 ![MOKO, NEKO et HIBOU dansent ensemble, et leurs pas de danse](assets/v27-compagnons.jpg)

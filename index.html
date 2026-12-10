@@ -2782,6 +2782,8 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <label style="font-size:10px;color:var(--ink-dim);min-width:66px">Placement</label>
             <select id="expCompLayout" class="sel compact" style="flex:1">
               <option value="dance" selected>🕺 Sur scène (en bas, ils dansent)</option>
+              <option value="head">🎩 Sur ma tête (me suit, caméra)</option>
+              <option value="shoulder">🦜 Sur mes épaules (caméra)</option>
               <option value="orbit">Orbite autour de moi</option>
               <option value="corners">Coins discrets</option>
               <option value="float">Flottement libre</option>
@@ -2797,6 +2799,31 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <input type="range" class="gold" id="expCompSize" min="50" max="180" value="100" />
             <output id="expCompSizeOut" style="color:var(--gold)">100%</output>
           </div>
+        </div>
+
+        <div class="mod-card accent-cyan" id="v27XmasCard">
+          <div class="mod-head">
+            <span class="mod-title">🎄 ÇA JOUE AVEC TOI · NOËL &amp; 3D</span>
+            <span class="source-pill pill-camA">CAM A</span>
+          </div>
+          <p style="font-size:10px;color:var(--ink-dim);margin:0 0 6px;line-height:1.45">Ces effets voient ta silhouette (détourage IA, sur ton appareil, rien n’est envoyé). Bouge, saute, secoue la tête : c’est fait pour expérimenter 😜</p>
+          <label class="toggle-line" title="La neige tombe, se pose sur ta tête et tes épaules, et tombe en paquets quand tu bouges">
+            <span>❄ Neige qui se pose sur moi</span>
+            <input type="checkbox" id="v27SnowOn" />
+          </label>
+          <label class="toggle-line" title="Une poussière de lumière flotte dans l’image : ton corps la pousse quand tu bouges">
+            <span>🫳 Particules que je pousse</span>
+            <input type="checkbox" id="v27DustOn" />
+          </label>
+          <label class="toggle-line" title="Trois anneaux de lumière tournent autour de toi en 3D et passent DERRIÈRE toi (détourage IA)">
+            <span>💫 Anneaux 3D autour de moi</span>
+            <input type="checkbox" id="v27RingsOn" />
+          </label>
+          <label class="toggle-line" title="Une boule à facettes en 3D en haut de l’image : ses reflets colorés balaient la pièce et toi, plus fort sur le beat">
+            <span>🪩 Boule disco 3D</span>
+            <input type="checkbox" id="v27DiscoOn" />
+          </label>
+          <button type="button" class="btn ghost" id="v27XmasPack" style="width:100%;margin-top:4px" title="Neige + MOKO avec son bonnet sur ta tête">🎄 Pack Noël : neige + MOKO sur ma tête</button>
         </div>
 
         <div class="mod-card accent-violet">
@@ -3656,6 +3683,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
     </div>
 
     <div class="welcome-sub-actions">
+      <button id="v27PlayCamBtn" class="ghost-link gold" title="Allume ta caméra et joue : neige qui se pose sur toi, MOKO sur ta tête. Bouge, saute, expérimente !">🎄 Joue avec ta caméra</button>
       <button id="v80DemoBtn" class="ghost-link demo-link" title="Voir le studio en action tout de suite : musique de démo + look, sans caméra ni micro">✨ Démo 1 clic (sans caméra)</button>
       <button id="goDirectSilentBtn" class="ghost-link" title="Entrer sans activer la caméra tout de suite">▶ Entrer sans caméra</button>
       <button id="welcomeTourBtn" class="ghost-link gold">✦ Visite guidée (30s)</button>
@@ -6164,6 +6192,32 @@ function toggleSynthGroove() {
   }
 }
 
+// V2.7 · 🥁 tempo tracker: every pair of onsets of the last 8 s votes for a tempo (folded into 80–170 BPM so
+// half/double-time agree), the winner is smoothed, then a beat clock is phase-locked onto the onsets.
+const TEMPO = { on: [], bpm: 0, conf: 0, period: 0, phase0: 0 };
+function v27TempoOnset(now, flux) {
+  const T = TEMPO, on = T.on;
+  on.push(now); while (on.length && now - on[0] > 8000) on.shift();
+  if (on.length < 6) return 0;
+  const hist = new Float32Array(92);
+  for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) {
+    const d = on[j] - on[i]; if (d > 2400) break; if (d < 230) continue;
+    let b = 60000 / d; while (b < 80) b *= 2; while (b >= 170) b /= 2;
+    const k = b - 80, wgt = 1 / (1 + (j - i - 1) * 0.35);
+    for (let s = -2; s <= 2; s++) { const q = Math.round(k) + s; if (q >= 0 && q < 92) hist[q] += wgt * Math.exp(-s * s / 1.5); }
+  }
+  let best = 0, sum = 0; for (let q = 0; q < 92; q++) { sum += hist[q]; if (hist[q] > hist[best]) best = q; }
+  if (!sum) return 0;
+  // the peak's own neighbourhood, for a sub-BPM estimate
+  const l = hist[best - 1] || 0, r = hist[best + 1] || 0, c = hist[best], off = (l + r - 2 * c) ? 0.5 * (l - r) / (l - 2 * c + r) : 0;
+  const cand = 80 + best + off, conf = hist[best] * 5 / sum;
+  if (!T.bpm || (conf > 0.55 && Math.abs(cand - T.bpm) > 6)) T.bpm = cand; else T.bpm += (cand - T.bpm) * 0.2;
+  T.conf += (conf - T.conf) * 0.3;
+  T.period = 60000 / T.bpm;
+  let err = ((now - T.phase0) % T.period + T.period) % T.period; if (err > T.period / 2) err -= T.period;
+  T.phase0 += err * (Math.abs(err) < T.period * 0.25 ? 0.35 : 0.1); // nudge the clock toward this hit
+  return T.conf > 0.3 ? Math.round(T.bpm) : 0;
+}
 function updateAudioAnalysis(dt) {
   const A = STATE.audio;
   if (!AUDIO.analyser || !AUDIO.ctx || AUDIO.ctx.state !== 'running') {
@@ -6230,6 +6284,7 @@ function updateAudioAnalysis(dt) {
     A.beat = Math.max(A.beat, targetBeat);
     const interval = now - AUDIO.lastBeatAt;
     AUDIO.lastBeatAt = now;
+    A.hit = Math.max(A.hit || 0, rawBeat); // V2.7: the raw hit, whatever the SYNC cap (zen/chill), for the mascots & body effects
     if (interval > 280 && interval < 1100) {
       A.beatTimes.push(interval);
       if (A.beatTimes.length > 10) A.beatTimes.shift();
@@ -6237,8 +6292,12 @@ function updateAudioAnalysis(dt) {
       const med = sorted[sorted.length >> 1];
       A.bpm = Math.round(60000 / med);
     }
+    const tb = v27TempoOnset(now, flux); // V2.7: steadier tempo (all onset pairs, folded into 80–170 BPM, phase-locked)
+    if (tb) A.bpm = tb;
     // Auto-beat A/B camera cut!
-    if (STATE.ab.autoBeat && STATE.camA.active && STATE.camB.active) {
+    // V2.7: only the hits that fall on the tempo grid count, so the cut lands on the bar (off-beats are ignored)
+    const onGrid = !(TEMPO.period && TEMPO.conf > 0.3) || (() => { const ph = (((now - TEMPO.phase0) / TEMPO.period) % 1 + 1) % 1; return ph < 0.2 || ph > 0.8; })();
+    if (STATE.ab.autoBeat && STATE.camA.active && STATE.camB.active && onGrid) {
       STATE.ab.beatCounter++;
       if (STATE.ab.beatCounter % 4 === 0) {
         STATE.ab.crossfader = STATE.ab.crossfader < 50 ? 100 : 0;
@@ -6252,6 +6311,8 @@ function updateAudioAnalysis(dt) {
     }
   }
   A.beat *= Math.exp(-dt * (A.beatDecay ?? 4.6));
+  A.hit = (A.hit || 0) * Math.exp(-dt * 9);
+  if (TEMPO.period) A.beatPhase = (((now - TEMPO.phase0) / TEMPO.period) % 1 + 1) % 1;
 
   // Mic & External meters
   if (AUDIO.micAnalyser && AUDIO.micData) {
@@ -13408,7 +13469,8 @@ const EXP = {
 
 function updateExpDot() {
   const any = EXP.ai.enabled || EXP.comp.enabled || EXP.ascii.enabled || EXP.brush.enabled || EXP.clones || EXP.comic || EXP.freeze.enabled ||
-    (typeof V2FX !== 'undefined' && (V2FX.mirror || V2FX.liquid || V2FX.mosaic || V2FX.super8 || V2FX.bubbles || V2FX.duotone));
+    (typeof V2FX !== 'undefined' && (V2FX.mirror || V2FX.liquid || V2FX.mosaic || V2FX.super8 || V2FX.bubbles || V2FX.duotone)) ||
+    (typeof SNOW !== 'undefined' && (SNOW.on || DUST.on || FX3D.rings || FX3D.disco));
   $('dotExp')?.classList.toggle('live', any);
 }
 
@@ -13736,8 +13798,8 @@ function voxPose(t, i, beat, energy, dancing) {
 const VOXCLOCK = { last: 0, real: 0, period: 0.5, iv: [], k: 0, lastB: 0, frame: -1, lastLoud: -1e9, phase: 0, silent: 99 };
 function voxClockTick(now) {
   const C = VOXCLOCK; if (C.frame === now) return C; C.frame = now;
-  const A = STATE.audio, b = A.beat || 0;
-  if (b > 0.6 && C.lastB <= 0.6) {
+  const A = STATE.audio, b = A.hit != null ? A.hit : (A.beat || 0); // V2.7: raw hit, so it also grooves in ZEN / CHILL
+  if (b > 0.5 && C.lastB <= 0.5) {
     const dt = now - C.real; C.real = now;
     if (dt > 0.25 && dt < 1.5) { C.iv.push(dt); if (C.iv.length > 9) C.iv.shift(); }
     const s = C.iv.slice().sort((a, c) => a - c), med = s.length ? s[s.length >> 1] : 0.5;
@@ -13866,7 +13928,8 @@ function drawCompanions(ctx, w, h, t) {
   // V2.4 · reactions: little notes fly up on the beat, and a backflip-spin now and then on a big drop
   const RX = drawCompanions.rx || (drawCompanions.rx = { notes: [], spin: [], lastB: 0, lastSpinAt: -1e9, lastNoteAt: 0 });
   const nowS = performance.now() / 1000, reactOn = C.react !== false && (!!VOX_BUILD[C.type] || C.party);
-  const rising = beat > 0.62 && RX.lastB <= 0.62; RX.lastB = beat;
+  const hit = STATE.audio.hit != null ? STATE.audio.hit : beat; // V2.7: raw hit (the SYNC cap used to hide every beat in ZEN / CHILL)
+  const rising = hit > 0.5 && RX.lastB <= 0.5; RX.lastB = hit;
   if (reactOn && rising) {
     if (nowS - RX.lastNoteAt > 0.32) {
       RX.lastNoteAt = nowS;
@@ -13876,15 +13939,19 @@ function drawCompanions(ctx, w, h, t) {
       RX.notes.push({ i: Math.floor(Math.random() * n), t0: nowS, g: glyphs[Math.floor(Math.random() * glyphs.length)], dx: (Math.random() - 0.5) * 1.2, hue: Math.random() });
       if (RX.notes.length > 14) RX.notes.shift();
     }
-    const big = beat > 0.9 && (bass || 0) > 0.55;
+    const big = hit > 0.85 && (bass || 0) / (STATE.audio.intensity || 0.58) > 0.7;
     if (big && nowS - RX.lastSpinAt > 7 && Math.random() < 0.45) { RX.lastSpinAt = nowS; RX.spin = [Math.floor(Math.random() * n), nowS]; }
   }
   ctx.save();
   for (let i = 0; i < n; i++) {
     const ph = (i / n) * Math.PI * 2;
-    let cx, cy;
+    let cx, cy, anch = null;
     const isVox = !!VOX_BUILD[C.type];
-    if (C.layout === 'dance') {
+    if (C.layout === 'head' || C.layout === 'shoulder') {
+      // 🎩 V2.7 · on you: sits on your head (or your shoulders) and follows you with a springy delay
+      anch = v27Anchor(C.layout, i, n, w, h, t);
+      cx = anch.x; cy = anch.y;
+    } else if (C.layout === 'dance') {
       // 🕺 « sur scène » : alignés en bas de l'image, ils dansent sur le beat
       cx = w * (n === 1 ? 0.84 : 0.1 + 0.8 * (i / Math.max(1, n - 1)));
       cy = h * 0.72 - beat * 6;
@@ -13907,11 +13974,14 @@ function drawCompanions(ctx, w, h, t) {
     const sz = baseSz * (0.85 + 0.18 * Math.sin(t * 3 + i) + beat * 0.25);
     if (isVox) {
       // voxel mascots: no canvas shadow (too costly per cube), a soft floor glow instead
-      const vs = baseSz * (C.layout === 'dance' ? 3.1 : 1.9);
+      const vs = anch ? anch.s * (C.layout === 'head' && i === 0 ? 1.35 : 1.0) * (C.size / 100) : baseSz * (C.layout === 'dance' ? 3.1 : 1.9);
+      if (anch) cy = anch.y - vs * 0.34 - (C.layout === 'head' && i === 0 && SNOW.on && SNOW.dP ? SNOW.dP[Math.max(0, Math.min(95, Math.floor(cx / (w / 96))))] || 0 : 0); // feet on your head / shoulder (on top of the snow)
       ctx.save();
-      const gl = ctx.createRadialGradient(cx, cy + vs * 0.46, 0, cx, cy + vs * 0.46, vs * 0.5);
-      gl.addColorStop(0, (i % 2 ? violet : accent) + '55'); gl.addColorStop(1, 'transparent');
-      ctx.fillStyle = gl; ctx.fillRect(cx - vs * 0.6, cy + vs * 0.2, vs * 1.2, vs * 0.5);
+      if (!anch) {
+        const gl = ctx.createRadialGradient(cx, cy + vs * 0.46, 0, cx, cy + vs * 0.46, vs * 0.5);
+        gl.addColorStop(0, (i % 2 ? violet : accent) + '55'); gl.addColorStop(1, 'transparent');
+        ctx.fillStyle = gl; ctx.fillRect(cx - vs * 0.6, cy + vs * 0.2, vs * 1.2, vs * 0.5);
+      }
       const energy = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.6);
       const kind = C.party ? ['neko', 'moko', 'hibou'][i % 3] : C.type; // 🎉 MOKO PARTY = one of each
       // party: they always dance, even in silence (a gentle groove at 120 BPM)
@@ -13920,7 +13990,14 @@ function drawCompanions(ctx, w, h, t) {
       // 👀 they look toward you (your head with the AI cut-out), else toward the middle of the frame
       if (i === 0) { RX.headX = null; try { if (EXP.ai.hasRealMask && typeof v26HeadPos === 'function') { const hp = v26HeadPos(w, h); if (hp) RX.headX = hp.x; } } catch (_) {} }
       const lookX = Math.max(-1, Math.min(1, ((RX.headX != null ? RX.headX : w / 2) - cx) / (w * 0.35)));
-      const pose = voxChoreo(t, i, kind, C.party ? Math.max(energy, 0.7) : energy, { party: C.party, lookX, mirror: n > 1 && i % 2 === 1 });
+      const pose = voxChoreo(t, i, kind, C.party ? Math.max(energy, 0.7) : energy, { party: C.party, lookX: anch ? 0 : lookX, mirror: n > 1 && i % 2 === 1 });
+      if (anch) { // you move → it leans against the movement, flails its arms and grabs back on
+        const sp = Math.hypot(anch.vx, anch.vy) / (w * 0.6);
+        pose.roll = (pose.roll || 0) + Math.max(-0.6, Math.min(0.6, -anch.vx / (w * 1.2)));
+        pose.sq = (pose.sq || 0) + Math.max(-0.25, Math.min(0.25, anch.vy / (h * 1.5)));
+        if (sp > 0.25) { const f = Math.min(1, (sp - 0.25) * 2); pose.parts.armL.rz = -1.2 - f * 1.4 + Math.sin(nowS * 22) * 0.5 * f; pose.parts.armR.rz = 1.2 + f * 1.4 - Math.sin(nowS * 22 + 1) * 0.5 * f; }
+        pose.bodyY = Math.min(pose.bodyY || 0, 1.5); // stays seated, small hops only
+      }
       if (reactOn && RX.spin.length && RX.spin[0] === i) { // 🌀 spin + jump on the drop
         const k = (nowS - RX.spin[1]) / 0.9;
         if (k >= 0 && k < 1) { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pose.yaw += e * Math.PI * 2; pose.bodyY += Math.sin(k * Math.PI) * 5; pose.parts.armL.rz = -2.6; pose.parts.armR.rz = 2.6; }
@@ -14229,6 +14306,7 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
     ctx.restore();
   }
 
+  if ((SNOW.on || DUST.on || FX3D.rings || FX3D.disco) && typeof v27CamFx === 'function') { try { v27CamFx(ctx, w, h, t, dt); } catch (e) { console.warn('[noël caméra]', e); } }
   if (EXP.comp.enabled) drawCompanions(ctx, w, h, t);
 
   // 4. Pro Live Neon Strokes + Floating Stardust Brush (up to 8,000 pts, 4s / 12s / Permanent!)
@@ -15717,7 +15795,39 @@ function initV75Community() {
   $('expCompType').onchange = e => { EXP.comp.type = e.target.value; };
   if ($('expCompHat')) $('expCompHat').onchange = e => { EXP.comp.hat = e.target.value; };
   if ($('expCompReact')) $('expCompReact').onchange = e => { EXP.comp.react = e.target.checked; };
-  $('expCompLayout').onchange = e => { EXP.comp.layout = e.target.value; };
+  $('expCompLayout').onchange = e => {
+    EXP.comp.layout = e.target.value;
+    if (e.target.value === 'head' || e.target.value === 'shoulder') v26NeedPerson(e.target.value === 'head' ? '🎩 MOKO sur ta tête' : '🦜 Sur tes épaules');
+  };
+  // 🎄 V2.7 · Noël caméra
+  const v27SetCamFx = (key, on) => {
+    (key === 'snow' ? SNOW : DUST).on = on;
+    const box = $(key === 'snow' ? 'v27SnowOn' : 'v27DustOn'); if (box) box.checked = on;
+    if (on) v26NeedPerson(key === 'snow' ? '❄ La neige sur toi' : '🫳 Les particules');
+    else if (key === 'snow') { SNOW.flakes = []; SNOW.clumps = []; SNOW.dP = null; }
+    updateExpDot();
+  };
+  window.__v27SetCamFx = v27SetCamFx;
+  if ($('v27SnowOn')) $('v27SnowOn').onchange = e => v27SetCamFx('snow', e.target.checked);
+  if ($('v27DustOn')) $('v27DustOn').onchange = e => v27SetCamFx('dust', e.target.checked);
+  if ($('v27RingsOn')) $('v27RingsOn').onchange = e => { FX3D.rings = e.target.checked; if (FX3D.rings) v26NeedPerson('💫 Les anneaux 3D'); updateExpDot(); };
+  if ($('v27DiscoOn')) $('v27DiscoOn').onchange = e => { FX3D.disco = e.target.checked; updateExpDot(); };
+  window.__v27XmasPack = (force) => {
+    const on = force != null ? force : !(SNOW.on && EXP.comp.enabled && EXP.comp.layout === 'head');
+    v27SetCamFx('snow', on);
+    if (on) {
+      Object.assign(EXP.comp, { enabled: true, type: 'moko', layout: 'head', count: 1, hat: 'santa' });
+      $('expCompEnabled').checked = true; $('expCompType').value = 'moko'; $('expCompLayout').value = 'head';
+      if ($('expCompHat')) $('expCompHat').value = 'santa';
+      if ($('expCompCount')) { $('expCompCount').value = 1; $('expCompCountOut').textContent = '1'; }
+      $('expSimpleCompBtn')?.classList.add('active');
+    } else if (EXP.comp.layout === 'head') { EXP.comp.layout = 'dance'; $('expCompLayout').value = 'dance'; }
+    updateExpDot();
+    showToast(on ? '🎄 Neige + MOKO sur ta tête ! Bouge pour faire tomber la neige 😜' : '🎄 Pack Noël coupé');
+  };
+  if ($('v27XmasPack')) $('v27XmasPack').onclick = () => window.__v27XmasPack();
+  // 🎄 welcome: « Joue avec ta caméra » = camera + mic, then snow + MOKO on your head
+  if ($('v27PlayCamBtn')) $('v27PlayCamBtn').onclick = () => { $('goDirectCamMicBtn')?.click(); setTimeout(() => window.__v27XmasPack(true), 450); };
   bindSlider('expCompCount', 'expCompCountOut', v => EXP.comp.count = v, v => String(v));
   bindSlider('expCompSize', 'expCompSizeOut', v => EXP.comp.size = v);
 
@@ -17187,7 +17297,13 @@ function initV2Creative() {
       showToast(on ? '🐒 MOKO danse sur ton son ! (change-le en NEKO 🐈‍⬛ ou HIBOU 🦉 dans 🧪 EXP)' : '🐒 MOKO se repose');
     };
     strip.insertBefore(moko, reset);
-    setInterval(sync, 800);
+    // 🎄 V2.7 · Noël caméra: snow that settles on you + MOKO on your head, one tap
+    const xmas = document.createElement('button');
+    xmas.type = 'button'; xmas.className = 'look-chip look-moko'; xmas.innerHTML = '🎄 NOËL';
+    xmas.title = 'La neige se pose sur toi et MOKO s’assoit sur ta tête (caméra). Bouge pour la faire tomber !';
+    xmas.onclick = () => window.__v27XmasPack && window.__v27XmasPack();
+    strip.insertBefore(xmas, reset);
+    setInterval(() => { sync(); xmas.classList.toggle('active', !!SNOW.on); }, 800);
   }
 
   // ✦ V2.4 · MENU RADIAL — clic droit (sans glisser) sur l'image, ou appui long au doigt : MOKO au centre, 8 actions en cercle
@@ -17290,6 +17406,278 @@ function initV2Creative() {
       e.preventDefault(); const r = cv.getBoundingClientRect(); openRadial(r.left + r.width / 2, r.top + r.height / 2);
     }
   });
+}
+
+/* ═══ V2.7 · 🎄 NOËL CAMÉRA — des effets qui jouent avec TON corps (détourage IA local, rien n'est envoyé)
+   ❄ la neige se pose sur ta tête et tes épaules, et tombe quand tu bouges · 🫳 des particules que tu pousses
+   en bougeant · 🎩 MOKO s'assoit sur ta tête (ou sur tes épaules) et te suit, avec un salto sur le drop. ═══ */
+// ── your body, read once per frame from the AI mask: a small grid, the top outline, head & shoulders ──
+const BODY = { fid: -1, ok: false, w: 0, h: 0, GW: 0, GH: 0, cw: 1, ch: 1, cv: null, occ: null, prev: null, top: null, topPrev: null, head: null, shL: null, shR: null };
+function v27Body(w, h) {
+  const fid = renderFrame._last;
+  if (BODY.fid === fid && BODY.w === w && BODY.h === h) return BODY.ok ? BODY : null;
+  BODY.fid = fid; BODY.w = w; BODY.h = h;
+  if (!STATE.camA.active || !GL.outCamA) { BODY.ok = false; return null; }
+  v26Seg();
+  if (!EXP.ai.hasRealMask) { BODY.ok = false; return null; }
+  const GW = 96, GH = Math.max(24, Math.round(GW * h / w));
+  if (!BODY.cv || BODY.GW !== GW || BODY.GH !== GH) {
+    BODY.cv = _v26cv(GW, GH); BODY.occ = new Uint8Array(GW * GH); BODY.prev = new Uint8Array(GW * GH);
+    BODY.top = new Float32Array(GW).fill(-1); BODY.topPrev = new Float32Array(GW).fill(-1); BODY.GW = GW; BODY.GH = GH;
+  }
+  const g = BODY.cv.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.clearRect(0, 0, GW, GH);
+  drawCamMask(g, GW, GH);
+  let d; try { d = g.getImageData(0, 0, GW, GH).data; } catch (_) { BODY.ok = false; return null; }
+  const sw = BODY.prev; BODY.prev = BODY.occ; BODY.occ = sw;
+  const occ = BODY.occ; let n = 0;
+  for (let i = 0; i < GW * GH; i++) { const o = d[i * 4 + 3] > 128 ? 1 : 0; occ[i] = o; n += o; }
+  BODY.cw = w / GW; BODY.ch = h / GH;
+  BODY.topPrev.set(BODY.top);
+  let minT = 1e9, minC = -1;
+  for (let c = 0; c < GW; c++) {
+    let r = 0; while (r < GH && !occ[r * GW + c]) r++;
+    const y = r < GH ? r * BODY.ch : -1; BODY.top[c] = y;
+    if (y >= 0 && y < minT) { minT = y; minC = c; }
+  }
+  BODY.ok = n > GW * GH * 0.01 && minC >= 0;
+  if (!BODY.ok) return null;
+  let l = minC, r = minC; const lim = minT + h * 0.07;
+  while (l > 0 && BODY.top[l - 1] >= 0 && BODY.top[l - 1] < lim) l--;
+  while (r < GW - 1 && BODY.top[r + 1] >= 0 && BODY.top[r + 1] < lim) r++;
+  BODY.head = { x: (l + r + 1) / 2 * BODY.cw, y: minT, w: Math.max((r - l + 1) * BODY.cw * 1.15, w * 0.07) };
+  const sh = x => { const c = Math.max(0, Math.min(GW - 1, Math.round(x / BODY.cw))); return BODY.top[c] >= 0 && BODY.top[c] > minT + BODY.head.w * 0.4 ? { x, y: BODY.top[c] } : null; };
+  BODY.shL = sh(BODY.head.x - BODY.head.w * 0.78); BODY.shR = sh(BODY.head.x + BODY.head.w * 0.78);
+  return BODY;
+}
+const _bodyAt = (B, x, y) => { const c = Math.floor(x / B.cw), r = Math.floor(y / B.ch); return c >= 0 && r >= 0 && c < B.GW && r < B.GH ? B.occ[r * B.GW + c] : 0; };
+
+// ── ❄ NEIGE QUI SE POSE SUR TOI ──
+const SNOW = { on: false, flakes: [], clumps: [], dP: null, dG: null, N: 0, W: 0, H: 0 };
+function v27Snow(ctx, w, h, t, dt) {
+  const B = v27Body(w, h), NC = 96, U = w / 1080, phone = Math.min(innerWidth, innerHeight) < 600;
+  if (!SNOW.dP || SNOW.W !== w || SNOW.H !== h) { SNOW.dP = new Float32Array(NC); SNOW.dG = new Float32Array(NC); SNOW.W = w; SNOW.H = h; SNOW.flakes = []; SNOW.clumps = []; }
+  const cw = w / NC, dP = SNOW.dP, dG = SNOW.dG, safe = STATE.master.safeMode;
+  const target = phone ? 170 : 300;
+  // new flakes (a little more on the beat)
+  let spawn = target * dt / 4.5 * (1 + (STATE.audio.beat || 0) * 0.6);
+  while (spawn > 0 && SNOW.flakes.length < target * 1.2) {
+    if (spawn < 1 && Math.random() > spawn) break; spawn--;
+    const z = 0.35 + Math.random() * 0.65; // depth: the near ones are big and fast
+    SNOW.flakes.push({ x: Math.random() * w, y: -10 * U, z, r: (1.2 + z * 3.3) * U, vy: h * (0.05 + z * 0.09), ph: Math.random() * 7, sw: (8 + Math.random() * 22) * U });
+  }
+  const surfP = c => { if (!B) return -1; const bc = Math.min(B.GW - 1, Math.floor(c * B.GW / NC)); return B.top[bc]; };
+  const capP = h * 0.032, capG = h * 0.035, wind = Math.sin(t * 0.17) * 14 * U;
+  // flakes fall, land on you (only the near ones, so it looks like they come down in front of you) or on the ground
+  for (let i = SNOW.flakes.length - 1; i >= 0; i--) {
+    const f = SNOW.flakes[i];
+    f.y += f.vy * dt; f.x += (Math.sin(t * 1.3 + f.ph) * f.sw + wind) * dt;
+    if (f.x < 0) f.x += w; else if (f.x > w) f.x -= w;
+    const c = Math.max(0, Math.min(NC - 1, Math.floor(f.x / cw))), sp = surfP(c);
+    if (f.z > 0.42 && sp >= 0 && f.y >= sp - dP[c] && f.y < sp + h * 0.05) { // a flake also feeds its neighbours, so the cap grows fast and round
+      const add = f.r * 2.4; dP[c] = Math.min(capP, dP[c] + add);
+      if (c > 0 && surfP(c - 1) >= 0) dP[c - 1] = Math.min(capP, dP[c - 1] + add * 0.5);
+      if (c < NC - 1 && surfP(c + 1) >= 0) dP[c + 1] = Math.min(capP, dP[c + 1] + add * 0.5);
+      SNOW.flakes.splice(i, 1); continue;
+    }
+    if (f.y >= h - dG[c]) { dG[c] = Math.min(capG, dG[c] + f.r * 0.35); SNOW.flakes.splice(i, 1); }
+  }
+  // you move → the snow falls off you (and if you leave a spot, it falls too)
+  if (B) {
+    for (let c = 0; c < NC; c++) {
+      if (dP[c] < 0.5) continue;
+      const bc = Math.min(B.GW - 1, Math.floor(c * B.GW / NC)), now = B.top[bc], was = B.topPrev[bc];
+      const jump = now < 0 ? 1 : was < 0 ? 0 : Math.max(0, (Math.abs(now - was) - h * 0.018) / (h * 0.03));
+      const steep = now >= 0 && c > 0 && c < NC - 1 ? Math.abs(surfP(c + 1) - surfP(c - 1)) / (2 * cw) : 0;
+      let lose = Math.min(1, jump) + (steep > 3 ? dt * 0.8 : 0); // very steep sides slowly shed their snow
+      if (safe) lose *= 0.6;
+      if (lose > 0.02) {
+        const amt = dP[c] * Math.min(1, lose), y0 = (was >= 0 ? was : now) - dP[c];
+        for (let k = 0; k < Math.min(3, 1 + amt / (4 * U)); k++) SNOW.clumps.push({ x: (c + Math.random()) * cw, y: y0, vx: (Math.random() - 0.5) * 60 * U, vy: -Math.random() * 40 * U, r: Math.max(1.5 * U, amt * 0.45), life: 2 });
+        dP[c] -= amt;
+      }
+    }
+  } else for (let c = 0; c < NC; c++) if (dP[c] > 0.5) { SNOW.clumps.push({ x: (c + 0.5) * cw, y: h * 0.4, vx: 0, vy: 0, r: dP[c] * 0.4, life: 2 }); dP[c] = 0; }
+  // soften the piles (snow rounds itself) and let the ground slowly melt so it never fills the frame
+  const tmp = dP.slice();
+  for (let c = 1; c < NC - 1; c++) { if (surfP(c) < 0) { dP[c] = 0; continue; } const m = (tmp[c - 1] + tmp[c + 1]) * 0.5; if (Math.abs(surfP(c - 1) - surfP(c)) < cw * 2 && Math.abs(surfP(c + 1) - surfP(c)) < cw * 2) dP[c] += (m - tmp[c]) * 0.08; }
+  for (let c = 0; c < NC; c++) dG[c] = Math.max(0, dG[c] - dt * 0.4 * U);
+  // falling clumps
+  for (let i = SNOW.clumps.length - 1; i >= 0; i--) {
+    const k = SNOW.clumps[i]; k.vy += h * 0.9 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.life -= dt;
+    const c = Math.max(0, Math.min(NC - 1, Math.floor(k.x / cw)));
+    if (k.y >= h - dG[c]) { dG[c] = Math.min(capG, dG[c] + k.r * 0.5); SNOW.clumps.splice(i, 1); continue; }
+    if (k.life <= 0) SNOW.clumps.splice(i, 1);
+  }
+  // ── draw ──
+  ctx.save(); ctx.globalCompositeOperation = 'source-over';
+  const pile = (depth, surfAt, shade) => { // one white path per run of snowy columns
+    let c = 0;
+    while (c < NC) {
+      while (c < NC && (depth[c] < 0.6 || surfAt(c) < 0)) c++;
+      if (c >= NC) break;
+      const a = c; while (c < NC && depth[c] >= 0.6 && surfAt(c) >= 0) c++;
+      const b = c - 1;
+      ctx.beginPath();
+      ctx.moveTo(a * cw, surfAt(a) + 2 * U);
+      for (let j = a; j <= b; j++) { const x = (j + 0.5) * cw, y = surfAt(j) - depth[j]; j === a ? ctx.lineTo(a * cw, y + depth[j] * 0.5) : 0; ctx.lineTo(x, y); }
+      ctx.lineTo((b + 1) * cw, surfAt(b) - depth[b] * 0.5);
+      for (let j = b; j >= a; j--) ctx.lineTo((j + 0.5) * cw, surfAt(j) + Math.min(6 * U, depth[j] * 0.4));
+      ctx.closePath();
+      const top = surfAt(a) - Math.max(...Array.from(depth.subarray(a, b + 1))), gr = ctx.createLinearGradient(0, top, 0, top + h * 0.05);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, shade);
+      ctx.fillStyle = gr; ctx.shadowColor = 'rgba(160,200,255,0.55)'; ctx.shadowBlur = 6 * U; ctx.fill();
+    }
+  };
+  ctx.lineJoin = 'round';
+  pile(dP, surfP, '#cfe0f5');
+  pile(dG, () => h, '#b9cde6');
+  ctx.shadowBlur = 0;
+  for (const k of SNOW.clumps) { ctx.globalAlpha = Math.min(1, k.life); ctx.fillStyle = '#f4f8ff'; ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, Math.PI * 2); ctx.fill(); }
+  for (const f of SNOW.flakes) {
+    ctx.globalAlpha = 0.45 + f.z * 0.5; ctx.fillStyle = '#ffffff';
+    if (f.r < 2.2 * U) ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
+// ── 🫳 PARTICULES QUE TU POUSSES ──
+const DUST = { on: false, p: [], W: 0, H: 0 };
+function v27Dust(ctx, w, h, t, dt) {
+  const B = v27Body(w, h), U = w / 1080, phone = Math.min(innerWidth, innerHeight) < 600, N = phone ? 520 : 950;
+  if (DUST.W !== w || DUST.H !== h || DUST.p.length !== N) {
+    DUST.W = w; DUST.H = h;
+    DUST.p = Array.from({ length: N }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, s: 1.6 + Math.random() * 2.6, hue: [188, 275, 42, 320][Math.floor(Math.random() * 4)], ph: Math.random() * 7 }));
+  }
+  const fr = Math.pow(0.9, dt * 60), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), push = w * (STATE.master.safeMode ? 1.4 : 2.6);
+  for (const p of DUST.p) {
+    // a slow swirl when nobody touches them
+    const fx = Math.sin(p.y * 0.0042 / U + t * 0.35 + p.ph) * 18 * U, fy = Math.cos(p.x * 0.0037 / U - t * 0.28) * 12 * U - 6 * U;
+    p.vx += (fx - p.vx) * 0.02; p.vy += (fy - p.vy) * 0.02;
+    if (B && _bodyAt(B, p.x, p.y)) { // you are here: push the dust out of your outline, harder where you just moved
+      const e = Math.max(B.cw, B.ch) * 1.5;
+      let nx = _bodyAt(B, p.x - e, p.y) - _bodyAt(B, p.x + e, p.y), ny = _bodyAt(B, p.x, p.y - e) - _bodyAt(B, p.x, p.y + e);
+      if (!nx && !ny) { nx = p.x < B.head.x ? -1 : 1; ny = -0.3; }
+      const nl = Math.hypot(nx, ny) || 1, c = Math.floor(p.x / B.cw), r = Math.floor(p.y / B.ch), fresh = !B.prev[r * B.GW + c];
+      const k = (fresh ? push : push * 0.6) * dt * (0.7 + Math.random() * 0.6);
+      p.vx += nx / nl * k; p.vy += ny / nl * k;
+    }
+    if (!B && beat > 0.92) { const dx = p.x - w / 2, dy = p.y - h / 2, l = Math.hypot(dx, dy) || 1; p.vx += dx / l * 60 * U; p.vy += dy / l * 60 * U; } // no camera: a puff on the drop
+    p.vx *= fr; p.vy *= fr; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.x < 0) p.x += w; else if (p.x > w) p.x -= w;
+    if (p.y < 0) p.y += h; else if (p.y > h) p.y -= h;
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const p of DUST.p) {
+    const sp = Math.hypot(p.vx, p.vy), tw = 0.55 + 0.45 * Math.sin(t * 2.2 + p.ph);
+    const a = Math.min(1, (0.45 + tw * 0.35 + beat * 0.2) * (1 + Math.min(1.5, sp / (300 * U))));
+    if (sp > 160 * U) { // fast: a little streak, like sand or smoke
+      const l = Math.min(26 * U, sp * 0.04);
+      ctx.strokeStyle = `hsla(${p.hue},100%,72%,${a})`; ctx.lineWidth = p.s * U * 1.4;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / sp * l, p.y - p.vy / sp * l); ctx.stroke();
+    } else { ctx.fillStyle = `hsla(${p.hue},100%,74%,${a})`; const r = p.s * U * 1.3; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
+  }
+  ctx.restore();
+}
+// ── 💫 ANNEAUX 3D AUTOUR DE TOI (they pass behind you: your cut-out is drawn back over the far half) ──
+const FX3D = { rings: false, disco: false, spin: 0, ballYaw: 0 };
+function v27Rings(ctx, w, h, t, dt) {
+  const B = v27Body(w, h), m = Math.min(w, h), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8);
+  const hd = B ? B.head : { x: w / 2, y: h * 0.28, w: m * 0.22 };
+  const cx = hd.x, cy = hd.y + hd.w * 1.35, R0 = Math.max(hd.w * 1.5, m * 0.26) * (1 + beat * 0.08);
+  FX3D.spin += dt * (0.9 + en * 2.2);
+  const F = R0 * 4, segs = [];
+  const RINGS = [[0, 0.28, 190, 1], [-hd.w * 0.55, -0.22, 285, -1.25], [hd.w * 1.1, 0.12, 45, 0.8]];
+  RINGS.forEach(([dy, tilt, hue, dir], r) => {
+    const R = R0 * (1 - r * 0.08), N = 72, a0 = FX3D.spin * dir + r * 2.1;
+    const P = A => { const x = Math.cos(A) * R, z = Math.sin(A) * R, y = dy + z * tilt; const s = F / (F + z); return [cx + x * s, cy + y * s, z, s]; };
+    for (let k = 0; k < N; k++) { // a continuous thin ring + a few bright comets running along it
+      const a = a0 + k / N * Math.PI * 2, p1 = P(a), p2 = P(a + Math.PI * 2 / N * 1.05);
+      const comet = (k % 18), head = comet < 5 ? (5 - comet) / 5 : 0;
+      segs.push({ p1, p2, z: p1[2], hue: hue + Math.sin(k * 0.7) * 20, w: 0.45 + head * 2.2 });
+    }
+  });
+  const draw = list => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (const s of list) {
+      const near = (s.p1[3] - 0.8) / 0.4, lw = m * 0.006 * s.w * s.p1[3] * (1 + beat * 0.6);
+      ctx.strokeStyle = `hsla(${s.hue},100%,${60 + near * 15}%,${0.35 + near * 0.5})`; ctx.lineWidth = lw * 2.6;
+      ctx.beginPath(); ctx.moveTo(s.p1[0], s.p1[1]); ctx.lineTo(s.p2[0], s.p2[1]); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${0.5 + near * 0.4})`; ctx.lineWidth = lw * 0.8; ctx.stroke();
+    }
+    ctx.restore();
+  };
+  draw(segs.filter(s => s.z < 0).sort((a, b) => a.z - b.z));
+  if (B) v26PersonOver(ctx, 0, 0, w, h); // you, back in front of the far half of the rings
+  draw(segs.filter(s => s.z >= 0).sort((a, b) => a.z - b.z));
+}
+// ── 🪩 BOULE DISCO 3D (its light spots sweep the room, and you) ──
+function v27Disco(ctx, w, h, t, dt) {
+  const m = Math.min(w, h), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5);
+  FX3D.ballYaw += dt * (0.5 + en * 0.8);
+  const bx = w * 0.5, by = h * 0.1 + Math.sin(t * 0.8) * m * 0.006, R = m * 0.11, yaw = FX3D.ballYaw, tl = 0.35;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(200,210,230,0.6)'; ctx.lineWidth = Math.max(1, m * 0.002); ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, by - R); ctx.stroke();
+  // light spots first (behind the ball), additive
+  ctx.globalCompositeOperation = 'lighter';
+  const NS = 44, hues = [190, 285, 45, 330, 160];
+  for (let k = 0; k < NS; k++) {
+    const ph = k * 2.399 + yaw, lat = ((k * 0.618) % 1);
+    const x = bx + Math.sin(ph) * w * 0.52, y = h * (0.2 + lat * 0.78), front = Math.cos(ph);
+    if (front < -0.2) continue;
+    const r = m * (0.03 + lat * 0.03) * (1 + beat * 0.4), al = Math.min(1, (0.45 + beat * 0.45 + en * 0.2) * Math.min(1, front + 0.2));
+    if (beat > 0.6) { // a thin beam from the ball on the beat
+      ctx.strokeStyle = `hsla(${hues[k % 5]},100%,75%,${(beat - 0.6) * 0.35})`; ctx.lineWidth = r * 0.5;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.6);
+    g.addColorStop(0, `rgba(255,255,255,${al})`); g.addColorStop(0.3, `hsla(${hues[k % 5]},100%,72%,${al * 0.8})`); g.addColorStop(0.55, `hsla(${hues[k % 5]},100%,60%,${al * 0.2})`); g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.75); ctx.fillRect(-r * 1.6, -r * 1.6, r * 3.2, r * 3.2); ctx.restore();
+  }
+  // the ball: a grid of mirror tiles, lit from the top-left, some flashing
+  ctx.globalCompositeOperation = 'source-over';
+  const LAT = 9, LON = 18, cyw = Math.cos(yaw), syw = Math.sin(yaw), ct = Math.cos(tl), st = Math.sin(tl);
+  const V = (la, lo) => { const x0 = Math.cos(la) * Math.sin(lo), y0 = Math.sin(la), z0 = Math.cos(la) * Math.cos(lo); const x1 = x0 * cyw + z0 * syw, z1 = -x0 * syw + z0 * cyw; return [x1, y0 * ct - z1 * st, y0 * st + z1 * ct]; };
+  ctx.fillStyle = '#1a1d2b'; ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < LAT; i++) for (let j = 0; j < LON; j++) {
+    const la0 = -Math.PI / 2 + i / LAT * Math.PI, la1 = la0 + Math.PI / LAT, lo0 = j / LON * Math.PI * 2, lo1 = lo0 + Math.PI * 2 / LON;
+    const c = V((la0 + la1) / 2, (lo0 + lo1) / 2); if (c[2] <= 0.02) continue;
+    const q = [V(la0, lo0), V(la0, lo1), V(la1, lo1), V(la1, lo0)];
+    const lit = Math.max(0, -c[0] * 0.5 + c[1] * 0.6 + c[2] * 0.6), sp = Math.pow(lit, 6), tw = (Math.sin(t * 7 + i * 3.1 + j * 1.7) > 0.93 || beat > 0.8 && (i * 7 + j) % 5 === 0) ? 1 : 0;
+    const L = 28 + lit * 45 + sp * 30 + tw * 40;
+    ctx.fillStyle = tw ? `hsl(${hues[(i + j) % 5]},90%,${Math.min(95, L)}%)` : `hsl(225,12%,${Math.min(96, L)}%)`;
+    ctx.beginPath(); q.forEach((p, n) => { const X = bx + p[0] * R * 0.96, Y = by - p[1] * R * 0.96; n ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.fill();
+  }
+  const hg = ctx.createRadialGradient(bx - R * 0.35, by - R * 0.4, 0, bx - R * 0.35, by - R * 0.4, R * 0.7);
+  hg.addColorStop(0, 'rgba(255,255,255,0.55)'); hg.addColorStop(1, 'transparent'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function v27CamFx(ctx, w, h, t, dt) {
+  dt = Math.min(0.1, Math.max(0.001, dt || 0.016));
+  if (FX3D.rings) v27Rings(ctx, w, h, t, dt);
+  if (FX3D.disco) v27Disco(ctx, w, h, t, dt); // after the rings: the spots also land on you
+  if (DUST.on) v27Dust(ctx, w, h, t, dt);
+  if (SNOW.on) v27Snow(ctx, w, h, t, dt);
+}
+// 🎩 where a companion sits on you (head / shoulders), with a springy follow so it wobbles when you move
+function v27Anchor(layout, i, n, w, h, t) {
+  const B = v27Body(w, h), RX = drawCompanions.rx || (drawCompanions.rx = {});
+  const A = (RX.anch = RX.anch || [])[i] || (RX.anch[i] = { x: w / 2, y: h * 0.3, vx: 0, vy: 0, s: w * 0.16, t: performance.now() });
+  let tx, ty, ts;
+  const head = B ? B.head : { x: w / 2, y: h * 0.3, w: Math.min(w, h) * 0.2 };
+  if (layout === 'head' && i === 0) { tx = head.x; ty = head.y; ts = head.w; }
+  else {
+    const left = layout === 'head' ? i % 2 === 1 : i % 2 === 0, sh = B ? (left ? B.shL : B.shR) : null;
+    tx = sh ? sh.x : head.x + (left ? -1 : 1) * head.w * 0.78; ty = sh ? sh.y : head.y + head.w * 1.25; ts = head.w * 0.62;
+    const row = Math.floor((layout === 'head' ? i - 1 : i) / 2); tx += (left ? -1 : 1) * row * head.w * 0.45;
+  }
+  const now = performance.now(), dt = Math.min(0.1, Math.max(0.001, (now - A.t) / 1000)); A.t = now;
+  const k = 70, d = 9, steps = Math.max(1, Math.ceil(dt / 0.012)), hs = dt / steps;
+  for (let s = 0; s < steps; s++) { A.vx += ((tx - A.x) * k - A.vx * d) * hs; A.vy += ((ty - A.y) * k - A.vy * d) * hs; A.x += A.vx * hs; A.y += A.vy * hs; }
+  if (Math.abs(tx - A.x) > w * 0.4 || Math.abs(ty - A.y) > h * 0.4) { A.x = tx; A.y = ty; A.vx = A.vy = 0; } // a big jump: just teleport
+  A.s += (ts - A.s) * Math.min(1, dt * 4);
+  return A;
 }
 
 /* ═══ V2.7 · 💎 CRISTAUX HÉROS DE L'ACCUEIL — un vrai amas de quartz 3D et un diamant taillé :
@@ -17514,19 +17902,19 @@ function initV27WelcomeMoko() {
   const FR = {
     hi: 'Salut ! Moi c’est MOKO 👋', pick: 'Choisis comment tu veux commencer 👇',
     goDirectCamMicBtn: 'Tu te filmes et tu chantes en direct 🎤', goDirectDawBtn: 'Ton son vient de l’ordi : Ableton, YouTube, Spotify… 🎧',
-    v80DemoBtn: 'Pas de caméra ? Regarde d’abord la démo ✨', goDirectSilentBtn: 'Entre tranquille, rien ne s’allume 🤫',
+    v27PlayCamBtn: 'Allume ta caméra : je m’assois sur ta tête et il neige sur toi ! 🎄', v80DemoBtn: 'Pas de caméra ? Regarde d’abord la démo ✨', goDirectSilentBtn: 'Entre tranquille, rien ne s’allume 🤫',
     welcomeTourBtn: 'Je te fais visiter en 30 s, suis-moi !', simple: 'Parfait pour commencer. Tu pourras tout ouvrir plus tard 🌱',
     pro: 'Tous les boutons, tous les effets. Accroche-toi 😎',
-    tips: ['Tout reste sur ton appareil, rien n’est envoyé 🔒', 'Tu peux glisser un MP3 sur la fenêtre 🎵', 'Pas de watermark, c’est ton clip ✨', 'Mes potes NEKO et HIBOU dansent aussi 🐈‍⬛🦉'],
+    tips: ['Tout reste sur ton appareil, rien n’est envoyé 🔒', 'Tu peux glisser un MP3 sur la fenêtre 🎵', 'Pas de watermark, c’est ton clip ✨', 'Mes potes NEKO et HIBOU dansent aussi 🐈‍⬛🦉', 'Le studio monte ta scène tout seul… mais le vrai fun, c’est d’expérimenter 😜', 'Bouge devant la caméra : la neige tombe, les particules s’écartent 🫳'],
     tickle: ['Hé, ça chatouille ! 😆', 'Encore ! 🌀', 'Whoaaa 🤸', 'T’as vu ma pirouette ? 😎']
   };
   const EN = {
     hi: 'Hi! I’m MOKO 👋', pick: 'Pick how you want to start 👇',
     goDirectCamMicBtn: 'Film yourself and sing live 🎤', goDirectDawBtn: 'Your sound comes from the computer: Ableton, YouTube, Spotify… 🎧',
-    v80DemoBtn: 'No camera? Watch the demo first ✨', goDirectSilentBtn: 'Come in quietly, nothing turns on 🤫',
+    v27PlayCamBtn: 'Turn on your camera: I sit on your head and it snows on you! 🎄', v80DemoBtn: 'No camera? Watch the demo first ✨', goDirectSilentBtn: 'Come in quietly, nothing turns on 🤫',
     welcomeTourBtn: 'I’ll show you around in 30 s, follow me!', simple: 'Perfect to start. You can open everything later 🌱',
     pro: 'Every button, every effect. Hold on 😎',
-    tips: ['Everything stays on your device, nothing is uploaded 🔒', 'You can drop an MP3 on the window 🎵', 'No watermark, it’s your clip ✨', 'My friends NEKO and HIBOU dance too 🐈‍⬛🦉'],
+    tips: ['Everything stays on your device, nothing is uploaded 🔒', 'You can drop an MP3 on the window 🎵', 'No watermark, it’s your clip ✨', 'My friends NEKO and HIBOU dance too 🐈‍⬛🦉', 'The studio builds your scene by itself… but the real fun is to experiment 😜', 'Move in front of the camera: snow falls off, particles part 🫳'],
     tickle: ['Hey, that tickles! 😆', 'Again! 🌀', 'Whoaaa 🤸', 'Did you see my spin? 😎']
   };
   const L = () => ((typeof STATE !== 'undefined' && STATE.lang) || document.documentElement.lang || 'fr') === 'fr' ? FR : EN;
@@ -17546,7 +17934,7 @@ function initV27WelcomeMoko() {
   // 💬 explain what each button does
   const explain = (el, key) => { if (!el) return; const go = () => { const r = el.getBoundingClientRect(), m = cv.getBoundingClientRect(); W.look = [Math.max(-1, Math.min(1, (r.left + r.width / 2 - m.left - m.width / 2) / 360)), 0.6]; speak(L()[key]); hop(); };
     el.addEventListener('pointerenter', go); el.addEventListener('focus', go); };
-  ['goDirectCamMicBtn', 'goDirectDawBtn', 'v80DemoBtn', 'goDirectSilentBtn', 'welcomeTourBtn'].forEach(id => explain($(id), id));
+  ['goDirectCamMicBtn', 'goDirectDawBtn', 'v80DemoBtn', 'goDirectSilentBtn', 'welcomeTourBtn', 'v27PlayCamBtn'].forEach(id => explain($(id), id));
   explain(card.querySelector('[data-pick-profile="simple"]'), 'simple');
   explain(card.querySelector('[data-pick-profile="pro"]'), 'pro');
   box.querySelector('.wmoko-hit').addEventListener('click', () => {
