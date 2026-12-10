@@ -2315,6 +2315,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <div class="ctrl-row grid3">
             <button id="camAStartBtn" class="btn primary sm">▶ ACTIVER</button>
             <button id="camAFileBtn" class="btn sm">📁 VIDÉO/IMG</button>
+            <button id="camAScreenBtn" class="btn sm" style="grid-column:1/-1" title="Filme un écran, une fenêtre ou un onglet comme si c’était une caméra : jeu, logiciel, tuto, visuels…">🖥 FILMER UN ÉCRAN</button>
             <button id="camAStopBtn" class="btn sm">■ STOP</button>
           </div>
           <div id="camAFusionBox" style="padding:7px;border-radius:6px;background:rgba(56,242,255,0.06);border:1px solid var(--line-hi);display:flex;flex-direction:column;gap:6px">
@@ -2422,6 +2423,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <div class="ctrl-row grid3">
             <button id="camBStartBtn" class="btn primary sm">▶ ACTIVER</button>
             <button id="camBFileBtn" class="btn sm">📁 VIDÉO/IMG</button>
+            <button id="camBScreenBtn" class="btn sm" style="grid-column:1/-1" title="Filme un écran, une fenêtre ou un onglet comme si c’était une caméra : jeu, logiciel, tuto, visuels…">🖥 FILMER UN ÉCRAN</button>
             <button id="camBStopBtn" class="btn sm">■ STOP</button>
           </div>
           <div class="ctrl-row grid3">
@@ -2771,6 +2773,10 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
               <option value="auto" selected>📅 Selon la saison</option>
               <option value="santa">🎅 Bonnet de Noël</option>
               <option value="party">🥳 Chapeau de fête</option>
+              <option value="cap">🧢 Casquette</option>
+              <option value="wizard">🧙 Chapeau de sorcier</option>
+              <option value="crown">👑 Couronne</option>
+              <option value="halo">😇 Auréole</option>
               <option value="none">— Sans bonnet</option>
             </select>
           </div>
@@ -2822,6 +2828,10 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <label class="toggle-line" title="Une boule à facettes en 3D en haut de l’image : ses reflets colorés balaient la pièce et toi, plus fort sur le beat">
             <span>🪩 Boule disco 3D</span>
             <input type="checkbox" id="v27DiscoOn" />
+          </label>
+          <label class="toggle-line" title="Le monde 3D tourne doucement quand tu bouges la tête, comme si l’écran était une fenêtre (détourage IA)">
+            <span>🪟 Fenêtre 3D : le monde suit ta tête</span>
+            <input type="checkbox" id="v28ParaOn" />
           </label>
           <button type="button" class="btn ghost" id="v27XmasPack" style="width:100%;margin-top:4px" title="Neige + MOKO avec son bonnet sur ta tête">🎄 Pack Noël : neige + MOKO sur ma tête</button>
         </div>
@@ -6465,6 +6475,7 @@ function stopCamera(slot, silent = false) {
   cam.mediaEl = null;
   cam.sourceKind = 'none';
   cam.active = false;
+  if (cam.isScreen) { cam.isScreen = false; if (cam._mirrorBeforeScreen != null) { cam.mirror = cam._mirrorBeforeScreen; cam._mirrorBeforeScreen = null; } if (typeof v28SyncMirrorBtn === 'function') v28SyncMirrorBtn(slot); }
   $(slot === 'A' ? 'dotCamA' : 'dotCamB').classList.remove('live');
   updateSignalFlowBar();
   if (!silent) showToast(`CAM ${slot} ARRÊTÉE`);
@@ -9336,6 +9347,7 @@ function renderFrame(nowMs) {
     STATE.pads.nova = Math.min(STATE.pads.nova, 0.25); // soft glow only, no flash ring
     if (typeof EXP !== 'undefined') EXP.freeze.enabled = false;
   }
+  if (typeof v28Parallax === 'function') { try { v28Parallax(dt); } catch (_) {} } // 🪟 V2.8: the 3D world follows your head
   STATE.world.yaw += (STATE.world.targetYaw - STATE.world.yaw) * (1 - Math.exp(-dt * 8));
   STATE.world.pitch += (STATE.world.targetPitch - STATE.world.pitch) * (1 - Math.exp(-dt * 8));
   if (STATE.world.zoomGoal != null) { // V2: smooth wheel / pinch zoom
@@ -13610,7 +13622,8 @@ function _voxModel(pal, build) {
     },
     box(p, x0, y0, z0, x1, y1, z1, col) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) api.add(p, x, y, z, typeof col === 'function' ? col(x, y, z) : col); },
     front(p, x, y, col) { let best = null; parts[p] && parts[p].forEach(v => { if (v[0] === x && v[1] === y && (!best || v[2] > best[2])) best = v; }); if (best) best[3] = col; return best; },
-    pivot(p, x, y, z) { piv[p] = [x, y, z]; }
+    pivot(p, x, y, z) { piv[p] = [x, y, z]; },
+    zAt(p, x, y) { let b = null; parts[p] && parts[p].forEach(v => { if (v[0] === x && v[1] === y && (b === null || v[2] > b)) b = v[2]; }); return b; } // V2.8: front depth (glasses)
   };
   build(api);
   if (_VOX_EXTRA) { Object.assign(pal, _VOX_EXTRA.pal); _VOX_EXTRA.build(api); }
@@ -13685,6 +13698,35 @@ const VOX_HATS = {
       for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= rr * rr + 0.6) V.add(p, x, y0 + k, z, ['pA', 'pB', 'pC'][Math.floor(k / 2) % 3]);
     }
     V.ell(p, 0, y0 + hgt + 1.4, 0, 1.2, 1.2, 1.2, 'pS');
+  } },
+  // V2.8 · the wardrobe of MOKO's secret cabin
+  crown: { pal: { crG: '#ffcf4a', crD: '#c9922a', crR: '#ff3f6e', crB: '#38f2ff' }, build: (V, p, y0, r) => {
+    const rr = r * 0.82, N = 40;
+    for (let a = 0; a < N; a++) {
+      const an = a / N * Math.PI * 2, x = Math.round(Math.cos(an) * rr), z = Math.round(Math.sin(an) * rr);
+      V.add(p, x, y0, z, 'crD'); V.add(p, x, y0 + 1, z, 'crG');
+      if (a % 5 === 0) { V.add(p, x, y0 + 2, z, 'crG'); V.add(p, x, y0 + 3, z, 'crG'); }
+    }
+    V.add(p, 0, y0 + 1, Math.round(rr) + 1, 'crR'); V.add(p, -2, y0 + 1, Math.round(rr), 'crB'); V.add(p, 2, y0 + 1, Math.round(rr), 'crB');
+  } },
+  cap: { pal: { capA: '#ff4fd8', capB: '#b8248f', capV: '#2a2140', capS: '#ffffff' }, build: (V, p, y0, r) => {
+    const R = Math.ceil(r);
+    for (let k = 0; k <= 2; k++) { const rr = r * (1 - k * 0.28); for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= rr * rr + 0.6) V.add(p, x, y0 + k, z, k === 2 && x === 0 && z === 0 ? 'capS' : (x + z) % 4 === 0 ? 'capB' : 'capA'); }
+    for (let x = -2; x <= 2; x++) for (let z = Math.round(r); z <= Math.round(r) + 3; z++) V.add(p, x, y0, z, 'capV');
+  } },
+  wizard: { pal: { wzA: '#3a2a8a', wzB: '#4f3cc0', wzS: '#ffd23f' }, build: (V, p, y0, r) => {
+    const R = Math.ceil(r) + 1, hgt = Math.round(r * 3);
+    for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= (r + 1.2) ** 2) V.add(p, x, y0, z, 'wzA');
+    let tx = 0;
+    for (let k = 1; k <= hgt; k++) {
+      const rr = r * 0.8 * (1 - k / (hgt + 1)); tx = Math.round(k * k * k / (hgt * hgt * 2.2));
+      for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (x * x + z * z <= rr * rr + 0.5) V.add(p, x + tx, y0 + k, z, (k * 7 + x * 3 + z) % 9 === 0 ? 'wzS' : k % 4 ? 'wzA' : 'wzB');
+    }
+    V.add(p, tx, y0 + hgt + 1, 0, 'wzS');
+  } },
+  halo: { pal: { haG: '#fff1a6', haD: '#ffd23f' }, build: (V, p, y0, r) => {
+    const rr = r * 0.7, N = 36;
+    for (let a = 0; a < N; a++) { const an = a / N * Math.PI * 2; V.add(p, Math.round(Math.cos(an) * rr), y0 + 3, Math.round(Math.sin(an) * rr), a % 3 ? 'haG' : 'haD'); }
   } }
 };
 function voxSeasonHat() {
@@ -13694,12 +13736,16 @@ function voxSeasonHat() {
   return 'none';
 }
 function voxModelFor(kind) {
+  // V2.8: the look chosen in MOKO's secret cabin (colours, glasses, scarf, hat) is part of the model
+  const L = typeof mokoLook === 'function' ? mokoLook(kind) : {};
   let hat = EXP.comp.hat || 'auto';
-  if (hat === 'auto') hat = voxSeasonHat();
-  const key = kind + '|' + hat;
+  if (hat === 'auto') hat = L.hat && L.hat !== 'season' ? L.hat : voxSeasonHat();
+  const key = kind + '|' + hat + '|' + (typeof mokoLookSig === 'function' ? mokoLookSig(kind) : '');
   if (VOXM[key]) return VOXM[key];
-  const H = VOX_HATS[hat], at = VOX_HAT_AT[kind];
-  _VOX_EXTRA = H && at ? { pal: H.pal, build: V => H.build(V, at[0], at[1], at[2]) } : null;
+  const H = VOX_HATS[hat], at = VOX_HAT_AT[kind], pal = {}, builds = [];
+  if (H && at) { Object.assign(pal, H.pal); builds.push(V => H.build(V, at[0], at[1], at[2])); }
+  if (typeof v28LookExtra === 'function') { try { v28LookExtra(kind, L, pal, builds); } catch (_) {} }
+  _VOX_EXTRA = builds.length || Object.keys(pal).length ? { pal, build: V => builds.forEach(b => b(V)) } : null;
   try { VOXM[key] = VOX_BUILD[kind](); } finally { _VOX_EXTRA = null; }
   return VOXM[key];
 }
@@ -13867,16 +13913,24 @@ function voxChoreo(t, i, kind, energy, o = {}) {
   const S = VOXRIG[i] || (VOXRIG[i] = { spr: {}, t: now, look: 0, lookAt: 0, prevDx: 0, wasAsleep: false, wakeAt: -9, scratchAt: -9 });
   const dt = Math.min(0.1, Math.max(0.001, now - S.t)); S.t = now;
   const calm = typeof window.__v80AsmrOn === 'function' && window.__v80AsmrOn();
-  const idle = !o.party && C.silent > 2.5, asleep = !o.party && C.silent > 14;
-  if (S.wasAsleep && !asleep) S.wakeAt = now; // 😳 startle when the music comes back
+  // V2.8: in silence they LIVE (a little act every few seconds, each with its own character) and only take short naps
+  const idle = !o.party && C.silent > 2.5, asleep = !o.party && !o.awake && C.silent > 40 && ((C.silent - 40) % 55) < 16;
+  if (S.wasAsleep && !asleep) S.wakeAt = now; // 😳 startle when the music comes back (or the nap ends)
   S.wasAsleep = asleep;
   let pose;
   if (idle) {
-    if (now > S.lookAt) { S.lookAt = now + 1.6 + _vh(now + i) * 2.6; S.look = (_vh(now * 1.7 + i) - 0.5) * 1.3; if (_vh(now + i * 9) < 0.18) S.scratchAt = now; }
-    const br = Math.sin(t * 1.7 + i * 1.3), sc = now - S.scratchAt < 1.4 ? Math.sin((now - S.scratchAt) / 1.4 * Math.PI) : 0;
-    pose = { yaw: Math.sin(t * 0.35 + i) * 0.25, bodyY: asleep ? -0.6 : 0, sq: br * 0.025 + (asleep ? 0.06 : 0),
-      parts: { armL: { rz: asleep ? -0.05 : -0.18 }, armR: { rz: asleep ? 0.05 : 0.18 + sc * 2.3 + Math.sin(now * 22) * 0.12 * sc },
-        head: { rx: asleep ? 0.42 + br * 0.04 : sc * 0.15, ry: asleep ? 0 : S.look, rz: asleep ? 0.18 : sc * -0.2 }, tail: { rz: Math.sin(t * 1.2 + i) * 0.3 } } };
+    const acts = VOX_IDLE[kind] || VOX_IDLE.moko;
+    if (!S.act || now - S.act.t0 > S.act.dur) {
+      let nm = acts[Math.floor(Math.random() * acts.length)];
+      if (S.act && nm === S.act.n) nm = acts[(acts.indexOf(nm) + 1) % acts.length];
+      if (S.act && S.act.n !== 'look' && Math.random() < 0.45) nm = 'look'; // a breath between two acts
+      S.act = { n: nm, t0: now, dur: VOX_ACT_DUR[nm] || 2.4, look: (Math.random() - 0.5) * 1.3 };
+    }
+    const A = S.act, u = Math.min(1, (now - A.t0) / A.dur), env = _vss(u * 4) * _vss((1 - u) * 4), br = Math.sin(t * 1.7 + i * 1.3);
+    pose = { yaw: Math.sin(t * 0.35 + i) * 0.2, bodyY: asleep ? -0.6 : 0, sq: br * 0.025 + (asleep ? 0.06 : 0),
+      parts: { armL: { rz: asleep ? -0.05 : -0.18 }, armR: { rz: asleep ? 0.05 : 0.18 },
+        head: { rx: asleep ? 0.42 + br * 0.04 : 0, ry: asleep ? 0 : A.look * 0.5, rz: asleep ? 0.18 : 0 }, tail: { rz: Math.sin(t * 1.2 + i) * 0.3 } } };
+    if (!asleep && VOX_ACTS[A.n]) VOX_ACTS[A.n](pose, u, env, now, A);
   } else {
     if (C.k - VOXCREW.since >= 8 && C.k % 8 === 0 && VOXCREW.lastPick !== C.k) { // a new move every 2 bars, picked by the energy
       VOXCREW.lastPick = C.k;
@@ -13909,9 +13963,51 @@ function voxChoreo(t, i, kind, energy, o = {}) {
   if (kind === 'hibou') pose.yaw += P.head.ry * 0.8; // the owl has no neck part: it turns its whole body
   const wk = now - S.wakeAt; // startle jump
   if (wk < 0.6) { const s = Math.sin(wk / 0.6 * Math.PI); pose.bodyY = (pose.bodyY || 0) + s * 4; pose.sq -= s * 0.15; P.armL.rz = -2.6 * s; P.armR.rz = 2.6 * s; }
-  pose.blink = asleep || _wrap(t * 0.9 + i * 1.7, 4) < 0.13;
+  pose.blink = asleep || !!pose.shut || _wrap(t * 0.9 + i * 1.7, 4) < 0.13;
   pose.asleep = asleep;
   return pose;
+}
+// V2.8 · 🎭 idle acts — what they do when the music stops (each mascot has its own personality)
+const VOX_IDLE = {
+  moko: ['look', 'wave', 'stretch', 'hum', 'scratch', 'juggle', 'yawn', 'peek'],   // the clown: juggles, hums, waves at you
+  neko: ['look', 'stretch', 'lick', 'tail', 'pounce', 'loaf', 'yawn'],              // the cat: washes, pounces, slow-blinks
+  hibou: ['look', 'turn', 'flap', 'hoot', 'preen', 'turn']                           // the owl: turns its head all the way round
+};
+const VOX_ACT_DUR = { look: 2.2, wave: 2.2, stretch: 2.6, hum: 3.2, scratch: 1.6, juggle: 3.4, yawn: 2.2, peek: 1.9, lick: 2.6, tail: 2.4, pounce: 1.9, loaf: 3.6, turn: 2.6, flap: 1.8, hoot: 2.0, preen: 2.4 };
+const VOX_ACTS = {
+  look: (p, u, e, n, A) => { p.parts.head.ry = A.look; p.parts.head.rz = -A.look * 0.15 * e; },
+  wave: (p, u, e, n) => { p.yaw *= 0.3; p.parts.armR.rz = 0.18 + e * (2.3 + Math.sin(n * 9) * 0.4); p.parts.head.rz = 0.12 * e; if (e > 0.5) p.say = '👋'; },
+  stretch: (p, u, e) => { p.parts.armL.rz = -0.18 - e * 2.7; p.parts.armR.rz = 0.18 + e * 2.7; p.sq = -0.14 * e; p.parts.head.rx = -0.25 * e; p.shut = e > 0.75; },
+  hum: (p, u, e, n) => { const s = Math.sin(n * 6); p.bodyY += Math.abs(s) * 0.7 * e; p.parts.head.rz = Math.sin(n * 3) * 0.22 * e; p.parts.armL.rz = -0.4 - Math.max(0, s) * 0.6 * e; p.parts.armR.rz = 0.4 + Math.max(0, -s) * 0.6 * e; if (e > 0.3) p.say = '♪'; },
+  scratch: (p, u, e, n) => { p.parts.armR.rz = 0.18 + e * 2.3 + Math.sin(n * 22) * 0.12 * e; p.parts.head.rx = 0.15 * e; p.parts.head.rz = -0.2 * e; },
+  juggle: (p, u, e, n) => { p.yaw *= 0.2; p.parts.armL.rz = -(0.6 + Math.max(0, Math.sin(n * 10)) * 1.2 * e); p.parts.armR.rz = 0.6 + Math.max(0, Math.sin(n * 10 + Math.PI)) * 1.2 * e; p.parts.head.rx = -0.2 * e; p.balls = e; },
+  yawn: (p, u, e) => { p.parts.head.rx = -0.4 * e; p.parts.armL.rz = -0.18 - e * 1.2; p.parts.armR.rz = 0.18 + e * 1.2; p.shut = e > 0.4; if (e > 0.4) p.say = 'aaah~'; },
+  peek: (p, u, e) => { if (u < 0.55) { const k = _vss(u / 0.3); p.bodyY = -1.2 * k; p.sq = 0.12 * k; } else { const k = (u - 0.55) / 0.45; p.bodyY = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 3; p.parts.armL.rz = -2.5 * e; p.parts.armR.rz = 2.5 * e; if (k > 0.1 && k < 0.8) p.say = '!'; } },
+  lick: (p, u, e, n) => { p.parts.head.rx = 0.35 * e; p.parts.armL.rz = -(0.18 + 1.7 * e) + Math.sin(n * 14) * 0.1 * e; p.shut = e > 0.5; },
+  tail: (p, u, e, n) => { p.parts.tail.rz = Math.sin(n * 5) * 0.9 * e; p.yaw = -0.6 * e; p.parts.head.ry = -0.4 * e; },
+  pounce: (p, u, e, n) => { if (u < 0.5) { const k = _vss(u / 0.3); p.bodyY = -1 * k; p.sq = 0.14 * k; p.parts.tail.rz = Math.sin(n * 20) * 0.4; } else { const k = (u - 0.5) / 0.5; p.bodyY = Math.sin(Math.min(1, k * 1.5) * Math.PI) * 3.5; p.dx = Math.sin(k * Math.PI) * 1.2; p.parts.armL.rz = -1.6 * e; p.parts.armR.rz = 1.6 * e; if (k < 0.6) p.say = '!'; } },
+  loaf: (p, u, e) => { p.bodyY = -0.5 * e; p.sq = 0.1 * e; p.parts.armL.rz = -0.05; p.parts.armR.rz = 0.05; p.shut = e > 0.6; if (e > 0.85) p.say = '♡'; },
+  turn: (p, u, e) => { p.yaw += e * 2.9; },
+  flap: (p, u, e, n) => { const f = 0.5 + 0.5 * Math.sin(n * 18); p.parts.armL.rz = -(0.3 + f * 1.4 * e); p.parts.armR.rz = 0.3 + f * 1.4 * e; p.bodyY = e * 1.5; },
+  hoot: (p, u, e) => { p.sq = Math.max(0, Math.sin(u * Math.PI * 4)) * 0.12 * e; if (e > 0.3) p.say = 'hou hou'; },
+  preen: (p, u, e) => { p.roll = 0.2 * e; p.parts.armL.rz = -(0.4 + 0.8 * e); p.shut = e > 0.6; }
+};
+function v28DrawSay(ctx, pose, cx, cy, vs, nowS) { // the speech glyph and the juggling balls
+  if (pose.balls) {
+    for (let k = 0; k < 3; k++) {
+      const ph = nowS * 5 + k * 2.1, bx = cx + Math.sin(ph) * vs * 0.2, by = cy - vs * (0.62 + 0.16 * Math.abs(Math.cos(ph)));
+      ctx.globalAlpha = Math.min(1, pose.balls * 1.5); ctx.fillStyle = ['#ff4fd8', '#ffbe55', '#38f2ff'][k];
+      ctx.beginPath(); ctx.arc(bx, by, Math.max(2, vs * 0.035), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (pose.say) {
+    const fs = Math.max(10, Math.round(vs * 0.13));
+    ctx.font = `800 ${fs}px system-ui, "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const x = cx + vs * 0.26, y = cy - vs * 0.6 + Math.sin(nowS * 4) * vs * 0.02;
+    ctx.lineWidth = Math.max(2, fs * 0.22); ctx.strokeStyle = 'rgba(8,6,20,0.8)'; ctx.lineJoin = 'round'; ctx.strokeText(pose.say, x, y);
+    ctx.fillStyle = '#fff6e0'; ctx.fillText(pose.say, x, y);
+  }
 }
 
 /* ── FLOATING AUDIO-REACTIVE COMPANIONS ── */
@@ -14004,6 +14100,7 @@ function drawCompanions(ctx, w, h, t) {
         else if (k >= 1) RX.spin = [];
       }
       voxDraw(ctx, kind, cx, cy, vs, pose);
+      if (pose.say || pose.balls) v28DrawSay(ctx, pose, cx, cy, vs, nowS);
       if (pose.asleep) { // 💤 a little nap when it stays quiet
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#dfe9ff';
         for (let z = 0; z < 3; z++) {
@@ -17353,6 +17450,11 @@ function initV2Creative() {
       el.querySelectorAll('.rd-it').forEach(b => { b.style.transform = `translate(${b.dataset.tx}px,${b.dataset.ty}px) scale(1)`; });
       el.querySelector('.rd-it')?.focus({ preventScroll: true });
     }, 16);
+    // 🤫 V2.8: tap MOKO 5 times in the middle → his secret cabin (the phone way to the Konami code)
+    el.querySelector('.rd-hub').addEventListener('click', e => {
+      e.stopPropagation(); const n = performance.now(), T = openRadial.taps = (openRadial.taps || []).filter(x => n - x < 2200); T.push(n);
+      if (T.length >= 5) { openRadial.taps = []; closeRadial(); window.__mokoHome && window.__mokoHome(); }
+    });
     // MOKO in the hub waves hello and bobs to the beat
     const hc = el.querySelector('canvas'), hg = hc.getContext('2d'), t0 = performance.now();
     const draw = () => {
@@ -17975,6 +18077,417 @@ function initV27WelcomeMoko() {
   window.__v27moko = { speak, hop, W };
 }
 
+/* ═══ V2.8 · 🏠 LA CABANE SECRÈTE DE MOKO · 🎭 LOOKS · 💡 CONSEILS · 🪟 FENÊTRE 3D · 🖥 FILMER UN ÉCRAN ═══
+   ↑ ↑ ↓ ↓ ← → ← → B A (or tap MOKO 5× in the middle of the radial menu) opens MOKO's little home: feed him,
+   hug him, play ball, put him to bed… and dress him up (hat, glasses, scarf, colours). The look follows him
+   everywhere in the studio. Everything is saved on the device. */
+const MOKO_LOOK_KEY = 'stellar_moko_look_v1';
+const LOOK_FUR = { classic: null, choco: ['#5a3a28', '#3a2418'], gold: ['#d9a441', '#a8742a'], neon: ['#7a4dff', '#4a2aa8'], rose: ['#ff8fb8', '#c95f86'],
+  snow: ['#e8ecf4', '#aeb6c8'], mint: ['#3fcf9a', '#238a64'], night: ['#2e3358', '#1c2040'], fire: ['#d4562c', '#94351a'] };
+const LOOK_FUR_LABEL = { classic: 'Classique', choco: 'Chocolat', gold: 'Doré', neon: 'Néon', rose: 'Rose', snow: 'Neige', mint: 'Menthe', night: 'Nuit', fire: 'Feu' };
+const LOOK_BASE = { moko: { fur: '#8a5a36', furD: '#5e3a22' }, neko: { fur: '#3b3058', furD: '#2a2142' }, hibou: { fur: '#7a5236', furD: '#5a3a24' } };
+const LOOK_ACC = ['#38f2ff', '#ff4fd8', '#ffbe55', '#57e3a8', '#ffffff', '#ff5c5c', 'off'];
+const LOOK_EYES = { moko: { p: 'head', y0: 10, y1: 11, xs: [1, 2, 3, 4] }, neko: { p: 'head', y0: 9, y1: 10, xs: [1, 2, 3, 4] }, hibou: { p: 'body', y0: 8, y1: 10, xs: [1, 2, 3, 4] } };
+const LOOK_NECK = { moko: { p: 'body', y: 7, r: 3.4 }, neko: { p: 'body', y: 6, r: 3.1 } };
+const LOOK_GLASSES = {
+  sun: { glL: '#151020', glS: '#6a7cff', glF: '#151020' }, heart: { glL: '#ff4fd8', glS: '#ffd0f0', glF: '#ff4fd8' },
+  pixel: { glL: '#000000', glS: '#ffffff', glF: '#000000' }, star: { glL: '#ffbe55', glS: '#fff6c2', glF: '#ffbe55' }
+};
+const HAT_UNLOCK = { wizard: 100, crown: 250, halo: 450 };
+let MOKO_LOOK = { moko: {}, neko: {}, hibou: {}, home: { bond: 0, hunger: 30, energy: 80, name: 'MOKO', kind: 'moko', t: Date.now() } };
+try {
+  const s = JSON.parse(localStorage.getItem(MOKO_LOOK_KEY) || 'null');
+  if (s && typeof s === 'object') for (const k of ['moko', 'neko', 'hibou', 'home']) if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) Object.assign(MOKO_LOOK[k], s[k]);
+  const H = MOKO_LOOK.home; for (const k of ['bond', 'hunger', 'energy']) if (!Number.isFinite(+H[k])) H[k] = k === 'bond' ? 0 : 50;
+  if (!VOX_BUILD[H.kind]) H.kind = 'moko'; H.name = String(H.name || 'MOKO').slice(0, 14);
+} catch (_) {}
+function mokoLookSave() { try { localStorage.setItem(MOKO_LOOK_KEY, JSON.stringify(MOKO_LOOK)); } catch (_) {} }
+function mokoLook(kind) { return MOKO_LOOK[kind] || {}; }
+function mokoLookSig(kind) { const L = mokoLook(kind); return [L.fur || '', L.acc || '', L.glasses || '', L.scarf ? 1 : 0].join(','); }
+function v28LookExtra(kind, L, pal, builds) {
+  const base = LOOK_BASE[kind] || LOOK_BASE.moko, fur = LOOK_FUR[L.fur] ? { fur: LOOK_FUR[L.fur][0], furD: LOOK_FUR[L.fur][1] } : null;
+  if (fur) { Object.assign(pal, fur); if (kind !== 'moko') pal.lid = kind === 'neko' ? fur.furD : fur.fur; }
+  const F = fur || base;
+  if (L.acc) {
+    const off = L.acc === 'off';
+    if (kind === 'moko') { pal.band = off ? F.furD : L.acc; if (off) pal.cup = F.fur; }
+    else if (kind === 'neko') { pal.band = off ? F.fur : L.acc; pal.tip = off ? F.fur : L.acc; }
+    else if (!off) pal.eye = L.acc;
+  }
+  const G = LOOK_GLASSES[L.glasses], E = LOOK_EYES[kind];
+  if (G && E) {
+    Object.assign(pal, G);
+    builds.push(V => {
+      for (const s of [-1, 1]) for (const x of E.xs) for (let y = E.y0; y <= E.y1; y++) {
+        const z = V.zAt(E.p, s * x, y); if (z === null) continue;
+        V.add(E.p, s * x, y, z + 1, (y === E.y1 && x === E.xs[1]) ? 'glS' : 'glL');
+      }
+      const zb = V.zAt(E.p, 0, E.y1); if (zb !== null) V.add(E.p, 0, E.y1, zb + 1, 'glF');
+    });
+  }
+  const N = LOOK_NECK[kind];
+  if (L.scarf && N) {
+    Object.assign(pal, { scA: '#ff3f6e', scB: '#fff1e6' });
+    builds.push(V => {
+      for (let a = 0; a < 48; a++) { const an = a / 48 * Math.PI * 2, x = Math.round(Math.cos(an) * N.r), z = Math.round(Math.sin(an) * N.r), c = Math.floor(a / 4) % 2 ? 'scA' : 'scB'; V.add(N.p, x, N.y, z, c); V.add(N.p, x, N.y - 1, z, c); }
+      for (let k = 0; k < 4; k++) V.add(N.p, 2, N.y - 2 - k, Math.round(N.r) + (k > 1 ? 1 : 0), k % 2 ? 'scB' : 'scA');
+    });
+  }
+}
+
+/* ── 🏠 the cabin ── */
+const HOME = { el: null, cv: null, g: null, raf: 0, open: false, x: 0.55, tx: 0.55, face: 1, walk: 0, food: [], hearts: [], ball: null, sleep: false,
+  hold: false, eat: 0, hugT: 0, kissT: 0, say: '', sayT: 0, disco: 0, ev: null, nextEv: 0, last: 0, saveT: 0, star: null, gift: null, visitor: null, stage: 0 };
+const homeL = () => ((typeof STATE !== 'undefined' && STATE.lang) || 'fr') === 'fr';
+function v28HomeSay(s, ms = 2600) { HOME.say = s; HOME.sayT = performance.now() + ms; }
+function v28HomeStage(b) { return b >= 450 ? 3 : b >= 250 ? 2 : b >= 100 ? 1 : 0; }
+function v28BuildHome() {
+  const st = document.createElement('style');
+  st.textContent = `
+.mh{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;background:rgba(3,2,12,.72);backdrop-filter:blur(6px)}
+.mh.open{display:flex}
+.mh-card{width:min(980px,96vw);max-height:94vh;overflow:auto;background:linear-gradient(160deg,#160f2e,#0b0a1c);border:1px solid rgba(255,190,85,.45);border-radius:18px;box-shadow:0 0 60px rgba(184,117,255,.25);color:#efe7ff;font-family:var(--font-ui,system-ui)}
+.mh-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.mh-head b{font:900 15px var(--font-mono,monospace);letter-spacing:.06em;color:#ffbe55}
+.mh-secret{font:700 10px var(--font-mono,monospace);color:#ff4fd8;border:1px solid #ff4fd8;border-radius:99px;padding:2px 8px}
+.mh-x{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:10px;width:34px;height:30px;cursor:pointer;font-size:15px}
+.mh-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px;padding:14px}
+@media (max-width:760px){.mh-body{grid-template-columns:1fr}}
+.mh-left canvas{width:100%;height:auto;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.1);touch-action:none;cursor:pointer;background:#120c26}
+.mh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 8px;font:700 11px var(--font-mono,monospace)}
+.mh-stats div{display:flex;flex-direction:column;gap:4px}.mh-bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.mh-bar i{display:block;height:100%;border-radius:9px}
+.mh-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mh-acts button,.mh-chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#efe7ff;border-radius:10px;padding:8px 6px;cursor:pointer;font:700 12px var(--font-ui,system-ui)}
+.mh-acts button:hover,.mh-chip:hover{border-color:#57f2ff}.mh-chip.on{border-color:#ffbe55;background:rgba(255,190,85,.16);color:#ffd98a}
+.mh-chip.lock{opacity:.45;cursor:not-allowed}
+.mh-hint{margin-top:8px;font-size:11px;color:#a99cc8}
+.mh-right h4{margin:10px 0 6px;font:800 11px var(--font-mono,monospace);letter-spacing:.08em;color:#57f2ff}
+.mh-row{display:flex;flex-wrap:wrap;gap:6px}
+.mh-sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.mh-sw.on{border-color:#ffbe55;box-shadow:0 0 0 2px #ffbe55}
+.mh-right input[type=text]{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:10px;color:#fff;padding:8px;font:700 13px var(--font-ui,system-ui)}
+.mh-go{width:100%;margin-top:12px;background:linear-gradient(90deg,#ffbe55,#ff4fd8);border:none;color:#140b22;font:900 13px var(--font-ui,system-ui);border-radius:12px;padding:11px;cursor:pointer}
+.mh-note{font-size:10.5px;color:#8f83ad;margin-top:8px}
+.tipday{position:fixed;left:14px;bottom:86px;z-index:900;display:flex;gap:10px;align-items:center;max-width:min(430px,calc(100vw - 28px));padding:10px 12px;border-radius:16px;background:rgba(14,10,30,.94);border:1px solid rgba(87,242,255,.45);box-shadow:0 10px 40px rgba(0,0,0,.5);color:#efe7ff;font:600 12.5px var(--font-ui,system-ui);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none}
+.tipday.on{opacity:1;transform:none;pointer-events:auto}
+.tipday canvas{flex:none;width:56px;height:56px}
+.tipday b{display:block;font:800 10px var(--font-mono,monospace);letter-spacing:.08em;color:#57f2ff;margin-bottom:3px}
+.tipday .td-act{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:10.5px;color:#a99cc8}
+.tipday button{background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:99px;padding:3px 10px;cursor:pointer;font:700 10.5px var(--font-ui,system-ui)}
+.tipday .td-x{position:absolute;top:4px;right:6px;border:none;padding:2px 6px}
+@media (prefers-reduced-motion: reduce){.tipday{transition:none}}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.className = 'mh'; el.id = 'mokoHome';
+  el.innerHTML = `<div class="mh-card" role="dialog" aria-modal="true" aria-label="La cabane de MOKO">
+  <div class="mh-head"><b>🏠 <span id="mhTitle">LA CABANE DE</span> <span id="mhName">MOKO</span></b><span class="mh-secret">🤫 SECRET</span><button class="mh-x" id="mhClose" aria-label="Fermer">✕</button></div>
+  <div class="mh-body"><div class="mh-left"><canvas id="mhCv" width="640" height="420" aria-label="La pièce de MOKO"></canvas>
+    <div class="mh-stats"><div>❤ <span id="mhBondTxt">LIEN</span><div class="mh-bar"><i id="mhBond" style="background:linear-gradient(90deg,#ff4fd8,#ffbe55)"></i></div></div>
+      <div>🍌 <span id="mhHungTxt">FAIM</span><div class="mh-bar"><i id="mhHung" style="background:#ffbe55"></i></div></div>
+      <div>⚡ <span id="mhEnTxt">ÉNERGIE</span><div class="mh-bar"><i id="mhEn" style="background:#57e3a8"></i></div></div></div>
+    <div class="mh-acts"><button data-a="feed">🍌 <span>Nourrir</span></button><button data-a="play">🎾 <span>Jouer</span></button><button data-a="disco">🪩 <span>Disco</span></button><button data-a="sleep">🌙 <span>Dodo</span></button></div>
+    <div class="mh-hint" id="mhHint"></div></div>
+  <div class="mh-right" id="mhPanel"></div></div></div>`;
+  document.body.appendChild(el);
+  HOME.el = el; HOME.cv = el.querySelector('#mhCv'); HOME.g = HOME.cv.getContext('2d');
+  el.addEventListener('click', e => { if (e.target === el) v28CloseHome(); });
+  el.querySelector('#mhClose').onclick = v28CloseHome;
+  el.querySelectorAll('.mh-acts button').forEach(b => b.onclick = () => v28HomeAct(b.dataset.a));
+  const cv = HOME.cv, pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 640, (e.clientY - r.top) / r.height * 420]; };
+  const onHim = (x, y) => Math.abs(x - HOME.x * 640) < 70 && y > 190 && y < 370;
+  cv.addEventListener('pointerdown', e => {
+    const [x, y] = pos(e);
+    if (HOME.gift && !HOME.gift.open && Math.abs(x - HOME.gift.x) < 40 && Math.abs(y - HOME.gift.y) < 40) { v28OpenGift(); return; }
+    if (onHim(x, y)) { if (HOME.sleep) { HOME.sleep = false; v28HomeSay(homeL() ? 'Hein ? Déjà le matin ? 😳' : 'Huh? Morning already? 😳'); return; } HOME.hold = true; HOME.tx = HOME.x; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; }
+    if (y > 120) { HOME.food.push({ x, y: Math.min(y, 340), vy: 0 }); if (HOME.food.length > 6) HOME.food.shift(); }
+  });
+  addEventListener('pointerup', () => { HOME.hold = false; });
+  cv.addEventListener('dblclick', e => { const [x, y] = pos(e); if (onHim(x, y)) { MOKO_LOOK.home.bond += 25; HOME.kissT = performance.now(); v28Hearts(16); v28HomeSay('😚'); } });
+  addEventListener('keydown', e => { if (HOME.open && e.key === 'Escape') v28CloseHome(); });
+}
+function v28Hearts(n) { for (let i = 0; i < n; i++) HOME.hearts.push({ x: HOME.x * 640 + (Math.random() - 0.5) * 70, y: 230 + Math.random() * 30, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 60, life: 1 }); }
+function v28HomeAct(a) {
+  const H = MOKO_LOOK.home, fr = homeL();
+  if (a === 'feed') { for (let i = 0; i < 3; i++) HOME.food.push({ x: 140 + Math.random() * 380, y: 60 + i * 30, vy: 0 }); }
+  if (a === 'play') { HOME.sleep = false; HOME.ball = { x: 600, y: 120, vx: -220, vy: 0, life: 14 }; v28HomeSay(fr ? 'Une balle ! 🎾' : 'A ball! 🎾', 1600); }
+  if (a === 'disco') { HOME.sleep = false; HOME.disco = 9; v28HomeSay(fr ? 'DISCO ! 🪩' : 'DISCO! 🪩', 1800); }
+  if (a === 'sleep') { HOME.sleep = !HOME.sleep; HOME.disco = 0; if (HOME.sleep) { HOME.tx = 0.17; v28HomeSay(fr ? 'Bonne nuit… 🌙' : 'Good night… 🌙'); } else v28HomeSay(fr ? 'Debout ! ☀' : 'Rise and shine! ☀'); }
+  void H;
+}
+function v28OpenGift() {
+  const H = MOKO_LOOK.home; HOME.gift.open = true; HOME.gift.t = performance.now(); H.bond += 15; v28Hearts(12);
+  const locked = Object.entries(HAT_UNLOCK).filter(([, b]) => H.bond < b).sort((a, b) => a[1] - b[1])[0];
+  v28HomeSay(locked ? (homeL() ? `+15 ❤ · encore ${locked[1] - Math.round(H.bond)} pour débloquer un chapeau !` : `+15 ❤ · ${locked[1] - Math.round(H.bond)} more to unlock a hat!`) : (homeL() ? '+15 ❤ · tu as TOUT débloqué 👑' : '+15 ❤ · everything unlocked 👑'), 3200);
+}
+function v28OpenHome() {
+  if (!HOME.el) v28BuildHome();
+  const H = MOKO_LOOK.home, fr = homeL();
+  const away = Math.max(0, (Date.now() - (+H.t || Date.now())) / 60000);
+  H.hunger = Math.min(100, H.hunger + away * 0.4); H.energy = Math.min(100, H.energy + away * 0.5); H.t = Date.now();
+  HOME.el.classList.add('open'); HOME.open = true; HOME.last = performance.now(); HOME.nextEv = HOME.last + 14000; HOME.stage = v28HomeStage(H.bond);
+  $('mhTitle').textContent = fr ? 'LA CABANE DE' : 'THE CABIN OF';
+  ['mhBondTxt', 'mhHungTxt', 'mhEnTxt'].forEach((id, i) => $(id).textContent = fr ? ['LIEN', 'FAIM', 'ÉNERGIE'][i] : ['BOND', 'HUNGER', 'ENERGY'][i]);
+  HOME.el.querySelectorAll('.mh-acts span').forEach((s, i) => s.textContent = fr ? ['Nourrir', 'Jouer', 'Disco', 'Dodo'][i] : ['Feed', 'Play', 'Disco', 'Sleep'][i]);
+  $('mhHint').textContent = fr ? 'clic dans la pièce = une banane · maintiens sur lui = câlin · double-clic = bisou' : 'click the room = a banana · hold on him = hug · double-click = kiss';
+  v28HomeSay(H.bond >= 250 ? (fr ? 'Te revoilà !!! 🥰' : 'You’re back!!! 🥰') : (fr ? 'Oh ! Tu as trouvé ma cabane 😳' : 'Oh! You found my cabin 😳'), 3000);
+  v28HomePanel();
+  if (!HOME.raf) HOME.raf = requestAnimationFrame(v28HomeTick);
+}
+function v28CloseHome() { if (!HOME.el) return; HOME.el.classList.remove('open'); HOME.open = false; MOKO_LOOK.home.t = Date.now(); mokoLookSave(); }
+function v28HomePanel() {
+  const H = MOKO_LOOK.home, kind = H.kind, L = MOKO_LOOK[kind], fr = homeL(), P = $('mhPanel');
+  const chip = (grp, v, label, on, lock) => `<button class="mh-chip${on ? ' on' : ''}${lock ? ' lock' : ''}" data-g="${grp}" data-v="${v}"${lock ? ` title="${fr ? 'Lien' : 'Bond'} ${lock} ❤"` : ''}>${label}${lock ? ' 🔒' : ''}</button>`;
+  const hats = [['season', fr ? '📅 Saison' : '📅 Season'], ['none', fr ? '— Rien' : '— None'], ['santa', '🎅'], ['party', '🥳'], ['cap', '🧢'], ['wizard', '🧙'], ['crown', '👑'], ['halo', '😇']];
+  const gl = [['', fr ? '— Aucune' : '— None'], ['sun', '🕶'], ['heart', '💗'], ['pixel', '⬛ pixel'], ['star', '⭐']];
+  const accLabel = kind === 'moko' ? (fr ? 'CASQUE' : 'HEADPHONES') : kind === 'neko' ? (fr ? 'COLLIER' : 'COLLAR') : (fr ? 'YEUX' : 'EYES');
+  P.innerHTML = `<h4>${fr ? 'QUI ?' : 'WHO?'}</h4><div class="mh-row">${[['moko', '🐒 MOKO'], ['neko', '🐈‍⬛ NEKO'], ['hibou', '🦉 HIBOU']].map(([v, l]) => chip('kind', v, l, kind === v)).join('')}</div>
+  <h4>${fr ? 'SON NOM' : 'NAME'}</h4><input type="text" id="mhNameIn" maxlength="14" value="${String(H.name).replace(/[<>"&]/g, '')}">
+  <h4>${fr ? 'CHAPEAU' : 'HAT'}</h4><div class="mh-row">${hats.map(([v, l]) => chip('hat', v, l, (L.hat || 'season') === v, HAT_UNLOCK[v] && H.bond < HAT_UNLOCK[v] ? HAT_UNLOCK[v] : 0)).join('')}</div>
+  <h4>${fr ? 'LUNETTES' : 'GLASSES'}</h4><div class="mh-row">${gl.map(([v, l]) => chip('glasses', v, l, (L.glasses || '') === v)).join('')}</div>
+  <h4>${fr ? 'PELAGE' : 'FUR'}</h4><div class="mh-row">${Object.keys(LOOK_FUR).map(k => `<button class="mh-sw${(L.fur || 'classic') === k ? ' on' : ''}" data-g="fur" data-v="${k}" title="${LOOK_FUR_LABEL[k]}" style="background:${(LOOK_FUR[k] || [LOOK_BASE[kind].fur])[0]}"></button>`).join('')}</div>
+  <h4>${accLabel}</h4><div class="mh-row">${LOOK_ACC.filter(c => !(kind === 'hibou' && c === 'off')).map(c => `<button class="mh-sw${(L.acc || '') === c ? ' on' : ''}" data-g="acc" data-v="${c}" title="${c === 'off' ? (fr ? 'sans' : 'none') : c}" style="background:${c === 'off' ? 'repeating-linear-gradient(45deg,#333 0 4px,#777 4px 8px)' : c}"></button>`).join('')}</div>
+  ${LOOK_NECK[kind] ? `<h4>${fr ? 'ÉCHARPE' : 'SCARF'}</h4><div class="mh-row">${chip('scarf', '1', '🧣 ' + (fr ? 'oui' : 'yes'), !!L.scarf)}${chip('scarf', '0', fr ? 'non' : 'no', !L.scarf)}</div>` : ''}
+  <button class="mh-go" id="mhStage">🎬 ${fr ? 'Le mettre sur scène' : 'Put him on stage'}</button>
+  <div class="mh-note">${fr ? 'Son look le suit partout dans le studio. Tout est sauvé sur ton appareil. Chapeaux 🔒 = gagne du ❤ (câlins, bananes, jeux, cadeaux).' : 'The look follows him everywhere in the studio. Saved on your device. 🔒 hats = earn ❤ (hugs, bananas, games, gifts).'}</div>`;
+  $('mhName').textContent = H.name.toUpperCase();
+  P.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    const g = b.dataset.g, v = b.dataset.v;
+    if (b.classList.contains('lock')) { v28HomeSay(fr ? `Il faut ${HAT_UNLOCK[v]} ❤ pour ça !` : `You need ${HAT_UNLOCK[v]} ❤ for this!`); return; }
+    if (g === 'kind') { H.kind = v; if (!H.custom) H.name = v.toUpperCase(); }
+    else if (g === 'scarf') L.scarf = v === '1';
+    else if (g === 'fur') L.fur = v === 'classic' ? '' : v;
+    else { L[g] = v; if (g === 'hat') { EXP.comp.hat = 'auto'; if ($('expCompHat')) $('expCompHat').value = 'auto'; } }
+    mokoLookSave(); v28HomePanel(); HOME.hugT = performance.now(); v28HomeSay(['😎', '✨', '🤩', '💅'][Math.floor(Math.random() * 4)], 1200);
+  });
+  const ni = $('mhNameIn'); ni.onchange = () => { H.name = (ni.value.trim() || H.kind.toUpperCase()).slice(0, 14); H.custom = true; mokoLookSave(); $('mhName').textContent = H.name.toUpperCase(); };
+  $('mhStage').onclick = () => {
+    EXP.comp.enabled = true; EXP.comp.type = H.kind; if (!['dance', 'head', 'shoulder'].includes(EXP.comp.layout)) EXP.comp.layout = 'dance'; delete EXP.comp.party;
+    if ($('expCompEnabled')) $('expCompEnabled').checked = true; if ($('expCompType')) $('expCompType').value = H.kind; if ($('expCompLayout')) $('expCompLayout').value = EXP.comp.layout;
+    typeof updateExpDot === 'function' && updateExpDot(); v28CloseHome(); showToast(fr ? `🎬 ${H.name} est sur scène avec son nouveau look !` : `🎬 ${H.name} is on stage with the new look!`);
+  };
+}
+function v28HomeTick() {
+  HOME.raf = 0; if (!HOME.open) return;
+  const now = performance.now(), dt = Math.min(0.06, (now - HOME.last) / 1000) || 0.016, t = now / 1000; HOME.last = now;
+  const H = MOKO_LOOK.home, fr = homeL(), g = HOME.g, Wd = 640, Hd = 420, floor = 352, kind = H.kind;
+  const hr = new Date().getHours(), night = HOME.sleep || hr < 7 || hr >= 21;
+  // ── life ──
+  H.hunger = Math.min(100, H.hunger + dt * 0.25); H.energy = Math.max(0, Math.min(100, H.energy + (HOME.sleep ? dt * 4 : -dt * 0.06)));
+  if (HOME.hold) { H.bond += dt * 30; HOME.hugT = now; if (Math.random() < dt * 8) v28Hearts(1); if (!HOME.say || now > HOME.sayT) v28HomeSay(fr ? 'câlin !! ♥' : 'hug!! ♥', 900); }
+  const st = v28HomeStage(H.bond); if (st > HOME.stage) { HOME.stage = st; v28Hearts(24); v28HomeSay(fr ? `✦ NIVEAU ${st} ! un chapeau se débloque 🎁` : `✦ LEVEL ${st}! a hat unlocks 🎁`, 3600); v28HomePanel(); }
+  if (!HOME.say && Math.random() < dt * 0.05) { if (H.hunger > 70) v28HomeSay(fr ? 'J’ai faim… 🍌' : 'I’m hungry… 🍌'); else if (H.energy < 20) v28HomeSay(fr ? 'Je suis crevé 😴' : 'So tired 😴'); }
+  if (now > HOME.sayT) HOME.say = '';
+  // events
+  if (!HOME.sleep && now > HOME.nextEv) {
+    HOME.nextEv = now + 22000 + Math.random() * 20000;
+    const ev = ['visit', 'star', 'gift', 'disco'][Math.floor(Math.random() * 4)];
+    if (ev === 'visit') { const o = ['moko', 'neko', 'hibou'].filter(k => k !== kind); HOME.visitor = { k: o[Math.floor(Math.random() * 2)], x: 700, t0: now }; v28HomeSay(fr ? 'Oh, de la visite ! 👋' : 'Oh, a visitor! 👋'); }
+    if (ev === 'star') { HOME.star = { t0: now }; v28HomeSay(fr ? '✨ Fais un vœu !' : '✨ Make a wish!'); }
+    if (ev === 'gift') { HOME.gift = { x: 200 + Math.random() * 260, y: -30, vy: 0, open: false }; v28HomeSay(fr ? 'Un colis ?! Clique dessus 🎁' : 'A parcel?! Click it 🎁', 3000); }
+    if (ev === 'disco') { HOME.disco = 8; }
+  }
+  if (now - HOME.saveT > 5000) { HOME.saveT = now; H.t = Date.now(); mokoLookSave(); }
+  // food falls, he goes and eats
+  for (const f of HOME.food) { if (f.y < floor) { f.vy += 900 * dt; f.y = Math.min(floor, f.y + f.vy * dt); } }
+  let target = null; if (!HOME.sleep && !HOME.hold && HOME.eat <= 0) { let bd = 1e9; for (const f of HOME.food) if (f.y >= floor - 1) { const d = Math.abs(f.x / Wd - HOME.x); if (d < bd) { bd = d; target = f; } } }
+  if (HOME.eat > 0) { HOME.eat -= dt; if (HOME.eat <= 0) { H.hunger = Math.max(0, H.hunger - 18); H.energy = Math.min(100, H.energy + 6); H.bond += 6; v28Hearts(5); v28HomeSay(fr ? 'Miam ! 😋' : 'Yum! 😋', 1200); } }
+  // ball
+  const B = HOME.ball;
+  if (B) {
+    B.life -= dt; B.vy += 700 * dt; B.x += B.vx * dt; B.y += B.vy * dt;
+    if (B.y > floor - 12) { B.y = floor - 12; B.vy = -Math.abs(B.vy) * 0.72; B.vx *= 0.92; }
+    if (B.x < 20 || B.x > Wd - 20) { B.vx = -B.vx; B.x = Math.max(20, Math.min(Wd - 20, B.x)); }
+    if (Math.abs(B.x - HOME.x * Wd) < 40 && B.y > floor - 70 && !HOME.sleep) { B.vx = (B.x > HOME.x * Wd ? 1 : -1) * (180 + Math.random() * 160); B.vy = -380 - Math.random() * 160; H.bond += 3; H.energy = Math.max(0, H.energy - 2); HOME.kick = now; }
+    if (B.life <= 0) HOME.ball = null;
+  }
+  // where to go
+  if (HOME.sleep) HOME.tx = 0.17;
+  else if (target) HOME.tx = target.x / Wd;
+  else if (B) HOME.tx = Math.max(0.1, Math.min(0.9, B.x / Wd));
+  else if (HOME.visitor) HOME.tx = 0.45;
+  else if (Math.random() < dt * 0.15 && !HOME.disco) HOME.tx = 0.22 + Math.random() * 0.6;
+  const dx = HOME.tx - HOME.x, moving = Math.abs(dx) > 0.012 && !HOME.hold && HOME.eat <= 0;
+  if (moving) { HOME.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * (B ? 0.34 : 0.2)); HOME.face = Math.sign(dx); HOME.walk += dt * 11; }
+  if (target && Math.abs(target.x / Wd - HOME.x) < 0.03) { HOME.food.splice(HOME.food.indexOf(target), 1); HOME.eat = 0.9; }
+  // ── room ──
+  const wall = g.createLinearGradient(0, 0, 0, floor); wall.addColorStop(0, night ? '#1a1434' : '#3b2f66'); wall.addColorStop(1, night ? '#120d26' : '#2a2150'); g.fillStyle = wall; g.fillRect(0, 0, Wd, floor);
+  g.fillStyle = 'rgba(255,255,255,0.03)'; for (let x = 0; x < Wd; x += 32) g.fillRect(x, 0, 14, floor);
+  // window
+  const sky = g.createLinearGradient(0, 50, 0, 190); if (night) { sky.addColorStop(0, '#060a24'); sky.addColorStop(1, '#1b2350'); } else { sky.addColorStop(0, '#6fc3ff'); sky.addColorStop(1, '#c7ecff'); }
+  g.fillStyle = '#c9b9a5'; g.fillRect(52, 42, 166, 156); g.fillStyle = sky; g.fillRect(60, 50, 150, 140);
+  if (night) { g.fillStyle = '#fff'; for (let k = 0; k < 18; k++) g.fillRect(60 + (k * 53) % 150, 50 + (k * 37) % 140, 2, 2); g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(178, 82, 14, 0, 7); g.fill(); }
+  else { g.fillStyle = '#fff'; const cx0 = 60 + ((t * 8) % 190) - 30; g.beginPath(); g.arc(cx0, 100, 14, 0, 7); g.arc(cx0 + 16, 94, 18, 0, 7); g.arc(cx0 + 34, 102, 12, 0, 7); g.fill(); }
+  if (HOME.star) { const k = (now - HOME.star.t0) / 1500; if (k > 1) HOME.star = null; else { g.strokeStyle = '#fff6c2'; g.lineWidth = 3; g.beginPath(); g.moveTo(70 + k * 140, 60 + k * 60); g.lineTo(50 + k * 140, 50 + k * 60); g.stroke(); } }
+  g.fillStyle = '#c9b9a5'; g.fillRect(132, 50, 6, 140); g.fillRect(60, 117, 150, 6);
+  // poster + shelf with a speaker that pulses with your music
+  const po = g.createLinearGradient(470, 60, 570, 190); po.addColorStop(0, '#ff4fd8'); po.addColorStop(1, '#ffbe55'); g.fillStyle = po; g.fillRect(470, 60, 100, 130);
+  g.fillStyle = '#1a1030'; g.font = '900 22px system-ui'; g.textAlign = 'center'; g.fillText('3WM', 520, 132);
+  g.fillStyle = '#5a3a2a'; g.fillRect(270, 168, 130, 10);
+  const bass = Math.min(1, (STATE.audio && STATE.audio.bass) || 0) + (HOME.disco > 0 ? 0.5 * Math.abs(Math.sin(t * 8)) : 0);
+  g.fillStyle = '#241a3a'; g.fillRect(300, 120, 44, 48); g.fillStyle = '#57f2ff'; g.beginPath(); g.arc(322, 146, 12 + bass * 4, 0, 7); g.fill(); g.fillStyle = '#241a3a'; g.beginPath(); g.arc(322, 146, 5, 0, 7); g.fill();
+  // floor, rug, bed, plant
+  g.fillStyle = '#4a2f24'; g.fillRect(0, floor, Wd, Hd - floor); g.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 0; x < Wd; x += 80) g.fillRect(x, floor, 3, Hd - floor);
+  g.fillStyle = 'rgba(255,79,216,0.35)'; g.beginPath(); g.ellipse(360, floor + 30, 170, 26, 0, 0, 7); g.fill();
+  g.fillStyle = '#6a4a9a'; g.fillRect(30, floor - 46, 150, 46); g.fillStyle = '#efe7ff'; g.fillRect(36, floor - 58, 50, 18); g.fillStyle = '#ff7eb8'; g.fillRect(86, floor - 52, 94, 12);
+  g.fillStyle = '#7a4a30'; g.fillRect(578, floor - 40, 34, 40);
+  for (let k = 0; k < 5; k++) { const a = -1.9 + k * 0.45 + Math.sin(t * 1.3 + k) * 0.06; g.strokeStyle = k % 2 ? '#3fcf9a' : '#238a64'; g.lineWidth = 7; g.beginPath(); g.moveTo(595, floor - 40); g.lineTo(595 + Math.cos(a) * 50, floor - 40 + Math.sin(a) * 50); g.stroke(); }
+  // disco
+  if (HOME.disco > 0) {
+    HOME.disco -= dt; g.save(); g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 14; k++) { const a = t * 1.2 + k * 0.9; g.fillStyle = `hsla(${(k * 50 + t * 90) % 360},100%,60%,0.22)`; g.beginPath(); g.arc(320 + Math.cos(a) * 260, 160 + Math.sin(a * 1.3) * 120, 22, 0, 7); g.fill(); }
+    g.restore(); g.fillStyle = '#cfd6e6'; g.beginPath(); g.arc(320, 26, 18, 0, 7); g.fill(); g.fillStyle = '#9aa4c0'; g.fillRect(319, 0, 2, 10);
+  }
+  // food (bananas) and ball
+  for (const f of HOME.food) { g.save(); g.translate(f.x, f.y - 6); g.rotate(-0.4); g.strokeStyle = '#ffd23f'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(0, -10, 12, 0.3, 2.6); g.stroke(); g.restore(); }
+  if (B) { g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(B.x, B.y, 12, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(B.x, B.y, 12, t * 6, t * 6 + 2); g.stroke(); }
+  // gift
+  const G = HOME.gift;
+  if (G) { if (!G.open) { G.vy += 600 * dt; G.y = Math.min(floor - 22, G.y + G.vy * dt); } const k = G.open ? (now - G.t) / 900 : 0; if (k > 1) HOME.gift = null; else { g.globalAlpha = 1 - k; g.fillStyle = '#ff3f6e'; g.fillRect(G.x - 22, G.y - 20 - k * 30, 44, 40); g.fillStyle = '#ffd23f'; g.fillRect(G.x - 4, G.y - 20 - k * 30, 8, 40); g.fillRect(G.x - 22, G.y - 4 - k * 30, 44, 8); g.globalAlpha = 1; } }
+  // visitor walks in, waves, walks out
+  const Vi = HOME.visitor;
+  if (Vi) {
+    const k = (now - Vi.t0) / 1000; Vi.x = k < 2.2 ? 700 - k * 70 : k < 4.4 ? 546 : 546 + (k - 4.4) * 90; if (k > 6.6) HOME.visitor = null;
+    const vp = { yaw: k < 2.2 ? -0.9 : k < 4.4 ? -0.3 : 0.9, bodyY: Math.abs(Math.sin(k * 11)) * (k < 2.2 || k > 4.4 ? 0.6 : 0), sq: 0, parts: { armL: { rz: -0.2 }, armR: { rz: k > 2.2 && k < 4.4 ? 2.5 + Math.sin(k * 9) * 0.4 : 0.2 }, legL: { rx: Math.sin(k * 11) * 0.5 }, legR: { rx: -Math.sin(k * 11) * 0.5 }, head: {}, tail: { rz: Math.sin(k * 3) * 0.4 } } };
+    try { voxDraw(g, Vi.k, Vi.x, floor - 52, 120, vp); } catch (_) {}
+  }
+  // ── him ──
+  let pose;
+  const px = HOME.x * Wd, size = 150 + (HOME.hold ? 6 * Math.sin(t * 10) : 0);
+  if (HOME.sleep && !moving) {
+    pose = { yaw: 0.3, bodyY: -0.4, sq: 0.06 + Math.sin(t * 1.6) * 0.03, blink: true, parts: { head: { rx: 0.4, rz: 0.2 }, armL: { rz: -0.05 }, armR: { rz: 0.05 }, legL: {}, legR: {}, tail: { rz: Math.sin(t) * 0.2 } } };
+  } else if (moving) {
+    const s = Math.sin(HOME.walk);
+    pose = { yaw: HOME.face * 0.95, bodyY: Math.abs(s) * 0.7, sq: 0, parts: { head: { rz: s * 0.06 }, armL: { rz: -0.3 - s * 0.5 }, armR: { rz: 0.3 - s * 0.5 }, legL: { rx: s * 0.6 }, legR: { rx: -s * 0.6 }, tail: { rz: Math.sin(t * 3) * 0.4 } } };
+  } else {
+    pose = voxChoreo(t, 7, kind, HOME.disco > 0 ? 0.75 : Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.6), { party: HOME.disco > 0, awake: true, lookX: 0 });
+    if (HOME.eat > 0) { pose.parts.armR.rz = 2.2 + Math.sin(t * 16) * 0.3; pose.parts.head.rx = 0.2; pose.shut = true; pose.blink = true; pose.say = null; }
+    if (HOME.hold || now - HOME.hugT < 600) { pose.parts.armL.rz = -2.3; pose.parts.armR.rz = 2.3; pose.bodyY = (pose.bodyY || 0) + Math.abs(Math.sin(t * 9)) * 1.2; pose.blink = true; pose.say = null; }
+    if (now - HOME.kissT < 900) { pose.bodyY = (pose.bodyY || 0) + Math.sin((now - HOME.kissT) / 900 * Math.PI) * 4; pose.yaw = (now - HOME.kissT) / 900 * Math.PI * 2; }
+    if (HOME.kick && now - HOME.kick < 300) { pose.parts.legR.rx = -1.1; pose.bodyY = (pose.bodyY || 0) + 1; }
+  }
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(px, floor + 4, 46, 9, 0, 0, 7); g.fill();
+  const cy = HOME.sleep && !moving ? floor - 74 : floor - size * 0.36;
+  try { voxDraw(g, kind, px, cy, size, pose); } catch (_) {}
+  if (pose.say || pose.balls) v28DrawSay(g, pose, px, cy, size, t);
+  if (HOME.sleep && !moving) { g.fillStyle = '#dfe9ff'; g.textAlign = 'center'; for (let z = 0; z < 3; z++) { const a = ((t * 0.45 + z / 3) % 1); g.globalAlpha = Math.sin(a * Math.PI); g.font = `800 ${Math.round(14 + a * 12)}px system-ui`; g.fillText('z', px + 30 + a * 34, cy - 50 - a * 60); } g.globalAlpha = 1; }
+  // night: dim the room (a small lamp glow stays on)
+  if (night && HOME.disco <= 0) { g.fillStyle = 'rgba(4,3,16,0.42)'; g.fillRect(0, 0, Wd, Hd); const lg = g.createRadialGradient(140, floor - 80, 10, 140, floor - 80, 190); lg.addColorStop(0, 'rgba(255,200,120,0.22)'); lg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = lg; g.fillRect(0, 0, Wd, Hd); }
+  // hearts
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = HOME.hearts.length - 1; k >= 0; k--) { const h = HOME.hearts[k]; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt * 0.8; if (h.life <= 0) { HOME.hearts.splice(k, 1); continue; } g.globalAlpha = h.life; g.fillStyle = '#ff4fd8'; g.font = '700 18px system-ui'; g.fillText('♥', h.x, h.y); }
+  g.globalAlpha = 1;
+  // speech bubble
+  if (HOME.say) {
+    g.font = '800 17px system-ui, "Segoe UI Emoji", sans-serif'; const tw = g.measureText(HOME.say).width + 26, bx = Math.max(tw / 2 + 8, Math.min(Wd - tw / 2 - 8, px)), by = Math.max(30, cy - size * 0.62);
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.roundRect(bx - tw / 2, by - 18, tw, 36, 14); g.fill(); g.beginPath(); g.moveTo(px - 8, by + 17); g.lineTo(px + 8, by + 17); g.lineTo(px, by + 30); g.fill();
+    g.fillStyle = '#1a1030'; g.fillText(HOME.say, bx, by + 1);
+  }
+  // bars
+  $('mhBond').style.width = Math.min(100, H.bond / 450 * 100) + '%'; $('mhHung').style.width = (100 - H.hunger) + '%'; $('mhEn').style.width = H.energy + '%';
+  HOME.raf = requestAnimationFrame(v28HomeTick);
+}
+window.__mokoHome = v28OpenHome;
+
+/* ── 🪟 head-tracked parallax for the 3D world ── */
+const PARA = { on: false, x: 0, y: 0, ax: 0, ay: 0, hx: null, hy: 0, n: 0 };
+function v28Parallax(dt) {
+  let tx = 0, ty = 0;
+  if (PARA.on && STATE.camA.active && EXP.ai.hasRealMask) {
+    if (++PARA.n % 3 === 0) { const w = stageCanvas.width, h = stageCanvas.height, hp = v26HeadPos(w, h); if (hp) { PARA.hx = (hp.x / w - 0.5) * 2; PARA.hy = (hp.y / h - 0.32) * 2; } }
+    if (PARA.hx != null) { tx = -PARA.hx * 0.6; ty = -PARA.hy * 0.22; }
+  }
+  const k = 1 - Math.exp(-dt * 5);
+  PARA.x += (tx - PARA.x) * k; PARA.y += (ty - PARA.y) * k;
+  STATE.world.targetYaw += PARA.x - PARA.ax; PARA.ax = PARA.x;
+  STATE.world.targetPitch += PARA.y - PARA.ay; PARA.ay = PARA.y;
+}
+
+/* ── 🖥 film a screen / window / tab as a camera ── */
+function v28SyncMirrorBtn(slot) { const b = $(slot === 'A' ? 'camAMirrorBtn' : 'camBMirrorBtn'), cam = slot === 'A' ? STATE.camA : STATE.camB; if (b) { b.classList.toggle('active', !!cam.mirror); b.setAttribute('aria-pressed', String(!!cam.mirror)); } }
+async function startScreenSource(slot) {
+  const cam = slot === 'A' ? STATE.camA : STATE.camB, videoEl = $(slot === 'A' ? 'camAVideo' : 'camBVideo');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { showToast('⚠ Ce navigateur ne sait pas filmer un écran (essaie Chrome, Edge ou Firefox sur ordinateur)'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false, selfBrowserSurface: 'exclude' }); }
+  catch (e) { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') showToast('⚠ Partage d’écran impossible : ' + (e.message || e.name)); return; }
+  stopCamera(slot, true);
+  cam.stream = stream; cam.sourceKind = 'stream'; cam.mediaEl = videoEl; cam.isScreen = true;
+  cam._mirrorBeforeScreen = cam.mirror; cam.mirror = false; v28SyncMirrorBtn(slot); // a screen is never mirrored (text stays readable)
+  videoEl.muted = true; videoEl.playsInline = true; videoEl.srcObject = stream;
+  try { await videoEl.play(); } catch (_) {}
+  cam.active = true;
+  const camLayer = STATE.layers.find(l => l.kind === 'camMix'); if (camLayer) camLayer.visible = true;
+  if (STATE.layers.some(l => l.solo)) STATE.layers.forEach(l => l.solo = false);
+  if (slot === 'A' && !STATE.camB.active) { STATE.ab.crossfader = 0; if ($('abCrossfader')) $('abCrossfader').value = 0; }
+  $(slot === 'A' ? 'dotCamA' : 'dotCamB').classList.add('live');
+  const tr = stream.getVideoTracks()[0]; if (tr) tr.addEventListener('ended', () => { if (cam.stream === stream) stopCamera(slot); });
+  renderLayerList(); updateSignalFlowBar();
+  showToast(`🖥 CAM ${slot} = TON ÉCRAN · jeu, logiciel, tuto… (« Arrêter le partage » pour couper)`);
+}
+
+/* ── 💡 a tip at start-up (MOKO explains one thing; can be turned off) ── */
+const TIPS_FR = ['Clic droit (ou appui long) sur l’image = la roue rapide, avec MOKO au centre 🎡', 'Glisse un MP3 sur la fenêtre : le studio monte la scène tout seul, sur le beat 🎵',
+  'Bouton 🎄 NOËL : la neige se pose sur toi et je m’assois sur ta tête !', 'Touche R pour enregistrer, puis ✂ CUT & MIX pour couper et exporter ton MP4',
+  'Yeux sensibles ? Le bouton 👁 a un Mode Doux : zéro flash 🛡', 'Tu peux filmer ton écran comme une caméra : 🖥 FILMER UN ÉCRAN dans la source vidéo',
+  'Coche 🪟 Fenêtre 3D : le monde 3D bouge avec ta tête, comme une vraie fenêtre', 'Quand il n’y a pas de son, je m’ennuie… je jongle, je chante, je fais coucou 🤹',
+  'Expérimente ! Rien ne peut casser, et ⟲ remet tout à zéro 😜', 'J’ai une cabane secrète… mais il faut connaître le code 🤫 (un vieux code de jeu vidéo…)'];
+const TIPS_EN = ['Right-click (or long-press) the picture = the quick wheel, with MOKO in the middle 🎡', 'Drop an MP3 on the window: the studio builds the scene by itself, on the beat 🎵',
+  '🎄 XMAS button: snow lands on you and I sit on your head!', 'Press R to record, then ✂ CUT & MIX to trim and export your MP4',
+  'Sensitive eyes? The 👁 button has a Soft mode: no flashes 🛡', 'You can film your screen like a camera: 🖥 FILM A SCREEN in the video source',
+  'Tick 🪟 3D window: the 3D world moves with your head, like a real window', 'When there’s no sound I get bored… I juggle, I hum, I wave 🤹',
+  'Experiment! Nothing can break, and ⟲ resets everything 😜', 'I have a secret cabin… but you need the code 🤫 (an old video-game code…)'];
+function v28ShowTip(force) {
+  let off = false; try { off = localStorage.getItem('stellar_tips_off') === '1'; } catch (_) {}
+  if (off && !force) return;
+  const fr = homeL(), T = fr ? TIPS_FR : TIPS_EN;
+  let i = 0; try { i = (+localStorage.getItem('stellar_tip_i') || 0) % T.length; localStorage.setItem('stellar_tip_i', String(i + 1)); } catch (_) {}
+  let el = $('tipDay');
+  if (!el) {
+    if (!HOME.el) v28BuildHome();
+    el = document.createElement('div'); el.className = 'tipday'; el.id = 'tipDay'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<canvas class="moko-mini" width="112" height="112"></canvas><div><b></b><span class="td-t"></span><div class="td-act"><button class="td-n"></button><label><input type="checkbox" class="td-off"> <span class="td-l"></span></label></div></div><button class="td-x" aria-label="Fermer">✕</button>`;
+    document.body.appendChild(el);
+    el.querySelector('.td-x').onclick = () => el.classList.remove('on');
+    el.querySelector('.td-off').onchange = e => { try { localStorage.setItem('stellar_tips_off', e.target.checked ? '1' : '0'); } catch (_) {} if (e.target.checked) { el.classList.remove('on'); showToast(homeL() ? '💡 Conseils de démarrage coupés (réactivables dans le Guide « ? »)' : '💡 Start-up tips off (turn back on in the Guide « ? »)'); } };
+    el.querySelector('.td-n').onclick = () => { const TT = homeL() ? TIPS_FR : TIPS_EN; el._i = (el._i + 1) % TT.length; el.querySelector('.td-t').textContent = TT[el._i]; clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('on'), 16000); typeof mokoGuideHop === 'function' && mokoGuideHop(); };
+    el.addEventListener('pointerenter', () => clearTimeout(el._h));
+  }
+  el._i = i;
+  el.querySelector('b').textContent = fr ? '💡 LE CONSEIL DE MOKO' : '💡 MOKO’S TIP';
+  el.querySelector('.td-t').textContent = T[i];
+  el.querySelector('.td-n').textContent = fr ? 'Un autre ›' : 'Another ›';
+  el.querySelector('.td-l').textContent = fr ? 'ne plus afficher' : 'don’t show again';
+  el.querySelector('.td-off').checked = off;
+  el.classList.add('on'); typeof mokoGuideHop === 'function' && mokoGuideHop();
+  clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('on'), 16000);
+}
+
+function initV28() {
+  // 🤫 Konami code → the cabin
+  const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+  let seq = [];
+  addEventListener('keydown', e => {
+    const tg = document.activeElement && document.activeElement.tagName; if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tg)) return;
+    seq.push((e.key || '').toLowerCase()); seq = seq.slice(-10);
+    if (seq.join(',') === KONAMI.join(',')) { seq = []; v28OpenHome(); }
+  });
+  // 🖥 screen as a source
+  ['A', 'B'].forEach(s => { const b = $('cam' + s + 'ScreenBtn'); if (b) b.onclick = () => startScreenSource(s); });
+  // 🪟 parallax toggle
+  const pc = $('v28ParaOn');
+  if (pc) pc.onchange = () => {
+    PARA.on = pc.checked;
+    if (PARA.on) { if (typeof v26NeedPerson === 'function') v26NeedPerson('🪟 la fenêtre 3D suit ta tête'); if (!STATE.camA.active) showToast('🪟 Allume ta caméra (CAM A) : le monde 3D va suivre ta tête'); else showToast('🪟 Bouge la tête de gauche à droite… le monde 3D suit !'); }
+    typeof updateExpDot === 'function' && updateExpDot();
+  };
+  // 💡 a tip once the welcome screen is gone
+  const ov = $('welcomeOverlay'); let shown = false;
+  const tryTip = () => { if (shown) return; if (!ov || ov.classList.contains('hidden')) { shown = true; setTimeout(() => v28ShowTip(false), 2500); } };
+  if (ov) new MutationObserver(tryTip).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(tryTip, 1500);
+  if ($('openGuideBtn')) $('openGuideBtn').addEventListener('click', () => { try { localStorage.setItem('stellar_tips_off', '0'); } catch (_) {} });
+  window.__v28 = { HOME, PARA, showTip: v28ShowTip, openHome: v28OpenHome };
+}
+
 (function boot() {
   // V2 · chaque étape est isolée : une API manquante sur un vieux téléphone ne bloque plus TOUT le studio
   const step = (name, fn) => { try { fn(); } catch (e) { console.warn('[boot · ' + name + ']', e); } };
@@ -17992,6 +18505,7 @@ function initV27WelcomeMoko() {
   step('v2', () => typeof initV2Creative === 'function' && initV2Creative());
   step('v26', () => typeof initV26 === 'function' && initV26());
   step('v27moko', () => typeof initV27WelcomeMoko === 'function' && initV27WelcomeMoko());
+  step('v28', () => typeof initV28 === 'function' && initV28());
   step('layout', layoutStageViewport);
   step('layers', renderLayerList);
   step('flow', updateSignalFlowBar);

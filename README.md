@@ -11,6 +11,16 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🐒 Nouveautés V2.8 — MOKO prend vie
+
+- **Sans musique, MOKO ne s'endort plus tout de suite.** Il vit : il fait coucou 👋, s'étire, fredonne ♪, jongle 🤹, se gratte la tête, bâille, joue à cache-cache… et fait juste une petite sieste de temps en temps.
+- **Chaque mascotte a son caractère.** NEKO se lèche la patte, remue la queue, bondit et cligne lentement des yeux ♡. HIBOU tourne la tête à 180°, bat des ailes et fait « hou hou ».
+- **🤫 Un menu secret : la cabane de MOKO.** Tape **↑ ↑ ↓ ↓ ← → ← → B A** (ou, sur téléphone, tapote 5 fois MOKO au centre de la roue rapide). Dans sa petite pièce, tu le nourris 🍌, tu lui fais des câlins, tu joues à la balle 🎾, tu lances la disco 🪩 ou tu le mets au lit 🌙. De la visite, des étoiles filantes et des colis surprises arrivent de temps en temps.
+- **Habille-le :** casquette, chapeau de sorcier, couronne, auréole, lunettes (soleil, cœur, pixel, étoile), écharpe, couleur du pelage, couleur du casque. Certains chapeaux se débloquent avec le lien ❤. Son look le suit partout dans le studio.
+- **🖥 Filmer un écran :** dans la source vidéo, le bouton « FILMER UN ÉCRAN » prend un écran, une fenêtre ou un onglet comme si c'était une caméra (jeu, logiciel, tuto, visuels…). Sur ordinateur.
+- **🪟 Fenêtre 3D :** le monde 3D tourne doucement quand tu bouges la tête devant la caméra.
+- **💡 Le conseil de MOKO au démarrage**, avec « un autre » et « ne plus afficher ».
+
 ## 🎄 Nouveau — ça joue avec TOI (caméra)
 
 Le studio sait monter une scène presque tout seul sur ta musique. Mais le vrai fun, c’est d’**expérimenter devant ta caméra** : bouge, saute, secoue la tête, et regarde ce qui se passe 😜. Tout marche avec le détourage IA, **sur ton appareil** (rien n’est envoyé).
