@@ -20,6 +20,8 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **🖥 Filmer un écran :** dans la source vidéo, le bouton « FILMER UN ÉCRAN » prend un écran, une fenêtre ou un onglet comme si c'était une caméra (jeu, logiciel, tuto, visuels…). Sur ordinateur.
 - **🪟 Fenêtre 3D :** le monde 3D tourne doucement quand tu bouges la tête devant la caméra.
 - **💡 Le conseil de MOKO au démarrage**, avec « un autre » et « ne plus afficher ».
+- **🎨 Textes « style de calque » comme les vieux add-ons Photoshop :** 💿 Chrome liquide, 🌅 Chrome 80s, 🍬 Peinture métallique candy (paillettes), 🧊 3D extrudé (le bloc tourne et pousse sur le beat), 🫧 Bubble gum, 💧 Gel aqua. Avec un reflet qui passe. Chaque mot est peint une seule fois puis réutilisé : ça ne coûte presque rien en FPS.
+- **🎯 Réglages FPS :** clique sur « FPS » en haut. Limite de l'aperçu (Max / 60 / 30 / 24), FPS de l'enregistrement (24 / 25 / 30 / 50 / 60), et qualité des textes (Auto : les reflets s'allègent tout seuls si ça rame).
 
 ## 🎄 Nouveau — ça joue avec TOI (caméra)
 
