@@ -19,7 +19,10 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **Un vrai rig d’animation** : le corps penche, **s’écrase à l’atterrissage et s’étire au saut**, la tête et la queue suivent avec un petit retard (comme dans un dessin animé).
 - **Ils te regardent** : avec le détourage IA, ils tournent la tête vers toi. À plusieurs, ils dansent **en miroir**, comme une vraie crew.
 - **Quand la musique s’arrête**, ils respirent, regardent autour d’eux, se grattent la tête… et après 14 s de silence, **ils font la sieste 💤**. Ils sursautent quand le son revient.
-- **💎 Deux cristaux 3D à l’accueil** : un amas de quartz et un diamant taillé, en vraie 3D. Ta souris déplace la lumière sur leurs facettes, avec arêtes arc-en-ciel, éclats et reflet irisé au sol. **Touche-les : ils tournent et éclatent en paillettes.**
+- **🎲 Un accueil qui change de temps en temps** : la plupart du temps les cristaux habituels, et environ **1 visite sur 4** une ambiance surprise (jamais deux fois la même de suite) :
+  - 💎 **Cristaux géants** : un amas de quartz et un diamant taillé en vraie 3D. Ta souris déplace la lumière sur leurs facettes. Touche-les : ils tournent et éclatent en paillettes.
+  - 🌌 **Aurore** : des rideaux de lumière verte et violette qui ondulent derrière la carte.
+  - 🌠 **Étoiles filantes** : une étoile filante traverse le ciel toutes les quelques secondes.
 - **🐒 MOKO t’accueille** : assis sur le bord de la carte d’accueil, il te suit des yeux, **t’explique chaque bouton** quand tu passes dessus, et fait une pirouette si tu le touches.
 - **📱 Nouvelle barre sur téléphone** : barre flottante en verre, icônes dessinées, bouton REC à anneau arc-en-ciel qui devient un carré pendant l’enregistrement, petite vibration au toucher.
 - **💬 Bulle live sur téléphone** : nouveau bouton « Écrire une bulle » (il n’y a pas de touche Entrée sur mobile).

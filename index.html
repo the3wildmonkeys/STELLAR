@@ -14952,7 +14952,20 @@ function initV75Community() {
   let introMotionRaf = 0;
   const introPtr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
 
-  const shards = Array.from({ length: 8 }, (_, i) => ({ // V2.7: fewer small shards, the two hero crystals take the stage
+  // V2.7 · 🎲 the welcome screen changes now and then: the classic crystals most of the time,
+  // and about 1 visit in 4 a different mood (never the same one twice in a row). ?accueil=hero|aurora|stars to force one.
+  const welcomeVariant = (() => {
+    const pool = ['hero', 'aurora', 'stars'];
+    try { const q = new URLSearchParams(location.search).get('accueil'); if (q === 'classic' || pool.includes(q)) return q; } catch (_) {}
+    let n = 1, last = '';
+    try { n = +(localStorage.getItem('stellar_welcome_n') || 0) + 1; localStorage.setItem('stellar_welcome_n', String(n)); last = localStorage.getItem('stellar_welcome_last') || ''; } catch (_) {}
+    if (n <= 1 || Math.random() >= 0.25) return 'classic'; // the very first visit is always the classic one
+    const opts = pool.filter(v => v !== last), v = opts[Math.floor(Math.random() * opts.length)];
+    try { localStorage.setItem('stellar_welcome_last', v); } catch (_) {}
+    return v;
+  })();
+  window.__welcomeVariant = welcomeVariant;
+  const shards = Array.from({ length: 13 }, (_, i) => ({
     x: ((i * 0.19 + 0.08) % 0.94) + 0.03,
     y: ((i * 0.27 + 0.11) % 0.88) + 0.06,
     z: 0.45 + (i % 4) * 0.22,
@@ -15033,6 +15046,9 @@ function initV75Community() {
       bctx.stroke();
       bctx.restore();
 
+      // 1b. V2.7 · 🎲 the mood of the day (aurora / shooting stars), behind the crystals
+      if (welcomeVariant === 'aurora' || welcomeVariant === 'stars') { try { v27WelcomeMood(bctx, bw, bh, t, dpr, welcomeVariant); } catch (e) { console.warn('[welcome mood]', e); } }
+
       // 2. Floating Dark Crystal Obsidian Shards (faceted polygons catching specular edge light)
       for (const s of shards) {
         s.x = (s.x + s.vx + 1) % 1;
@@ -15068,7 +15084,7 @@ function initV75Community() {
       }
 
       // 2b. V2.7 · 💎 the two hero crystals
-      try { v27HeroCrystals(bctx, bw, bh, t, dpr, introPtr); } catch (e) { console.warn('[hero crystals]', e); }
+      if (welcomeVariant === 'hero') { try { v27HeroCrystals(bctx, bw, bh, t, dpr, introPtr); } catch (e) { console.warn('[hero crystals]', e); } }
 
       // 3. Interactive Luminous Stardust Particles
       for (const p of dust) {
@@ -15115,7 +15131,7 @@ function initV75Community() {
   });
   // V2.7 · 💎 tap a hero crystal → it spins and bursts into shards
   $('welcomeOverlay').addEventListener('pointerdown', e => {
-    if (e.target !== $('welcomeOverlay') || !introMotionOn || typeof v27HeroTap !== 'function') return;
+    if (welcomeVariant !== 'hero' || e.target !== $('welcomeOverlay') || !introMotionOn || typeof v27HeroTap !== 'function') return;
     v27HeroTap(e.clientX, e.clientY, Math.min(window.devicePixelRatio || 1, 1.5));
   });
   if ($('welcomeMotionToggle')) {
@@ -17423,6 +17439,54 @@ function v27HeroCrystals(g, w, h, t, dpr, ptr) {
     g.save(); g.translate(x, y); g.rotate(b.r + a * b.vr); g.globalAlpha = (1 - a) * 0.95;
     g.fillStyle = `hsl(${b.hue},100%,72%)`; g.beginPath(); g.moveTo(0, -b.sz); g.lineTo(b.sz * 0.5, 0); g.lineTo(0, b.sz * 0.9); g.lineTo(-b.sz * 0.4, 0); g.closePath(); g.fill();
     g.restore();
+  }
+  g.restore();
+}
+// 🌌 Aurore (curtains of light that wave slowly) · 🌠 Étoiles filantes (a shooting star every few seconds)
+const WMOOD = { stars: [], nextStar: 0 };
+function v27WelcomeMood(g, w, h, t, dpr, kind) {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  if (kind === 'aurora') {
+    [[170, 0.22, 0.0], [275, 0.3, 1.7], [140, 0.4, 3.1]].forEach(([hue, yb, ph], k) => {
+      const top = h * yb, amp = h * 0.07, depth = h * (0.34 - k * 0.05);
+      for (let band = 0; band < 3; band++) { // a few thin vertical curtains per ribbon
+        g.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const x = (i / 48) * w * 1.1 - w * 0.05;
+          const y = top + Math.sin(i * 0.22 + t * 0.35 + ph + band * 0.4) * amp + Math.sin(i * 0.07 - t * 0.18 + ph) * amp * 1.4;
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.lineTo(w * 1.05, top + depth + amp * 2); g.lineTo(-w * 0.05, top + depth + amp * 2); g.closePath();
+        const gr = g.createLinearGradient(0, top - amp, 0, top + depth);
+        const a = (0.07 + 0.03 * Math.sin(t * 0.6 + k * 2 + band)) * (1 - band * 0.25);
+        gr.addColorStop(0, `hsla(${hue + band * 12},100%,65%,0)`); gr.addColorStop(0.08, `hsla(${hue + band * 12},100%,68%,${a * 1.6})`);
+        gr.addColorStop(0.45, `hsla(${hue + 30},100%,55%,${a * 0.6})`); gr.addColorStop(1, 'transparent');
+        g.fillStyle = gr; g.fill();
+      }
+    });
+  } else {
+    const now = t;
+    if (now > WMOOD.nextStar) {
+      WMOOD.nextStar = now + 1.2 + Math.random() * 2.4;
+      const a = Math.PI * (0.72 + Math.random() * 0.12); // falling down-left
+      WMOOD.stars.push({ t0: now, x: w * (0.35 + Math.random() * 0.75), y: h * (Math.random() * 0.35 - 0.05), a, v: Math.max(w, h) * (0.55 + Math.random() * 0.35), len: Math.max(w, h) * (0.12 + Math.random() * 0.1), hue: [190, 275, 45][Math.floor(Math.random() * 3)], life: 1.1 + Math.random() * 0.6 });
+    }
+    WMOOD.stars = WMOOD.stars.filter(s => now - s.t0 < s.life);
+    for (const s of WMOOD.stars) {
+      const k = (now - s.t0) / s.life, x = s.x + Math.cos(s.a) * s.v * (now - s.t0), y = s.y + Math.sin(s.a) * s.v * (now - s.t0);
+      const tx = x - Math.cos(s.a) * s.len, ty = y - Math.sin(s.a) * s.len, al = Math.sin(k * Math.PI);
+      const gr = g.createLinearGradient(x, y, tx, ty);
+      gr.addColorStop(0, `hsla(${s.hue},100%,90%,${0.9 * al})`); gr.addColorStop(0.25, `hsla(${s.hue},100%,70%,${0.45 * al})`); gr.addColorStop(1, 'transparent');
+      g.strokeStyle = gr; g.lineWidth = 2.2 * dpr; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+      const hg = g.createRadialGradient(x, y, 0, x, y, 9 * dpr); hg.addColorStop(0, `rgba(255,255,255,${al})`); hg.addColorStop(1, 'transparent');
+      g.fillStyle = hg; g.fillRect(x - 10 * dpr, y - 10 * dpr, 20 * dpr, 20 * dpr);
+    }
+    // a soft milky way band across the sky
+    g.translate(w * 0.5, h * 0.4); g.rotate(-0.35);
+    const mw = g.createLinearGradient(0, -h * 0.18, 0, h * 0.18);
+    mw.addColorStop(0, 'transparent'); mw.addColorStop(0.5, `hsla(250,80%,70%,${0.06 + 0.015 * Math.sin(t * 0.4)})`); mw.addColorStop(1, 'transparent');
+    g.fillStyle = mw; g.fillRect(-w, -h * 0.18, w * 2, h * 0.36);
   }
   g.restore();
 }
