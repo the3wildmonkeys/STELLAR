@@ -10438,6 +10438,158 @@ const EBML_FIX = (() => {
   return { makeWebmSeekable };
 })();
 
+/* V2.8 · 🩹 MP4 FROM MediaRecorder = « fragmented » MP4 (moof/mdat pieces, duration 0, no index): many players
+   (Windows Films & TV, phones, some editors) can't seek or even show the length. This rewrites it into a classic
+   MP4 (one mdat + a full moov: stts/stsz/stsc/stco/stss/ctts + edit list) WITHOUT re-encoding: the samples are
+   only moved, so it takes a second and the quality is untouched. Any surprise → the original blob is kept. */
+const MP4_FIX = (() => {
+  const rd32 = (b, p) => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0;
+  const rd64 = (b, p) => rd32(b, p) * 4294967296 + rd32(b, p + 4);
+  const str4 = (b, p) => String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+  function boxes(b, s, e) {
+    const out = [];
+    let p = s;
+    while (p + 8 <= e) {
+      let size = rd32(b, p), hdr = 8; const type = str4(b, p + 4);
+      if (size === 1) { size = rd64(b, p + 8); hdr = 16; } else if (size === 0) size = e - p;
+      if (size < hdr || p + size > e) break;
+      out.push({ type, start: p, data: p + hdr, end: p + size });
+      p += size;
+    }
+    return out;
+  }
+  const find = (b, box, path) => { let cur = box; for (const t of path) { cur = boxes(b, cur.data, cur.end).find(x => x.type === t); if (!cur) return null; } return cur; };
+  // writers
+  const u32 = (...v) => { const a = new Uint8Array(v.length * 4), d = new DataView(a.buffer); v.forEach((x, i) => d.setUint32(i * 4, x >>> 0)); return a; };
+  const u64 = v => { const a = new Uint8Array(8), d = new DataView(a.buffer); d.setUint32(0, Math.floor(v / 4294967296)); d.setUint32(4, v % 4294967296); return a; };
+  const u32a = arr => { const a = new Uint8Array(arr.length * 4), d = new DataView(a.buffer); for (let i = 0; i < arr.length; i++) d.setUint32(i * 4, arr[i] >>> 0); return a; }; // no spread: long takes = 100k+ values
+  const cat = parts => { let n = 0; for (const x of parts) n += x.length; const o = new Uint8Array(n); let p = 0; for (const x of parts) { o.set(x, p); p += x.length; } return o; };
+  const box = (type, ...parts) => { const body = cat(parts), h = new Uint8Array(8); new DataView(h.buffer).setUint32(0, body.length + 8); for (let i = 0; i < 4; i++) h[4 + i] = type.charCodeAt(i); return cat([h, body]); };
+  const full = (type, ver, flags, ...parts) => box(type, u32(((ver & 255) << 24) | (flags & 0xffffff)), ...parts);
+
+  async function makeMp4Seekable(blob) {
+    try {
+      const b = new Uint8Array(await blob.arrayBuffer());
+      const top = boxes(b, 0, b.length), moov = top.find(x => x.type === 'moov');
+      if (!moov || !top.some(x => x.type === 'moof')) return blob;          // already a classic MP4
+      const mvhd = find(b, moov, ['mvhd']); if (!mvhd) return blob;
+      const movieTs = rd32(b, mvhd.data + (b[mvhd.data] === 1 ? 20 : 12)) || 1000;
+      // tracks + trex defaults
+      const T = new Map();
+      for (const tk of boxes(b, moov.data, moov.end).filter(x => x.type === 'trak')) {
+        const tkhd = find(b, tk, ['tkhd']), mdhd = find(b, tk, ['mdia', 'mdhd']), hdlr = find(b, tk, ['mdia', 'hdlr']), minf = find(b, tk, ['mdia', 'minf']), stsd = find(b, tk, ['mdia', 'minf', 'stbl', 'stsd']);
+        if (!tkhd || !mdhd || !hdlr || !minf || !stsd) return blob;
+        const v1 = b[tkhd.data] === 1, id = rd32(b, tkhd.data + (v1 ? 20 : 12)), m1 = b[mdhd.data] === 1;
+        T.set(id, { id, tk, tkhd, mdhd, hdlr, minf, stsd, ts: rd32(b, mdhd.data + (m1 ? 20 : 12)) || 1000, handler: str4(b, hdlr.data + 8),
+          defDur: 0, defSize: 0, defFlags: 0, samples: [], chunks: [], start: null });
+      }
+      const mvex = find(b, moov, ['mvex']);
+      if (mvex) for (const tr of boxes(b, mvex.data, mvex.end).filter(x => x.type === 'trex')) {
+        const t = T.get(rd32(b, tr.data + 4)); if (t) { t.defDur = rd32(b, tr.data + 12); t.defSize = rd32(b, tr.data + 16); t.defFlags = rd32(b, tr.data + 20); }
+      }
+      // walk every fragment
+      for (const mf of top.filter(x => x.type === 'moof')) {
+        let prevEnd = mf.start;
+        for (const tf of boxes(b, mf.data, mf.end).filter(x => x.type === 'traf')) {
+          const kids = boxes(b, tf.data, tf.end), tfhd = kids.find(x => x.type === 'tfhd'); if (!tfhd) continue;
+          const fl = rd32(b, tfhd.data) & 0xffffff, t = T.get(rd32(b, tfhd.data + 4)); if (!t) continue;
+          let p = tfhd.data + 8, base = (fl & 0x020000) ? mf.start : prevEnd, dDur = t.defDur, dSize = t.defSize, dFlags = t.defFlags;
+          if (fl & 0x01) { base = rd64(b, p); p += 8; }
+          if (fl & 0x02) p += 4;
+          if (fl & 0x08) { dDur = rd32(b, p); p += 4; }
+          if (fl & 0x10) { dSize = rd32(b, p); p += 4; }
+          if (fl & 0x20) { dFlags = rd32(b, p); p += 4; }
+          const tfdt = kids.find(x => x.type === 'tfdt');
+          let dts = tfdt ? (b[tfdt.data] === 1 ? rd64(b, tfdt.data + 4) : rd32(b, tfdt.data + 4)) : (t.samples.length ? t.nextDts : 0);
+          if (t.start === null) t.start = dts;
+          let runPos = base;
+          for (const tr of kids.filter(x => x.type === 'trun')) {
+            const ver = b[tr.data], tfl = rd32(b, tr.data) & 0xffffff, n = rd32(b, tr.data + 4); let q = tr.data + 8, off = runPos;
+            if (tfl & 0x01) { off = base + (rd32(b, q) | 0); q += 4; }
+            let first = null; if (tfl & 0x04) { first = rd32(b, q); q += 4; }
+            const chunk = { off, n: 0 };
+            for (let i = 0; i < n; i++) {
+              const dur = (tfl & 0x100) ? rd32(b, q) : dDur; if (tfl & 0x100) q += 4;
+              const size = (tfl & 0x200) ? rd32(b, q) : dSize; if (tfl & 0x200) q += 4;
+              let flags = (tfl & 0x400) ? rd32(b, q) : (i === 0 && first !== null ? first : dFlags); if (tfl & 0x400) q += 4;
+              if (i === 0 && first !== null) flags = first;
+              let cts = 0; if (tfl & 0x800) { cts = ver ? (rd32(b, q) | 0) : rd32(b, q); q += 4; }
+              if (off + size > b.length) break;
+              t.samples.push({ dur, size, sync: !(flags & 0x10000), cts }); chunk.n++;
+              off += size; dts += dur;
+            }
+            if (chunk.n) { chunk.src = b.subarray(chunk.off, off); t.chunks.push(chunk); }
+            prevEnd = runPos = off;
+          }
+          t.nextDts = dts;
+        }
+      }
+      const tracks = [...T.values()].filter(t => t.samples.length);
+      if (!tracks.length) return blob;
+      // zero durations (last sample of a run) → reuse the previous one
+      for (const t of tracks) for (let i = 0; i < t.samples.length; i++) if (!t.samples[i].dur) t.samples[i].dur = i ? t.samples[i - 1].dur : Math.round(t.ts / 30);
+      // ── new layout: ftyp · mdat (chunks in their original interleaved order) · moov
+      const ftyp = box('ftyp', new TextEncoder().encode('isom'), u32(512), new TextEncoder().encode('isomiso2avc1mp41'));
+      const order = []; // interleave chunks by their original file position
+      for (const t of tracks) for (const c of t.chunks) order.push({ t, c });
+      order.sort((a, z) => a.c.off - z.c.off);
+      let dataLen = 0; for (const o of order) dataLen += o.c.src.length;
+      const big = dataLen + 16 > 4294967295, mdatHdr = big ? cat([u32(1), new TextEncoder().encode('mdat'), u64(dataLen + 16)]) : cat([u32(dataLen + 8), new TextEncoder().encode('mdat')]);
+      let pos = ftyp.length + mdatHdr.length; for (const o of order) { o.c.newOff = pos; pos += o.c.src.length; }
+      const co64 = pos > 4294967295;
+      const startMin = Math.min(...tracks.map(t => t.start / t.ts));
+      let movieDur = 0;
+      const traks = tracks.map(t => {
+        const S = t.samples, mediaDur = S.reduce((a, s) => a + s.dur, 0);
+        const delay = Math.max(0, t.start / t.ts - startMin), firstCts = S[0].cts || 0;
+        const trackDurMovie = Math.round((mediaDur - firstCts) / t.ts * movieTs + delay * movieTs);
+        movieDur = Math.max(movieDur, trackDurMovie);
+        // stts
+        const stts = []; for (const s of S) { const l = stts[stts.length - 1]; if (l && l[1] === s.dur) l[0]++; else stts.push([1, s.dur]); }
+        // ctts
+        const hasCts = S.some(s => s.cts), neg = S.some(s => s.cts < 0), ctts = [];
+        if (hasCts) for (const s of S) { const l = ctts[ctts.length - 1]; if (l && l[1] === s.cts) l[0]++; else ctts.push([1, s.cts]); }
+        // stss (only when some samples are not key frames)
+        const sync = []; S.forEach((s, i) => { if (s.sync) sync.push(i + 1); });
+        // stsc
+        const stsc = []; t.chunks.forEach((c, i) => { const l = stsc[stsc.length - 1]; if (!l || l[1] !== c.n) stsc.push([i + 1, c.n]); });
+        const stbl = box('stbl', b.subarray(t.stsd.start, t.stsd.end),
+          full('stts', 0, 0, u32(stts.length), u32a(stts.flat())),
+          ...(hasCts ? [full('ctts', neg ? 1 : 0, 0, u32(ctts.length), u32a(ctts.flat()))] : []),
+          ...(sync.length < S.length ? [full('stss', 0, 0, u32(sync.length), u32a(sync))] : []),
+          full('stsc', 0, 0, u32(stsc.length), u32a(stsc.flatMap(x => [x[0], x[1], 1]))),
+          full('stsz', 0, 0, u32(0, S.length), u32a(S.map(s => s.size))),
+          co64 ? full('co64', 0, 0, u32(t.chunks.length), cat(t.chunks.map(c => u64(c.newOff)))) : full('stco', 0, 0, u32(t.chunks.length), u32a(t.chunks.map(c => c.newOff))));
+        const minfKids = boxes(b, t.minf.data, t.minf.end).filter(x => x.type !== 'stbl').map(x => b.subarray(x.start, x.end));
+        const minf = box('minf', ...minfKids, stbl);
+        // mdhd / tkhd with the real duration (patched copies)
+        const mdhd = b.slice(t.mdhd.start, t.mdhd.end), mv = new DataView(mdhd.buffer), m1 = mdhd[8] === 1;
+        // (offsets below count the 8-byte box header) mdhd v0: duration @24 · v1: @32 (64-bit)
+        if (m1) { mv.setUint32(32, Math.floor(mediaDur / 4294967296)); mv.setUint32(36, mediaDur % 4294967296); } else mv.setUint32(24, Math.min(4294967295, mediaDur));
+        const tkhd = b.slice(t.tkhd.start, t.tkhd.end), tv = new DataView(tkhd.buffer), k1 = tkhd[8] === 1;
+        tv.setUint32(8, (tv.getUint32(8) & 0xff000000) | 0x000003); // enabled + in movie
+        // tkhd v0: duration @28 · v1: @36 (64-bit)
+        if (k1) { tv.setUint32(36, Math.floor(trackDurMovie / 4294967296)); tv.setUint32(40, trackDurMovie % 4294967296); } else tv.setUint32(28, Math.min(4294967295, trackDurMovie));
+        // edit list: keeps audio & video in sync (late start) and hides B-frame delay
+        const el = []; if (delay > 0.0005) el.push(u32(Math.round(delay * movieTs), 0xffffffff, 0x00010000));
+        el.push(u32(Math.round((mediaDur - firstCts) / t.ts * movieTs), Math.max(0, firstCts), 0x00010000));
+        const edts = box('edts', full('elst', 0, 0, u32(el.length), ...el));
+        const mdia = box('mdia', mdhd, b.subarray(t.hdlr.start, t.hdlr.end), minf);
+        return box('trak', tkhd, edts, mdia);
+      });
+      const nextId = Math.max(...tracks.map(t => t.id)) + 1;
+      const MATRIX = u32(0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000);
+      const mvhdNew = full('mvhd', 0, 0, u32(0, 0, movieTs, movieDur, 0x00010000), new Uint8Array([1, 0, 0, 0]), u32(0, 0), MATRIX, new Uint8Array(24), u32(nextId));
+      const moovNew = box('moov', mvhdNew, ...traks);
+      return new Blob([ftyp, mdatHdr, ...order.map(o => o.c.src), moovNew], { type: 'video/mp4' });
+    } catch (err) {
+      console.warn('MP4 seekable remux fallback:', err);
+      return blob;
+    }
+  }
+  return { makeMp4Seekable };
+})();
+
 /* ═══════════════════════════════════════════════════════════════════════════
    SEEKABLE VIDEO RECORDER (AUTO MP4 OR SEEKABLE WEBM) + TAKES LIBRARY
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -10581,6 +10733,9 @@ async function toggleRecording() {
     if (isWebm) {
       showToast('⚙ INDEXATION SEEKABLE (CUES + DURÉE)…');
       blob = await EBML_FIX.makeWebmSeekable(blob, durMs);
+    } else {
+      showToast('⚙ MP4 : on range les images pour pouvoir avancer dans la vidéo…');
+      blob = await MP4_FIX.makeMp4Seekable(blob);
     }
 
     const take = addTakeToLibrary(blob, durMs / 1000, isWebm ? 'webm' : 'mp4', `STELLAR_${STATE.aspect.replace(':','x')}_${STATE.res}p`);
@@ -11942,6 +12097,9 @@ async function renderAndExportEditedMasterLegacy() {
     if (isWebm) {
       $('editStatusText').textContent = '⚙ Injection des métadonnées Seekable (Duration + Cues)…';
       outBlob = await EBML_FIX.makeWebmSeekable(outBlob, durMs);
+    } else {
+      $('editStatusText').textContent = '⚙ MP4 classique (durée + index) pour pouvoir avancer dans la vidéo…';
+      outBlob = await MP4_FIX.makeMp4Seekable(outBlob);
     }
 
     barFill.style.width = '100%';
@@ -15754,7 +15912,7 @@ function initV75Community() {
         if (btn) { btn.classList.remove('recording'); btn.textContent = '🔴 FILMER L’INTERFACE (MODE TUTO)'; }
         let blob = new Blob(TUTO_REC.chunks, { type: mr.mimeType || picked?.mime || 'video/webm' });
         const isWebm = blob.type.includes('webm') || picked?.ext === 'webm';
-        if (isWebm) blob = await EBML_FIX.makeWebmSeekable(blob, durMs);
+        if (isWebm) blob = await EBML_FIX.makeWebmSeekable(blob, durMs); else blob = await MP4_FIX.makeMp4Seekable(blob);
         const take = addTakeToLibrary(blob, durMs / 1000, isWebm ? 'webm' : 'mp4', 'STELLAR_TUTO_SESSION');
         showToast('✓ TUTO ENREGISTRÉ — OUVERTURE CUT & MIX !');
         openEditStudio(take);
