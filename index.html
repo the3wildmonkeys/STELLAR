@@ -6677,7 +6677,253 @@ function drawCamMixLayer(ctx, w, h, hasA, hasB) {
   }
 }
 
+/* ═══ V2.10 · 🎛 SPECTRES PRO ═══════════════════════════════════════════════════════════════════════
+   A real hi-res analyser (4096 FFT, log scale 30 Hz → 16 kHz, pink-noise tilt like studio analysers,
+   attack / release + peak-hold) and true LEFT / RIGHT channels (stereo VU-meters, goniometer).
+   Styles: 📊 LED pro · 🪞 miroir lisse · 🌀 anneau · 〰 oscilloscope phosphore · ∞ Lissajous stéréo
+           🎚 VU-mètres vintage · 🔊 enceinte de verre · 🏔 paysage 3D (waterfall)
+   Without audio running, everything still moves gently (built from the 8 bands) so nothing looks dead. */
+const SPEC_N = 96;
+const SPEC = { an: null, L: null, R: null, f: null, tL: null, tR: null, v: new Float32Array(SPEC_N), pk: new Float32Array(SPEC_N), ph: new Float32Array(SPEC_N),
+  rms: [0, 0], peak: [0, 0], live: false, last: 0, hist: [], histT: 0, dead: 0 };
+const SPEC_ST = new WeakMap();
+const SPEC_OPAQUE = new Set(['vu', 'glass']);
+function specTap() {
+  if (SPEC.an) return true;
+  if (!AUDIO.ctx || !AUDIO.limiter || SPEC.failed) return false;
+  try {
+    const c = AUDIO.ctx;
+    SPEC.an = c.createAnalyser(); SPEC.an.fftSize = 4096; SPEC.an.smoothingTimeConstant = 0; SPEC.an.minDecibels = -100; SPEC.an.maxDecibels = -10;
+    const sp = c.createChannelSplitter(2);
+    SPEC.L = c.createAnalyser(); SPEC.R = c.createAnalyser(); SPEC.L.fftSize = SPEC.R.fftSize = 1024;
+    AUDIO.limiter.connect(SPEC.an); AUDIO.limiter.connect(sp); sp.connect(SPEC.L, 0); sp.connect(SPEC.R, 1);
+    SPEC.f = new Float32Array(SPEC.an.frequencyBinCount); SPEC.tL = new Float32Array(1024); SPEC.tR = new Float32Array(1024);
+  } catch (e) { console.warn('[spectre pro]', e); SPEC.an = null; SPEC.failed = true; }
+  return !!SPEC.an;
+}
+function specFrame() {
+  const now = performance.now(); if (now - SPEC.last < 4) return; // once per frame, whatever the number of layers
+  const dt = Math.min(0.1, (now - (SPEC.last || now)) / 1000) || 0.016; SPEC.last = now;
+  const A = STATE.audio, running = AUDIO.ctx && AUDIO.ctx.state === 'running' && specTap();
+  let live = false;
+  const sm = (A.smooth ?? 72) / 100, rel = 1 - Math.exp(-dt * (14 - sm * 10)), atk = 1 - Math.exp(-dt * 38);
+  if (running) {
+    SPEC.an.getFloatFrequencyData(SPEC.f);
+    const hz = AUDIO.ctx.sampleRate / SPEC.an.fftSize, nb = SPEC.f.length, lo = Math.log(30), span = Math.log(16000) - lo;
+    let mx = -200;
+    // auto-range: the top of the scale follows the loudest band (fast up, 3 dB/s down), never below -40 dB (silence stays quiet)
+    const ceil = Math.max(-40, (SPEC.ref ?? -40) + 3), floor = ceil - 60;
+    for (let i = 0; i < SPEC_N; i++) {
+      const f0 = Math.exp(lo + span * i / SPEC_N), f1 = Math.exp(lo + span * (i + 1) / SPEC_N), fc = Math.sqrt(f0 * f1);
+      let k0 = f0 / hz, k1 = f1 / hz, db;
+      if (k1 - k0 < 1) { const k = (k0 + k1) / 2, a = Math.floor(k), fr = k - a; db = SPEC.f[Math.min(nb - 1, a)] * (1 - fr) + SPEC.f[Math.min(nb - 1, a + 1)] * fr; }
+      else { db = -200; for (let k = Math.floor(k0); k <= Math.min(nb - 1, Math.ceil(k1)); k++) if (SPEC.f[k] > db) db = SPEC.f[k]; }
+      if (!isFinite(db)) db = -200;
+      db += 3 * Math.log2(fc / 1000); // pink-noise tilt (3 dB / octave): highs are as visible as bass
+      if (db > mx) mx = db;
+      const tv = Math.max(0, Math.min(1, (db - floor) / (ceil - floor)));
+      SPEC.v[i] += (tv - SPEC.v[i]) * (tv > SPEC.v[i] ? atk : rel);
+    }
+    SPEC.ref = mx > (SPEC.ref ?? -200) ? mx : (SPEC.ref ?? -40) - dt * 3;
+    SPEC.dead = mx < -150 ? SPEC.dead + dt : 0; live = SPEC.dead < 0.6 || A.energy < 0.05;
+    SPEC.L.getFloatTimeDomainData(SPEC.tL); SPEC.R.getFloatTimeDomainData(SPEC.tR);
+    [SPEC.tL, SPEC.tR].forEach((d, c) => { let p = 0, s = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > p) p = a; s += d[i] * d[i]; } SPEC.rms[c] = Math.sqrt(s / d.length); SPEC.peak[c] = p; });
+    const pk = Math.max(SPEC.peak[0], SPEC.peak[1]); SPEC.ag = pk > (SPEC.ag || 0) ? pk : (SPEC.ag || 0) * Math.exp(-dt * 0.5); // slow auto-gain for the scopes
+
+  }
+  if (!live) { // no sound (or an analyser that gives nothing): built from the 8 bands, slow breathing
+    const b = A.bands, t = now / 1000;
+    for (let i = 0; i < SPEC_N; i++) {
+      const p = i / SPEC_N * 7.99, a = Math.floor(p), fr = p - a, base = b[a] * (1 - fr) + b[Math.min(7, a + 1)] * fr;
+      const tv = Math.min(1, base * 1.25 + 0.06 + 0.05 * Math.sin(t * 1.3 + i * 0.37) * Math.sin(t * 0.7 - i * 0.11));
+      SPEC.v[i] += (tv - SPEC.v[i]) * rel;
+    }
+    const e = Math.min(1, (A.energy || 0.07) * 1.6); SPEC.rms[0] = SPEC.rms[1] = e * 0.25; SPEC.peak[0] = SPEC.peak[1] = e * 0.6;
+  }
+  SPEC.live = live;
+  for (let i = 0; i < SPEC_N; i++) { // peak-hold: holds 0.7 s, then falls with gravity
+    if (SPEC.v[i] >= SPEC.pk[i]) { SPEC.pk[i] = SPEC.v[i]; SPEC.ph[i] = 0.7; }
+    else if ((SPEC.ph[i] -= dt) < 0) SPEC.pk[i] = Math.max(SPEC.v[i], SPEC.pk[i] - dt * (0.35 - SPEC.ph[i] * 1.2));
+  }
+  if (now - SPEC.histT > 55) { SPEC.histT = now; SPEC.hist.unshift(specResample(48)); if (SPEC.hist.length > 30) SPEC.hist.pop(); }
+}
+function specResample(n, src) { // n values out of the 96 bands (linear interpolation)
+  src = src || SPEC.v; const o = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = i / Math.max(1, n - 1) * (SPEC_N - 1), a = Math.floor(p), fr = p - a; o[i] = src[a] * (1 - fr) + src[Math.min(SPEC_N - 1, a + 1)] * fr; }
+  return o;
+}
+function _specRGB(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''), n = m ? parseInt(m[1], 16) : 0x38f2ff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function _specPersist(layer, key, w, h) { // offscreen canvas that keeps a fading trail (phosphor)
+  let S = SPEC_ST.get(layer); if (!S) SPEC_ST.set(layer, S = {});
+  const W = Math.max(16, Math.min(1400, Math.round(w))), H = Math.max(16, Math.min(1400, Math.round(h)));
+  let c = S[key]; if (!c || c.width !== W || c.height !== H) { c = S[key] = document.createElement('canvas'); c.width = W; c.height = H; }
+  return c;
+}
+function _specWave(n, phase) { // a waveform: the real one (rising-edge trigger) or one built from the bands
+  const o = new Float32Array(n);
+  if (SPEC.live && SPEC.tL) {
+    const d = SPEC.tL; let s = 0; for (let i = 1; i < d.length - n; i++) if (d[i - 1] < 0 && d[i] >= 0) { s = i; break; }
+    const k = 0.42 / Math.max(0.03, SPEC.ag || 0.3);
+    for (let i = 0; i < n; i++) o[i] = (SPEC.tL[s + i] + SPEC.tR[s + i]) * 0.5 * k;
+  } else { const b = STATE.audio.bands; for (let i = 0; i < n; i++) { const u = i / n * Math.PI * 2; o[i] = 0.35 * (b[0] * Math.sin(u * 2 + phase) + b[2] * 0.6 * Math.sin(u * 7 + phase * 3) + b[5] * 0.4 * Math.sin(u * 23 + phase * 7)); } }
+  return o;
+}
+function drawProSpectrum(ctx, layer, x, y, bw, bh, t) {
+  const st = layer.hudStyle;
+  if (!['ledpro', 'mirror', 'ring', 'scope', 'lissa', 'vu', 'glass', 'terrain'].includes(st)) return false;
+  specFrame();
+  const col = layer.color || '#38f2ff', [r, g, b] = _specRGB(col), beat = STATE.audio.beat || 0, safe = STATE.master.safeMode;
+  ctx.save();
+  if (st === 'ledpro') { // 📊 hi-fi analyser: lit LED cells + falling peak caps
+    const cols = Math.max(16, Math.min(64, Math.floor(bw / 16))), rows = Math.max(8, Math.min(24, Math.floor(bh / 7))), gx = bw / cols, gy = bh / rows;
+    const v = specResample(cols), p = specResample(cols, SPEC.pk), cw = gx * 0.78, chh = Math.max(1.5, gy * 0.62);
+    for (let c = 0; c < cols; c++) {
+      const lit = Math.round(v[c] * rows), pr = Math.min(rows - 1, Math.round(p[c] * rows)), cx = x + c * gx + (gx - cw) / 2;
+      for (let k = 0; k < rows; k++) {
+        const f = k / rows, on = k < lit, cy = y + bh - (k + 1) * gy + (gy - chh) / 2;
+        ctx.fillStyle = f > 0.86 ? (on ? '#ff3b3b' : 'rgba(255,59,59,0.09)') : f > 0.68 ? (on ? '#ffd23f' : 'rgba(255,210,63,0.08)') : (on ? col : `rgba(${r},${g},${b},0.08)`);
+        ctx.fillRect(cx, cy, cw, chh);
+      }
+      if (pr > 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(cx, y + bh - (pr + 1) * gy + (gy - chh) / 2, cw, chh); }
+    }
+  } else if (st === 'mirror') { // 🪞 smooth mirrored curve (premium player look)
+    const n = 72, v = specResample(n), mid = y + bh / 2, amp = bh * 0.48;
+    const path = (sgn, k) => { ctx.moveTo(x, mid); for (let i = 0; i < n; i++) { const px = x + i / (n - 1) * bw, py = mid - sgn * v[i] * amp * k; if (i === 0) ctx.lineTo(px, py); else { const qx = x + (i - 0.5) / (n - 1) * bw; ctx.quadraticCurveTo(qx, mid - sgn * (v[i - 1] + v[i]) / 2 * amp * k, px, py); } } ctx.lineTo(x + bw, mid); };
+    const gr = ctx.createLinearGradient(0, y, 0, y + bh);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0.9)`); gr.addColorStop(0.5, `rgba(${r},${g},${b},0.12)`); gr.addColorStop(1, `rgba(${r},${g},${b},0.9)`);
+    ctx.beginPath(); path(1, 1); path(-1, 1); ctx.fillStyle = gr; ctx.fill();
+    ctx.beginPath(); path(1, 1); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1.2, bh * 0.012); ctx.stroke();
+    ctx.globalAlpha = 0.5; ctx.beginPath(); path(-1, 1); ctx.stroke(); ctx.globalAlpha = 1;
+    const p = specResample(n, SPEC.pk); ctx.fillStyle = '#fff';
+    for (let i = 0; i < n; i += 2) { const px = x + i / (n - 1) * bw; ctx.fillRect(px - 1, mid - p[i] * amp - 1, 2, 2); ctx.fillRect(px - 1, mid + p[i] * amp - 1, 2, 2); }
+  } else if (st === 'ring') { // 🌀 spectral ring, symmetric, with peak dots
+    const cx = x + bw / 2, cy = y + bh / 2, R = Math.min(bw, bh) * 0.27, n = 64, v = specResample(n), p = specResample(n, SPEC.pk), N = n * 2;
+    const at = k => { const i = k < n ? k : N - 1 - k; return i; }, ang = k => -Math.PI / 2 + k / N * Math.PI * 2 + t * 0.08;
+    const pulse = 1 + (safe ? 0 : beat * 0.06);
+    ctx.beginPath();
+    for (let k = 0; k <= N; k++) { const kk = k % N, rr = R * pulse + v[at(kk)] * R * 0.75, a = ang(kk); k ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.moveTo(cx + R * pulse * 0.96, cy); ctx.arc(cx, cy, R * pulse * 0.96, 0, Math.PI * 2, true);
+    const gr = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.8); gr.addColorStop(0, `rgba(${r},${g},${b},0.85)`); gr.addColorStop(1, `rgba(${r},${g},${b},0.05)`);
+    ctx.fillStyle = gr; ctx.fill('evenodd');
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = Math.max(1, R * 0.012); ctx.beginPath(); ctx.arc(cx, cy, R * pulse * 0.96, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff'; for (let k = 0; k < N; k += 2) { const rr = R * pulse + p[at(k)] * R * 0.75 + R * 0.05, a = ang(k); ctx.fillRect(cx + Math.cos(a) * rr - 1.2, cy + Math.sin(a) * rr - 1.2, 2.4, 2.4); }
+  } else if (st === 'scope' || st === 'lissa') { // 〰 / ∞ phosphor screens (trails fade like an old CRT)
+    const sq = st === 'lissa', W = sq ? Math.min(bw, bh) : bw, H = sq ? W : bh, ox = x + (bw - W) / 2, oy = y + (bh - H) / 2;
+    const pc = _specPersist(layer, st, W, H), g2 = pc.getContext('2d'), sx = pc.width / W;
+    g2.globalCompositeOperation = 'destination-out'; g2.fillStyle = `rgba(0,0,0,${safe ? 0.4 : 0.22})`; g2.fillRect(0, 0, pc.width, pc.height);
+    g2.globalCompositeOperation = 'lighter'; g2.strokeStyle = `rgba(${r},${g},${b},0.9)`; g2.lineWidth = Math.max(1.2, pc.height * 0.008); g2.lineJoin = 'round';
+    g2.beginPath();
+    if (!sq) { const n = 480, wv = _specWave(n, t * 6); for (let i = 0; i < n; i++) { const px = i / (n - 1) * pc.width, py = pc.height / 2 - Math.max(-1, Math.min(1, wv[i] * 2.2)) * pc.height * 0.45; i ? g2.lineTo(px, py) : g2.moveTo(px, py); } }
+    else {
+      const n = 900, h2 = pc.width / 2, k = pc.width * 0.42 * 1.8, ag = 0.75 / Math.max(0.03, SPEC.ag || 0.3);
+      for (let i = 0; i < n; i++) {
+        let L, R2; if (SPEC.live && SPEC.tL) { L = SPEC.tL[i % 1024] * ag; R2 = SPEC.tR[i % 1024] * ag; } else { const b8 = STATE.audio.bands, u = i / n * Math.PI * 2 * 3 + t; L = (b8[0] + 0.1) * Math.sin(u * 2) * 0.5; R2 = (b8[3] + 0.1) * Math.sin(u * 3 + t * 0.7) * 0.5; }
+        const gx2 = (L - R2) * 0.7071, gy2 = (L + R2) * 0.7071, px = h2 + Math.max(-1.1, Math.min(1.1, gx2)) * k / 1.8, py = h2 - Math.max(-1.1, Math.min(1.1, gy2)) * k / 1.8;
+        i ? g2.lineTo(px, py) : g2.moveTo(px, py);
+      }
+    }
+    g2.stroke();
+    // graticule
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.16)`; ctx.lineWidth = 1; ctx.beginPath();
+    if (!sq) { for (let i = 1; i < 10; i++) { const gx3 = ox + W * i / 10; ctx.moveTo(gx3, oy); ctx.lineTo(gx3, oy + H); } for (let i = 1; i < 8; i++) { const gy3 = oy + H * i / 8; ctx.moveTo(ox, gy3); ctx.lineTo(ox + W, gy3); } }
+    else { ctx.arc(ox + W / 2, oy + H / 2, W * 0.42, 0, Math.PI * 2); ctx.moveTo(ox + W * 0.08, oy + H * 0.08); ctx.lineTo(ox + W * 0.92, oy + H * 0.92); ctx.moveTo(ox + W * 0.92, oy + H * 0.08); ctx.lineTo(ox + W * 0.08, oy + H * 0.92); ctx.moveTo(ox + W / 2, oy); ctx.lineTo(ox + W / 2, oy + H); }
+    ctx.stroke();
+    if (sq) { ctx.fillStyle = `rgba(${r},${g},${b},0.6)`; ctx.font = `700 ${Math.max(9, W * 0.045)}px ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.fillText('L', ox + W * 0.12, oy + H * 0.2); ctx.fillText('R', ox + W * 0.88, oy + H * 0.2); ctx.fillText('M', ox + W / 2 + W * 0.04, oy + H * 0.07); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(pc, ox, oy, W, H);
+  } else if (st === 'vu') { // 🎚 two vintage VU meters (real left / right, 300 ms needle with a little overshoot)
+    let S = SPEC_ST.get(layer); if (!S) SPEC_ST.set(layer, S = {});
+    if (!S.vu) S.vu = { p: [0, 0], v: [0, 0], led: [0, 0], t: performance.now() };
+    const V = S.vu, now = performance.now(), dt = Math.min(0.05, (now - V.t) / 1000); V.t = now;
+    const A = a => Math.pow(10, a / 20), A0 = A(-20), A3 = A(3), frac = vu => (A(vu) - A0) / (A3 - A0);
+    const one = bw / bh < 1.25, n = one ? 1 : 2, gap = bw * 0.03, mw = one ? bw : (bw - gap) / 2, mh = Math.min(bh, mw * 0.62), my = y + (bh - mh) / 2;
+    for (let c = 0; c < n; c++) {
+      const vuDb = 20 * Math.log10(Math.max(1e-5, (n === 1 ? (SPEC.rms[0] + SPEC.rms[1]) / 2 : SPEC.rms[c]))) + 18; // 0 VU = -18 dBFS
+      const target = Math.max(-0.04, Math.min(1.06, vuDb < -20 ? 0 : frac(Math.min(3.5, vuDb))));
+      V.v[c] += ((target - V.p[c]) * 160 - V.v[c] * 21) * dt; V.p[c] += V.v[c] * dt;
+      if (SPEC.peak[c] > 0.7) V.led[c] = 1; V.led[c] = Math.max(0, V.led[c] - dt * 2.5);
+      const mx = x + c * (mw + gap), rr = Math.min(mw, mh) * 0.06;
+      // case + backlit face
+      ctx.fillStyle = '#1b1712'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx, my, mw, mh, rr) : ctx.rect(mx, my, mw, mh); ctx.fill();
+      const fx = mx + mw * 0.05, fy = my + mh * 0.07, fw = mw * 0.9, fh = mh * 0.86;
+      const face = ctx.createLinearGradient(0, fy, 0, fy + fh); face.addColorStop(0, '#fbefc9'); face.addColorStop(1, '#e8c77f');
+      ctx.fillStyle = face; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(fx, fy, fw, fh, rr * 0.6) : ctx.rect(fx, fy, fw, fh); ctx.fill();
+      const glow = ctx.createRadialGradient(fx + fw / 2, fy + fh, 0, fx + fw / 2, fy + fh, fw * 0.7); glow.addColorStop(0, 'rgba(255,190,90,0.35)'); glow.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = glow; ctx.fillRect(fx, fy, fw, fh);
+      const px = fx + fw / 2, py = fy + fh * 1.18, R = fh * 0.98, a0 = -Math.PI / 2 - 0.82, a1 = -Math.PI / 2 + 0.82, angOf = f => a0 + (a1 - a0) * f;
+      ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+      ctx.lineWidth = Math.max(1, fh * 0.012); ctx.strokeStyle = '#2a2118'; ctx.beginPath(); ctx.arc(px, py, R * 0.86, angOf(0), angOf(frac(0))); ctx.stroke();
+      ctx.strokeStyle = '#c4271b'; ctx.lineWidth = Math.max(2, fh * 0.035); ctx.beginPath(); ctx.arc(px, py, R * 0.86, angOf(frac(0)), angOf(1)); ctx.stroke();
+      ctx.font = `700 ${Math.max(7, fh * 0.085)}px Georgia,serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const m of [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3]) {
+        const a = angOf(frac(m)), red = m >= 0, big = [-20, -10, -7, -5, -3, 0, 3].includes(m);
+        ctx.strokeStyle = red ? '#c4271b' : '#2a2118'; ctx.lineWidth = Math.max(1, fh * (big ? 0.016 : 0.01));
+        ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * R * 0.86, py + Math.sin(a) * R * 0.86); ctx.lineTo(px + Math.cos(a) * R * (big ? 0.97 : 0.93), py + Math.sin(a) * R * (big ? 0.97 : 0.93)); ctx.stroke();
+        if (big) { ctx.fillStyle = red ? '#c4271b' : '#2a2118'; ctx.fillText(m > 0 ? '+' + m : String(Math.abs(m)), px + Math.cos(a) * R * 1.07, py + Math.sin(a) * R * 1.07); }
+      }
+      ctx.fillStyle = '#2a2118'; ctx.font = `italic 700 ${Math.max(8, fh * 0.16)}px Georgia,serif`; ctx.fillText('VU', px, fy + fh * 0.62);
+      ctx.font = `700 ${Math.max(6, fh * 0.07)}px ui-monospace,monospace`; ctx.fillText(n === 1 ? 'MONO' : c ? 'RIGHT' : 'LEFT', px, fy + fh * 0.8);
+      // needle
+      const na = angOf(Math.max(-0.03, Math.min(1.05, V.p[c])));
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = Math.max(1.5, fh * 0.018); ctx.beginPath(); ctx.moveTo(px + 3, py + 3); ctx.lineTo(px + Math.cos(na) * R * 0.97 + 3, py + Math.sin(na) * R * 0.97 + 3); ctx.stroke();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.2, fh * 0.014); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(na) * R * 0.97, py + Math.sin(na) * R * 0.97); ctx.stroke();
+      ctx.restore();
+      // peak LED + glass reflection
+      const lx = fx + fw * 0.9, ly = fy + fh * 0.16, lr = Math.max(2, fh * 0.045);
+      ctx.fillStyle = V.led[c] > 0.05 ? `rgba(255,40,30,${0.4 + V.led[c] * 0.6})` : '#4a1a14'; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill();
+      const gl = ctx.createLinearGradient(fx, fy, fx + fw * 0.6, fy + fh); gl.addColorStop(0, 'rgba(255,255,255,0.32)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.04)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + fw * 0.7, fy); ctx.lineTo(fx, fy + fh * 0.9); ctx.fill();
+    }
+  } else if (st === 'glass') { // 🔊 transparent speaker: glass dome + 2 glass columns, lights inside follow the music
+    const m = Math.min(bw * 0.5, bh), cx = x + bw / 2, base = y + bh - m * 0.04, D = m * 0.46;
+    const bandAvg = (a, b2) => { let s = 0; for (let i = a; i < b2; i++) s += SPEC.v[i]; return s / (b2 - a); };
+    const bass = Math.min(1.2, Math.pow(bandAvg(6, 26), 1.6) * 1.5 + (STATE.audio.beat || 0) * 0.3);
+    // columns
+    for (const side of [-1, 1]) {
+      const colX = cx + side * (D * 1.75), cw = m * 0.16, ch = m * 0.92, top = base - ch;
+      const cg = ctx.createLinearGradient(colX - cw / 2, 0, colX + cw / 2, 0); cg.addColorStop(0, 'rgba(255,255,255,0.22)'); cg.addColorStop(0.3, 'rgba(255,255,255,0.05)'); cg.addColorStop(0.8, 'rgba(255,255,255,0.08)'); cg.addColorStop(1, 'rgba(255,255,255,0.25)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(colX - cw / 2, top, cw, ch, cw / 2) : ctx.rect(colX - cw / 2, top, cw, ch); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+      for (let k = 0; k < 4; k++) { // 4 little drivers per column: mids → highs from bottom to top
+        const v = Math.pow(bandAvg(30 + k * 15, 45 + k * 15), 1.8) * 1.6, dy = base - ch * (0.16 + k * 0.22), dr = cw * 0.32;
+        const lg = ctx.createRadialGradient(colX, dy, 0, colX, dy, dr * 2.4); lg.addColorStop(0, `rgba(${r},${g},${b},${0.25 + v * 0.75})`); lg.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = lg; ctx.fillRect(colX - dr * 2.4, dy - dr * 2.4, dr * 4.8, dr * 4.8);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(colX, dy, dr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(20,24,34,0.55)'; ctx.beginPath(); ctx.arc(colX, dy, dr * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(colX - cw * 0.3, top + ch * 0.04, cw * 0.08, ch * 0.85);
+    }
+    // dome
+    const dTop = base - D * 1.55;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx - D, base); ctx.bezierCurveTo(cx - D * 1.05, dTop + D * 0.2, cx - D * 0.55, dTop, cx, dTop); ctx.bezierCurveTo(cx + D * 0.55, dTop, cx + D * 1.05, dTop + D * 0.2, cx + D, base); ctx.closePath();
+    const dg = ctx.createLinearGradient(cx - D, 0, cx + D, 0); dg.addColorStop(0, 'rgba(255,255,255,0.2)'); dg.addColorStop(0.25, 'rgba(255,255,255,0.04)'); dg.addColorStop(0.75, 'rgba(255,255,255,0.06)'); dg.addColorStop(1, 'rgba(255,255,255,0.22)');
+    ctx.fillStyle = dg; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1, m * 0.006); ctx.stroke(); ctx.clip();
+    // light inside: rings pushed by the bass
+    for (let k = 0; k < 5; k++) {
+      const ph = ((t * (0.35 + bass * 0.6) + k / 5) % 1), rr = D * (0.15 + ph * 1.1), a = (1 - ph) * (0.25 + bass * 0.6);
+      ctx.strokeStyle = `rgba(${r},${g},${b},${a})`; ctx.lineWidth = Math.max(1, m * 0.012); ctx.beginPath(); ctx.ellipse(cx, base - D * 0.18, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const cone = 1 + (safe ? 0.03 : 0.12) * bass, wg = ctx.createRadialGradient(cx, base - D * 0.2, 0, cx, base - D * 0.2, D * 0.62 * cone);
+    wg.addColorStop(0, `rgba(${r},${g},${b},${0.35 + bass * 0.55})`); wg.addColorStop(0.5, 'rgba(25,30,44,0.55)'); wg.addColorStop(1, 'rgba(25,30,44,0)');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(cx, base - D * 0.2, D * 0.62 * cone, D * 0.2 * cone, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = Math.max(1.5, m * 0.012); ctx.beginPath(); ctx.arc(cx - D * 0.28, dTop + D * 0.55, D * 0.42, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.ellipse(cx, base, D * 1.02, D * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  } else { // 🏔 waterfall: the last 1.5 s of sound as ridgelines going away
+    const H = SPEC.hist, n = H.length; if (!n) { ctx.restore(); return true; }
+    const cx = x + bw / 2, base = y + bh * 0.97, dy = bh * 0.85 / 30, amp = bh * 0.32;
+    ctx.lineJoin = 'round';
+    for (let k = n - 1; k >= 0; k--) {
+      const row = H[k], sc = 1 - k * 0.016, yy = base - k * dy, a = (1 - k / 30) * 0.95;
+      ctx.beginPath();
+      for (let i = 0; i < row.length; i++) { const u = i / (row.length - 1), px = cx + (u - 0.5) * bw * sc, env = Math.sin(u * Math.PI) ** 0.6, py = yy - row[i] * amp * sc * env; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.strokeStyle = k === 0 ? '#ffffff' : `rgba(${r},${g},${b},${a})`; ctx.lineWidth = k === 0 ? Math.max(1.5, bh * 0.012) : Math.max(1, bh * 0.007); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  return true;
+}
+
 function drawAudioHudLayer(ctx, layer, x, y, bw, bh, t) {
+  if (drawProSpectrum(ctx, layer, x, y, bw, bh, t)) return;
   const b = STATE.audio.bands;
   const col = layer.color || '#38f2ff';
   ctx.save();
@@ -9772,6 +10018,19 @@ function renderFrame(nowMs) {
    UI RENDERING: SMART LAYERS, INSPECTOR, INTERACTIVE HANDLES, AUDIO SPECTRUM
    ═══════════════════════════════════════════════════════════════════════════ */
 const miniSpecCtx = $('miniSpectrum').getContext('2d');
+// V2.10 · click the small LIVE SPECTRUM = next look (classic → LED pro → mirror → oscilloscope), remembered
+const MINI_SPEC = { modes: ['classic', 'ledpro', 'mirror', 'scope'], i: 0, layer: null };
+try { MINI_SPEC.i = Math.max(0, MINI_SPEC.modes.indexOf(localStorage.getItem('stellar_minispec_v1') || 'classic')); } catch (_) {}
+(() => {
+  const c = $('miniSpectrum'); c.style.cursor = 'pointer';
+  c.title = 'Clique pour changer de spectre : classique · LED pro · miroir · oscilloscope. Les spectres pro pour ta vidéo : calque SPECTRE HUD';
+  const names = { classic: '▮▮ Classique', ledpro: '📊 LED pro (pics tenus)', mirror: '🪞 Miroir lisse', scope: '〰 Oscilloscope' };
+  c.addEventListener('click', () => {
+    MINI_SPEC.i = (MINI_SPEC.i + 1) % MINI_SPEC.modes.length; const m = MINI_SPEC.modes[MINI_SPEC.i];
+    try { localStorage.setItem('stellar_minispec_v1', m); } catch (_) {}
+    showToast('LIVE SPECTRUM · ' + names[m] + (m === 'classic' ? '' : ' — 8 spectres pro pour ta vidéo dans le calque SPECTRE'));
+  });
+})();
 function updateAudioMetersUi() {
   const A = STATE.audio;
   $('beatLed').classList.toggle('hit', A.beat > 0.35);
@@ -9862,14 +10121,22 @@ function updateAudioMetersUi() {
   const c = $('miniSpectrum'), ctx = miniSpecCtx;
   ctx.fillStyle = '#060910';
   ctx.fillRect(0, 0, c.width, c.height);
-  const bars = 24;
-  const bw = c.width / bars;
-  for (let i = 0; i < bars; i++) {
-    const bi = Math.min(7, Math.floor((i / bars) * 8));
-    const v = Math.min(1, A.bands[bi] * 1.15);
-    const bh = Math.max(2, v * (c.height - 6));
-    ctx.fillStyle = i < 7 ? '#38f2ff' : i < 16 ? '#c56bff' : '#ffbe55';
-    ctx.fillRect(i * bw + 1, c.height - bh - 2, bw - 2, bh);
+  const miniMode = MINI_SPEC.modes[MINI_SPEC.i];
+  if (miniMode === 'classic') {
+    const bars = 24;
+    const bw = c.width / bars;
+    for (let i = 0; i < bars; i++) {
+      const bi = Math.min(7, Math.floor((i / bars) * 8));
+      const v = Math.min(1, A.bands[bi] * 1.15);
+      const bh = Math.max(2, v * (c.height - 6));
+      ctx.fillStyle = i < 7 ? '#38f2ff' : i < 16 ? '#c56bff' : '#ffbe55';
+      ctx.fillRect(i * bw + 1, c.height - bh - 2, bw - 2, bh);
+    }
+  } else {
+    // V2.10: the pro analyser in the small monitor (click = next look)
+    if (!MINI_SPEC.layer) MINI_SPEC.layer = { color: '#38f2ff' };
+    MINI_SPEC.layer.hudStyle = miniMode;
+    drawProSpectrum(ctx, MINI_SPEC.layer, 2, 2, c.width - 4, c.height - 4, nowMs / 1000);
   }
 
   // Pro Studio Master Peak-Hold VU-Meter (real dBFS + CLIP LED)
@@ -10065,6 +10332,9 @@ function renderLayerInspector() {
           <option value="bars" ${L.hudStyle==='bars'?'selected':''}>32 Barres EQ</option>
           <option value="circle" ${L.hudStyle==='circle'?'selected':''}>Halo Spectral Rond</option>
           <option value="wave" ${L.hudStyle==='wave'?'selected':''}>Onde Oscilloscope</option>
+          <optgroup label="🎛 SPECTRES PRO">
+            ${[['ledpro', '📊 Analyseur LED pro (pics tenus)'], ['mirror', '🪞 Spectre miroir lisse'], ['ring', '🌀 Anneau spectral'], ['scope', '〰 Oscilloscope phosphore'], ['lissa', '∞ Lissajous stéréo (phase)'], ['vu', '🎚 VU-mètres vintage (G / D)'], ['glass', '🔊 Enceinte de verre'], ['terrain', '🏔 Paysage 3D (cascade)']].map(([v, l]) => `<option value="${v}" ${L.hudStyle === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </optgroup>
         </select>
         <input type="color" id="inspColor" value="${L.color || '#38f2ff'}" style="width:36px;height:26px;border:1px solid var(--line);background:none;cursor:pointer" />
       </div>`;
@@ -10219,7 +10489,16 @@ function renderLayerInspector() {
   if ($('inspTextBehind')) $('inspTextBehind').onchange = e => { L.behind = e.target.checked; if (L.behind && typeof v26NeedPerson === 'function') v26NeedPerson('🫥 Texte derrière toi'); };
   if ($('inspReplayAnimBtn')) $('inspReplayAnimBtn').onclick = () => { L.animT0 = null; };
   if ($('inspTextFont')) $('inspTextFont').onchange = e => { L.textFont = e.target.value; };
-  if ($('inspHudStyle')) $('inspHudStyle').onchange = e => { L.hudStyle = e.target.value; };
+  if ($('inspHudStyle')) $('inspHudStyle').onchange = e => {
+    L.hudStyle = e.target.value;
+    // VU-meters and the glass speaker are « objects »: a screen / glow blend would wash them out
+    if (SPEC_OPAQUE.has(L.hudStyle) && L.blend !== 'source-over') { L._blendBefore = L.blend; L.blend = 'source-over'; L.opacity = Math.max(L.opacity, 95); renderLayerList(); showToast('🎚 Mode de fusion « Normal » pour que l’objet reste net'); }
+    else if (!SPEC_OPAQUE.has(L.hudStyle) && L._blendBefore) { L.blend = L._blendBefore; L._blendBefore = null; renderLayerList(); }
+    // a sensible box for the shape (only if the box clearly doesn't suit it)
+    const squareish = ['ring', 'lissa', 'glass'].includes(L.hudStyle);
+    if (squareish && L.w / Math.max(0.01, L.h) > 2.6) { L.h = Math.min(0.5, L.w * 0.55); L.y = Math.min(L.y, 1 - L.h / 2); renderLayerList(); }
+    if (L.hudStyle === 'vu' && L.h < 0.18) { L.h = 0.24; L.w = Math.max(L.w, 0.5); L.y = Math.min(L.y, 1 - L.h / 2); renderLayerList(); }
+  };
   if ($('inspColor')) $('inspColor').oninput = e => { L.color = e.target.value; };
   if ($('inspLoadLrcBtn')) $('inspLoadLrcBtn').onclick = () => $('lyricsFileInput').click();
   if ($('inspKaraOn')) {

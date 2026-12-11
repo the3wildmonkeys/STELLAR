@@ -11,6 +11,13 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🎛 Nouveautés V2.10 — spectres pro
+
+- **Un vrai analyseur haute résolution** (échelle logarithmique 30 Hz → 16 kHz, pente « bruit rose » comme en studio, pics tenus qui retombent, niveau automatique pour les morceaux calmes ou très forts) et **la vraie stéréo gauche / droite**.
+- **8 spectres pro pour ta vidéo** (calque SPECTRE › style) : 📊 analyseur LED pro, 🪞 spectre miroir lisse, 🌀 anneau spectral, 〰 oscilloscope phosphore (traînée comme un vieil écran), ∞ Lissajous stéréo (la forme de ton mix), 🎚 VU-mètres vintage gauche / droite avec aiguilles et LED de crête, 🔊 enceinte de verre qui s'allume sur les basses, 🏔 paysage 3D en cascade.
+- **Le petit LIVE SPECTRUM garde son look**, et un clic dessus passe en LED pro, miroir ou oscilloscope (le studio s'en souvient).
+- Les VU-mètres et l'enceinte se mettent tout seuls en fusion « Normal » pour rester nets sur ton image.
+
 ## 🤪 Nouveautés V2.9 — le fun à fond (mais rangé)
 
 - **🎢 Parcours express.** Pas le temps ? 8 expériences prêtes en 1 clic : boule à neige, jardin magique, océan, magicien, ton nom en étoiles, soirée feu d'artifice, toi en étoiles, jeu des bulles. Un petit coach te guide pas à pas, et **↶ Annuler tout** remet tout comme avant.
