@@ -3529,6 +3529,22 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <output id="editSatOut">100%</output>
         </div>
         <div class="ctrl-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--line)">
+          <span class="mod-title" style="font-size:9.5px;color:var(--gold)">✨ POST-PROD · le charme, sans en faire trop</span>
+        </div>
+        <div class="ctrl-row" style="gap:5px">
+          <select id="editPost" class="sel compact" style="flex:1" title="Une finition « ciné » posée sur toute la vidéo (aperçu + export). Jamais de saturation poussée.">
+            <option value="none">Aucune (image brute)</option>
+            <option value="cine">🎞 Ciné doux · vignette + grain fin</option>
+            <option value="wide">🎬 Ciné large · bandes 2.39 + grain</option>
+            <option value="clip">⚡ Clip · lueur qui respire sur le beat</option>
+            <option value="dream">🌙 Rêve · halo doux, noirs veloutés</option>
+            <option value="vintage">📼 Souvenir · chaud, grain, un peu passé</option>
+            <option value="nb">🖤 Noir &amp; blanc chic</option>
+          </select>
+          <input type="range" id="editPostAmt" min="0" max="100" value="60" style="width:82px" title="Dosage de la post-prod" />
+          <output id="editPostAmtOut" style="min-width:34px;font-size:10px">60%</output>
+        </div>
+        <div class="ctrl-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--line)">
           <span class="mod-title" style="font-size:9.5px;color:var(--cyan)">🔤 TITRE &amp; TEXTE SUR L’EXPORT</span>
         </div>
         <input type="text" id="editOverlayText" class="txt" placeholder="Titre / accroche export (ex: Nouveau son 🔥 · | = 2 lignes)" />
@@ -3702,6 +3718,9 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         </span>
       </button>
     </div>
+    <button type="button" id="v211EditOnlyBtn" class="v211-edit-only" title="Pas besoin de caméra ni de look : ouvre directement le banc de montage Cut &amp; Mix avec ta vidéo">
+      <b>✂ JE VEUX JUSTE MONTER MA VIDÉO</b><small>Coupes · titre · musique · ✨ post-prod · export MP4</small><i aria-hidden="true">›</i>
+    </button>
 
     <div class="welcome-mode" role="radiogroup" aria-label="Choisis ton mode">
       <button type="button" role="radio" class="wm-opt" data-pick-profile="simple"><b>🌱 Je débute</b><small>Interface allégée, gros boutons, l’essentiel</small></button>
@@ -11866,6 +11885,11 @@ function paintEditFrame(ctx, w, h, curTime, totalKept, elapsedKept) {
     ctx.drawImage(v, sx, sy, sw, sh, dx, dy, dw, dh);
   }
   ctx.filter = 'none';
+  if (EDIT.post && EDIT.post !== 'none' && typeof v211PostProd === 'function') {
+    const useMix = EDIT.extraBeatEnv && EDIT.mixVol > 0.5;
+    const pb = useMix ? v211EnvAt(EDIT.extraBeatEnv, (EDIT.mixOffset || 0) + (elapsedKept || 0)) : v211EnvAt(EDIT.beatEnv, curTime);
+    v211PostProd(ctx, w, h, pb || 0);
+  }
 
   // Stylized Export Title / Hook Overlay (added directly in Cut & Mix Post-Studio!)
   if (EDIT.overlayText && EDIT.overlayText.trim()) {
@@ -14352,6 +14376,11 @@ function applyLanguage(lang) {
   if ($('goDawTitle')) $('goDawTitle').textContent = T.goDaw.replace(/^🔊\s*/, '');
   if ($('goDawSub')) $('goDawSub').textContent = M.dawSub;
   $('goDirectSilentBtn').textContent = T.goSilent;
+  if ($('v211EditOnlyBtn')) { // V2.11 ✂ « I just want to edit »
+    const EO = { fr: ['✂ JE VEUX JUSTE MONTER MA VIDÉO', 'Coupes · titre · musique · ✨ post-prod · export MP4'], en: ['✂ I JUST WANT TO EDIT MY VIDEO', 'Cuts · title · music · ✨ post-prod · MP4 export'], es: ['✂ SOLO QUIERO EDITAR MI VÍDEO', 'Cortes · título · música · ✨ posproducción · MP4'], de: ['✂ ICH WILL NUR MEIN VIDEO SCHNEIDEN', 'Schnitt · Titel · Musik · ✨ Post-Pro · MP4-Export'], it: ['✂ VOGLIO SOLO MONTARE IL MIO VIDEO', 'Tagli · titolo · musica · ✨ post-prod · export MP4'], pt: ['✂ SÓ QUERO EDITAR MEU VÍDEO', 'Cortes · título · música · ✨ pós-produção · MP4'] }[lang] || null;
+    const e = EO || ['✂ I JUST WANT TO EDIT MY VIDEO', 'Cuts · title · music · ✨ post-prod · MP4 export'];
+    $('v211EditOnlyBtn').querySelector('b').textContent = e[0]; $('v211EditOnlyBtn').querySelector('small').textContent = e[1];
+  }
   if ($('welcomeCustomizeLabel')) $('welcomeCustomizeLabel').textContent = M.cust.replace(/^🎨\s*/, '');
   if ($('rememberWelcomeLabel')) $('rememberWelcomeLabel').textContent = M.skip;
   if ($('welcomeTourBtn')) $('welcomeTourBtn').textContent = M.tour;
@@ -16235,6 +16264,14 @@ function initV75Community() {
   $('goDirectCamMicBtn').onclick = () => { closeWelcome(); activateCamAndMic(); };
   $('goDirectDawBtn').onclick = async () => { closeWelcome(); await activateCamAndMic(); toggleExternalAudio(); };
   $('goDirectSilentBtn').onclick = () => { ensureAudioContext(); closeWelcome(); };
+  // V2.11 ✂ « I just want to edit »: straight into Cut & Mix (your last take, or pick a video)
+  if ($('v211EditOnlyBtn')) $('v211EditOnlyBtn').onclick = () => {
+    ensureAudioContext(); closeWelcome();
+    const had = STATE.takes.length;
+    openEditStudio();
+    if (!had) $('editImportClipInput').click(); // same click = the file picker is allowed to open
+    window.__v211PostHint && window.__v211PostHint();
+  };
   $('openStyleBtn').onclick = () => {
     $('welcomeOverlay').classList.remove('hidden', 'leaving');
     $('welcomeCustomize').open = true;
@@ -20718,8 +20755,116 @@ document.addEventListener('keydown', e => {
 });
 
 // ── UI: « 💧 Le ferrofluide écrit » in the WORLD pane ──
+// ───────── V2.11 ✨ POST-PROD (Cut & Mix): a finishing touch on the whole video, preview AND export ─────────
+// Only cheap full-frame canvas ops (no CSS filter = no slow software path in Turbo export). It never pushes
+// the saturation up: the « charm » comes from light, grain, vignette and framing, not from louder colours.
+const PP_PRESETS = {
+  cine:    { vig: 0.42, grain: 0.05, tint: ['rgba(255,170,90,1)', 'rgba(40,120,150,1)', 0.10], bloom: 0.10 },
+  wide:    { vig: 0.38, grain: 0.05, tint: ['rgba(255,170,90,1)', 'rgba(40,120,150,1)', 0.10], bloom: 0.08, bars: 2.39 },
+  clip:    { vig: 0.30, grain: 0.03, bloom: 0.16, beatGlow: 0.16, tint: ['rgba(255,120,200,1)', 'rgba(60,200,255,1)', 0.07] },
+  dream:   { vig: 0.30, grain: 0.03, bloom: 0.30, lift: 'rgba(40,34,70,1)', liftA: 0.10, desat: 0.12 },
+  vintage: { vig: 0.50, grain: 0.09, desat: 0.28, tint: ['rgba(255,190,120,1)', 'rgba(255,150,90,1)', 0.16], lift: 'rgba(60,40,20,1)', liftA: 0.08 },
+  nb:      { vig: 0.45, grain: 0.07, desat: 1, contrastK: 0.22 }
+};
+const PP = { grain: null, gPat: null, bloom: null, vig: null, vigKey: '' };
+function v211PostProd(ctx, w, h, beat) {
+  const P = PP_PRESETS[EDIT.post]; if (!P) return;
+  const k = Math.max(0, Math.min(1, (EDIT.postAmt ?? 60) / 100)); if (k <= 0.001) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (P.desat) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, P.desat * (P.desat >= 1 ? 1 : k * 1.4)); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h); }
+  if (P.contrastK) { ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = P.contrastK * k * 2; ctx.drawImage(ctx.canvas, 0, 0); } // the image soft-lit by itself = a gentle S-curve
+  if (P.tint) { // a split tone: warm light from one side, a cool shadow from the other (soft-light = no colour blow-out)
+    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, P.tint[0]); g.addColorStop(1, P.tint[1]);
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = P.tint[2] * k * 1.6; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  if (P.lift) { ctx.globalCompositeOperation = 'lighten'; ctx.globalAlpha = P.liftA * k * 1.6; ctx.fillStyle = P.lift; ctx.fillRect(0, 0, w, h); }
+  if (P.bloom || P.beatGlow) { // halo: a tiny copy (= free blur) laid back with « screen »
+    const bw = Math.max(8, Math.round(w / 10)), bh = Math.max(8, Math.round(h / 10));
+    const b = PP.bloom || (PP.bloom = document.createElement('canvas')); if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; }
+    const bg = b.getContext('2d'); bg.imageSmoothingQuality = 'medium'; bg.globalCompositeOperation = 'copy'; bg.drawImage(ctx.canvas, 0, 0, w, h, 0, 0, bw, bh);
+    const a = ((P.bloom || 0) + (P.beatGlow || 0) * Math.min(1, beat * 1.3)) * k * 1.5;
+    if (a > 0.004) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = Math.min(0.6, a); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(b, -w * 0.01, -h * 0.01, w * 1.02, h * 1.02); }
+  }
+  if (P.vig) {
+    const key = w + 'x' + h;
+    if (PP.vigKey !== key) { PP.vigKey = key; const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) * 0.56); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); PP.vig = g; }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = P.vig * k * 1.4; ctx.fillStyle = PP.vig; ctx.fillRect(0, 0, w, h);
+  }
+  if (P.grain) { // fine film grain, a new random offset every frame (a static grain looks like dirt on the lens)
+    if (!PP.grain) {
+      const c = PP.grain = document.createElement('canvas'); c.width = c.height = 192; const g = c.getContext('2d'), id = g.createImageData(192, 192);
+      for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 120; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+      g.putImageData(id, 0, 0); PP.gPat = ctx.createPattern(c, 'repeat');
+    }
+    const sc = Math.max(1, Math.min(w, h) / 900); // grain size follows the resolution (same look in 720p and 1080p)
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = P.grain * k * 1.6; ctx.fillStyle = PP.gPat;
+    ctx.translate(Math.random() * 192, Math.random() * 192); ctx.scale(sc, sc); ctx.fillRect(-192, -192, w / sc + 384, h / sc + 384);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  if (P.bars && w / h > 1.5) { // cinema bands only on a landscape frame (a vertical video would lose too much)
+    const bh = Math.max(0, Math.round((h - w / P.bars) / 2 * Math.min(1, 0.4 + k)));
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+  }
+  ctx.restore();
+}
+
+// ───────── V2.11 ⚡ « you're about to export in… » card (once per setting, never if you said you got it) ─────────
+const V211_GATE_KEY = 'stellar.v211.exportGateOff';
+const v211Esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function v211ExportGate(go) {
+  let off = false; try { off = localStorage.getItem(V211_GATE_KEY) === '1'; } catch (_) {}
+  const qSel = $('editExportQuality'), fSel = $('editExportFormat');
+  const sig = [EDIT.aspect, qSel && qSel.value, fSel && fSel.value, EDIT.post].join('|');
+  if (off || v211ExportGate._ok === sig || EDIT.exporting || !EDIT.take) return go();
+  const qTxt = qSel ? qSel.options[qSel.selectedIndex].text : '', fTxt = fSel ? fSel.options[fSel.selectedIndex].text : '';
+  const est = ($('editExportEstimate') && $('editExportEstimate').textContent) || '';
+  const postTxt = EDIT.post && EDIT.post !== 'none' ? $('editPost').options[$('editPost').selectedIndex].text.split('·')[0].trim() : '';
+  const wrap = document.createElement('div'); wrap.className = 'v211-gate'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Avant l’export');
+  wrap.innerHTML = `<div class="v211-gate-card">
+    <div class="v211-gate-k">⚡ TU VAS EXPORTER EN</div>
+    <div class="v211-gate-big">${v211Esc(qTxt)}</div>
+    <div class="v211-gate-row">${v211Esc(est)}${postTxt ? ' · ✨ ' + v211Esc(postTxt) : ''} · ${v211Esc(fTxt)}</div>
+    ${qSel && qSel.value !== 'max' ? `<button type="button" class="v211-gate-up" data-g="max"><span>💎 Envie de plus de qualité ? Passer en <b>Max</b> (YouTube / archive)</span><span>›</span></button>` : `<div class="v211-gate-row" style="color:#ffd27a">💎 Qualité maximale : fichier plus lourd, parfait pour YouTube et l’archive.</div>`}
+    <button type="button" class="v211-gate-more" data-g="more">⚙ D’autres options (format, post-prod, titre…)</button>
+    <label class="v211-gate-chk"><input type="checkbox" id="v211GateOff"> Merci, j’ai compris 😜 <small>(ne plus me demander)</small></label>
+    <div class="v211-gate-actions"><button type="button" class="btn sm" data-g="no">Annuler</button><button type="button" class="btn sm primary" data-g="go">⚡ EXPORTER</button></div>
+  </div>`;
+  document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('show'));
+  const close = () => { document.removeEventListener('keydown', onKey, true); wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
+  const keep = () => { if ($('v211GateOff').checked) { try { localStorage.setItem(V211_GATE_KEY, '1'); } catch (_) {} showToast('✓ C’est noté : export direct la prochaine fois (↺ dans FINITION pour revoir la fiche)'); } };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); wrap.querySelector('[data-g="go"]').click(); } };
+  document.addEventListener('keydown', onKey, true);
+  wrap.onclick = e => {
+    const g = e.target.closest('[data-g]'); if (!g && e.target !== wrap) return;
+    const a = g ? g.dataset.g : 'no';
+    if (a === 'max') { qSel.value = 'max'; qSel.dispatchEvent(new Event('change')); tickEditPreview._estT = 0; try { tickEditPreview(); } catch (_) {} keep(); close(); setTimeout(() => v211ExportGate(go), 260); return; }
+    if (a === 'more') { keep(); close(); const card = qSel && qSel.closest('.mod-card'); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('v211-flash'); setTimeout(() => card.classList.remove('v211-flash'), 1800); } return; }
+    if (a === 'go') { keep(); v211ExportGate._ok = sig; close(); go(); return; }
+    close();
+  };
+  setTimeout(() => { const b = wrap.querySelector('[data-g="go"]'); b && b.focus(); }, 60);
+}
+
 function initV211() {
   const st = document.createElement('style'); st.textContent = `
+.v211-edit-only{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;width:100%;margin:-4px 0 14px;padding:10px 16px;border-radius:14px;border:1px solid rgba(255,210,122,.38);background:linear-gradient(100deg,rgba(255,210,122,.10),rgba(56,242,255,.06));color:#fff;text-align:left;cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.v211-edit-only:hover,.v211-edit-only:focus-visible{border-color:rgba(255,210,122,.8);background:linear-gradient(100deg,rgba(255,210,122,.18),rgba(56,242,255,.10));transform:translateY(-1px)}
+.v211-edit-only b{font:800 13px/1.2 inherit;letter-spacing:.06em;color:#ffd27a}.v211-edit-only small{grid-row:2;font-size:11px;color:rgba(230,240,255,.72);margin-top:2px}
+.v211-edit-only i{grid-row:1/3;grid-column:2;font-style:normal;font-size:24px;color:#ffd27a}
+.v211-gate{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(2,4,10,.62);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
+.v211-gate.show{opacity:1}
+.v211-gate-card{width:min(440px,92vw);padding:20px 20px 16px;border-radius:18px;border:1px solid rgba(56,242,255,.3);background:linear-gradient(160deg,rgba(14,20,34,.97),rgba(8,10,18,.97));box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04) inset;color:#e8f4ff;display:flex;flex-direction:column;gap:9px}
+.v211-gate-k{font:800 10.5px/1 inherit;letter-spacing:.22em;color:#38f2ff}
+.v211-gate-big{font:800 20px/1.2 inherit}
+.v211-gate-row{font-size:11.5px;color:rgba(220,235,255,.75);line-height:1.45}
+.v211-gate-up,.v211-gate-more{display:flex;justify-content:space-between;gap:8px;width:100%;padding:9px 12px;border-radius:11px;border:1px solid rgba(255,210,122,.35);background:rgba(255,210,122,.07);color:#ffe7b5;font-size:12px;text-align:left;cursor:pointer}
+.v211-gate-more{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cfe3ff}
+.v211-gate-up:hover,.v211-gate-more:hover{filter:brightness(1.25)}
+.v211-gate-chk{display:flex;align-items:center;gap:7px;font-size:12px;color:#cfe3ff;cursor:pointer;margin-top:2px}.v211-gate-chk small{color:rgba(220,235,255,.5)}
+.v211-gate-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.mod-card.v211-flash{animation:v211flash 1.8s ease}@keyframes v211flash{0%,60%{box-shadow:0 0 0 2px #ffd27a,0 0 26px rgba(255,210,122,.45)}100%{box-shadow:none}}
+#editPost.v211-flash{animation:v211flash 1.8s ease 2}
+.ferro-intro{position:fixed;inset:0;z-index:250;background:#000;opacity:0;transition:opacity .45s ease;cursor:pointer}
 .ferro-intro{position:fixed;inset:0;z-index:250;background:#000;opacity:0;transition:opacity .45s ease;cursor:pointer}
 .ferro-intro.show{opacity:1}.ferro-intro.leave{opacity:0;transition:opacity .7s ease}
 .ferro-intro canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -20752,7 +20897,31 @@ function initV211() {
       STATE.world.lastCycleAt = now; setWorldMode((STATE.world.mode + 1) % WORLDS.length, false);
     }
   });
-  window.__v211 = { FWORD, ferroWord, ferroWordMelt, ferroIntro, MUSIC };
+  // ✨ POST-PROD controls (Cut & Mix › FINITION)
+  if ($('editPost')) {
+    EDIT.post = 'none'; EDIT.postAmt = 60;
+    $('editPost').onchange = e => { EDIT.post = e.target.value; if (!EDIT.playing && EDIT.take && typeof tickEditPreview === 'function') tickEditPreview(); };
+    $('editPostAmt').oninput = e => { EDIT.postAmt = +e.target.value; $('editPostAmtOut').textContent = e.target.value + '%'; if (!EDIT.playing && EDIT.take && typeof tickEditPreview === 'function') tickEditPreview(); };
+  }
+  window.__v211PostHint = () => setTimeout(() => {
+    const p = $('editPost'); if (!p) return;
+    p.classList.add('v211-flash'); setTimeout(() => p.classList.remove('v211-flash'), 3800);
+    showToast('✨ Astuce : une POST-PROD ciné en 1 clic dans FINITION (à droite)');
+  }, 900);
+  // ⚡ the export button asks once (per setting) « you're about to export in… »
+  const xb = $('editRenderExportBtn');
+  if (xb && !xb._v211) { const orig = xb.onclick; xb._v211 = 1; xb.onclick = e => v211ExportGate(() => orig.call(xb, e)); }
+  const est = $('editExportEstimate');
+  if (est && !$('v211GateBack')) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'v211GateBack'; b.className = 'btn xs'; b.style.cssText = 'margin-top:4px;display:none';
+    b.textContent = '↺ Revoir la fiche « tu vas exporter en… »';
+    b.onclick = () => { try { localStorage.removeItem(V211_GATE_KEY); } catch (_) {} v211ExportGate._ok = null; b.style.display = 'none'; showToast('✓ La fiche reviendra au prochain export'); };
+    est.after(b);
+    const sync = () => { let off = false; try { off = localStorage.getItem(V211_GATE_KEY) === '1'; } catch (_) {} b.style.display = off ? '' : 'none'; };
+    sync(); xb && xb.addEventListener('click', () => setTimeout(sync, 400));
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.v211-gate')) setTimeout(sync, 300); });
+  }
+  window.__v211 = { FWORD, ferroWord, ferroWordMelt, ferroIntro, MUSIC, v211PostProd, v211ExportGate };
 }
 
 (function boot() {

@@ -13,6 +13,10 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ## 💧 Nouveautés V2.11 — le métal liquide écrit, 6 nouveaux mondes, l'AUTO-DJ lit ton morceau
 
+- **✂ « Je veux juste monter ma vidéo »** dès l'accueil : pas de caméra ni de look, tu ouvres directement le banc de montage Cut & Mix avec ta vidéo.
+- **✨ POST-PROD en 1 clic** (Cut & Mix › FINITION) avec un curseur de dosage, visible dans l'aperçu et dans l'export : 🎞 Ciné doux, 🎬 Ciné large (bandes 2.39), ⚡ Clip (lueur qui respire sur le beat), 🌙 Rêve, 📼 Souvenir, 🖤 Noir & blanc chic. Le charme vient de la lumière, du grain et de la vignette, jamais d'une saturation poussée.
+- **⚡ « Tu vas exporter en… »** : avant l'export, une petite fiche résume la qualité, la taille, le poids et la post-prod, avec 💎 « passer en Max » en un clic. Coche « Merci, j'ai compris 😜 » et elle ne revient plus (↺ pour la revoir).
+
 - **Une vraie intro de 5 s** : le ferrofluide 3D du studio écrit **STELLAR** en métal liquide, puis fond pendant que le studio s'assemble (« PASSER ▸ », Échap ou un clic pour sauter ; coupée en mode Sécurité / mouvement réduit).
 - **💧 Le ferrofluide écrit** (onglet MONDE) : tape ton nom, ton titre (`|` = nouvelle ligne), le métal liquide le forme puis refond. 📌 Garder le mot · 🥁 L'écrire sur chaque gros drop.
 - **6 nouveaux mondes WebGL2** (24 au total) : 🪔 **LAVA LAMP** (une vraie lampe à lave, la chaleur = tes basses), 🌃 **NEON CITY** (survol de ville la nuit), 🪼 **ABYSS** (méduses lumineuses), 🪩 **DISCO FLOOR** (piste + boule à facettes), 🎻 **SOUND STRINGS** (8 cordes = 8 bandes de fréquences), 🏜 **MOON DUNES** (désert de nuit, étoiles filantes sur le beat). Ils ont aussi leurs looks en 1 clic.
