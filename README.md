@@ -17,6 +17,9 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **🎧 En live aussi** (micro, son capté, synthé) : horloge de tempo calée sur les grosses caisses et le « 1 » retrouvé sur les drops. Si ça arrive trop tôt ou trop tard, le calage ±ms se règle à la main ou en tapant 8 fois sur le temps (👆 TAP).
 - **4 modes** (▾ à côté du bouton AUTO-DJ) : 🌊 DOUX (fondus longs, zéro flash), 🎯 AUTO (toutes les 4 mesures, lumière sur le drop), ⚡ CLUB (cuts et glitchs secs, toutes les 2 mesures quand ça tape), 🎬 CINÉ (passages au noir, volets, iris). Le rythme (1 à 16 mesures) et la transition (fondu, noir, zoom, volet, iris, glitch, cut) se choisissent aussi à la main.
 - **✨ Surprises** : fills de zoom avant chaque changement, montée de tension avant le drop, écran noir une demi-temps avant le drop puis la lumière, rafales de 3 looks en club. Le mode 🛡 anti-flash les remplace par des transitions douces.
+- **🪔 Lava Lamp « Jelly 70s »** : la cire tremble comme de la gelée, s'écrase sur le beat et laisse passer la lumière de l'ampoule, devant un fond groovy aux tons chauds.
+- **🌸 Le pinceau « la nature pousse » fait un vrai jardin** : lilas, tulipes, marguerites et clochettes poussent maintenant à côté des fleurs rondes.
+- **🛠 Mondes 3D plus nets** : fini les petites « marches » dans les dunes, les collines et les nuages, et les bandes déchirées dans Neon City.
 - **🔍 Interface PIXEL SHARP** : tailles de texte au pixel entier (fini le flou des 10,5 px), barre du haut alignée sur 24 px, **bouton REC toujours visible** même sur un écran de 1280 px, libellés qui se replient en icônes sur les petits écrans.
 
 ## 💧 Nouveautés V2.11 — le métal liquide écrit, 6 nouveaux mondes, l'AUTO-DJ lit ton morceau
