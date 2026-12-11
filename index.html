@@ -1695,6 +1695,12 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .look-chip.look-dj { font-weight: 800; color: var(--ink); }
 .look-chip.look-dj.active { border-color: #ff2d55; box-shadow: 0 0 16px rgba(255,45,85,0.45); }
 .look-chip.look-dj.active i { animation: v80djSpin 1.6s linear infinite; }
+/* V2.11: the AUTO-DJ shows WHY it just changed: 🔥 drop · 🌙 break · ♪ phrase */
+.look-chip.look-dj { position: relative; }
+.look-chip.look-dj.dj-hit::after { content: '♪'; position: absolute; top: -9px; right: -4px; font-size: 11px; animation: v211djPop 1.4s ease-out forwards; pointer-events: none; }
+.look-chip.look-dj.dj-hit[data-why="drop"]::after { content: '🔥 DROP'; font-size: 9px; font-weight: 900; color: #ffd166; }
+.look-chip.look-dj.dj-hit[data-why="break"]::after { content: '🌙 BREAK'; font-size: 9px; font-weight: 900; color: #b9c8ff; }
+@keyframes v211djPop { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 @keyframes v80djSpin { to { transform: rotate(360deg); } }
 .look-chip.look-scene { font-weight: 800; color: #bfe8ff; }
 .look-chip.look-scene.active { border-color: #5fd8ff; box-shadow: 0 0 16px rgba(95,216,255,0.4); }
@@ -2517,7 +2523,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <section class="rack-pane" id="paneWorld">
         <div class="mod-card">
           <div class="mod-head">
-            <span class="mod-title">18 MONDES WEBGL2 AUDIO-SYNC</span>
+            <span class="mod-title">24 MONDES WEBGL2 AUDIO-SYNC</span>
             <button id="worldRandomBtn" class="btn xs">🎲 RANDOM</button>
           </div>
           <label class="toggle-line" style="padding:6px 8px;border-radius:6px;background:rgba(110,168,255,0.08);border:1px solid var(--line)">
@@ -3744,7 +3750,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <button class="pick-card active" data-pick-profile="pro">
             <span class="ic">🎛</span>
             <b>Studio Pro / VJ</b>
-            <small>Cam A/B, 18 mondes, 16K &amp; Exp.</small>
+            <small>Cam A/B, 24 mondes, 16K &amp; Exp.</small>
           </button>
         </div>
 
@@ -3954,7 +3960,13 @@ const WORLDS = [
   { id: 14, key: 'lissajous', name: 'LASER LISSAJOUS',   sub: 'Oscillo 3D',      swatch: '#c87aff', pal: 1 },
   { id: 15, key: 'supernova', name: 'SUPERNOVA SHOCK',   sub: 'Ondes Stellaires',swatch: '#ffbe55', pal: 2 },
   { id: 16, key: 'oilfluid',  name: 'INK & OIL FLUID',   sub: 'Marbre Liquide',  swatch: '#ff9668', pal: 2 },
-  { id: 17, key: 'darkmono',  name: 'DARK RESONANCE',    sub: 'XSHILL Mono',     swatch: '#8be9ff', pal: 4 }
+  { id: 17, key: 'darkmono',  name: 'DARK RESONANCE',    sub: 'XSHILL Mono',     swatch: '#8be9ff', pal: 4 },
+  { id: 18, key: 'lavalamp',  name: 'LAVA LAMP',         sub: 'Vraie Lampe',     swatch: '#ff5a3c', pal: 2 },
+  { id: 19, key: 'neoncity',  name: 'NEON CITY',         sub: 'Vol de Nuit',     swatch: '#ff4fd8', pal: 5 },
+  { id: 20, key: 'abyss',     name: 'ABYSS',             sub: 'Méduses',         swatch: '#38f2ff', pal: 0 },
+  { id: 21, key: 'disco',     name: 'DISCO FLOOR',       sub: 'Boule & Piste',   swatch: '#ffd23f', pal: 5 },
+  { id: 22, key: 'strings',   name: 'SOUND STRINGS',     sub: '8 Cordes / Bandes',swatch: '#b07bff', pal: 1 },
+  { id: 23, key: 'dunes',     name: 'MOON DUNES',        sub: 'Désert de Nuit',  swatch: '#ffbe7a', pal: 2 }
 ];
 
 const PALETTES = [
@@ -4220,6 +4232,9 @@ uniform float uReact;
 uniform float uZoom;
 uniform float uDetail;
 uniform vec2 uOrbit;
+uniform sampler2D uWordTex; // V2.11: signed distance of a word (world units)
+uniform float uWord;        // 0 = blob, 1 = the word in liquid metal
+uniform vec2 uWordBox;      // half size of the word box (world units)
 
 const float PI = 3.14159265;
 
@@ -4256,13 +4271,30 @@ vec3 pal(float t) {
   return mix(a, uCol3, 0.5 + 0.5 * cos(t * 4.1 + 1.2));
 }
 
+float sdWord(vec3 p) { // the word, extruded and rounded, facing the camera
+  vec2 q = p.xy / uWordBox * 0.5 + 0.5;
+  vec2 cq = clamp(q, 0.0, 1.0);
+  float d2 = texture(uWordTex, vec2(cq.x, 1.0 - cq.y)).r + length((q - cq) * 2.0 * uWordBox);
+  vec2 w = vec2(d2, abs(p.z) - 0.13);
+  return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.045;
+}
 float sdFerro(vec3 p, float t, float b, float m) {
+  vec3 p0 = p;
   p.xz *= rot(t * 0.45 + uOrbit.x);
   p.yz *= rot(t * 0.31 + uOrbit.y);
   float d = length(p) - (0.82 + b * 0.24);
   float sp = sin(p.x * 5.2 + t * 2.1) * sin(p.y * 5.2 - t * 1.7) * sin(p.z * 5.2 + t * 1.4);
   float sp2 = sin(p.x * 11.0 - t * 3.0) * cos(p.y * 11.0 + t * 2.5) * 0.35;
-  return d - (sp * (0.14 + b * 0.26) + sp2 * (0.04 + m * 0.09)) * uDetail;
+  d -= (sp * (0.14 + b * 0.26) + sp2 * (0.04 + m * 0.09)) * uDetail;
+  if (uWord > 0.001) {
+    // the liquid metal pulls itself into letters: small spikes still ripple on them with the bass
+    float dw = sdWord(p0);
+    float sp3 = sin(p0.x * 17.0 + t * 3.1) * sin(p0.y * 17.0 - t * 2.3) * sin(p0.z * 17.0 + t * 1.7);
+    dw -= sp3 * (0.010 + b * 0.028) * uDetail;
+    float k = smoothstep(0.0, 1.0, uWord);
+    d = mix(d + k * 0.35, dw, k); // morph (the blob shrinks into the word)
+  }
+  return d;
 }
 
 float sdCrystal(vec3 p, float t, float b) {
@@ -4301,7 +4333,8 @@ void main() {
     vec3 ro = vec3(0.0, 0.0, -2.85), rd = normalize(vec3(uv, 1.75));
     float dist = 0.0, d = 1.0;
     vec3 p = ro;
-    for (int i = 0; i < 42; i++) {
+    for (int i = 0; i < 64; i++) {
+      if (i >= 42 && uWord < 0.001) break;
       p = ro + rd * dist;
       d = sdFerro(p, t, bass, mids);
       if (d < 0.004 || dist > 6.0) break;
@@ -4558,6 +4591,191 @@ void main() {
     col = mix(uCol1, uCol2, smoothstep(0.2, 0.8, b));
     col = mix(col, uCol3, smoothstep(0.45, 0.85, c));
     col *= 0.65 + 0.55 * sin(c * 10.0 + bass * 3.0) * 0.3 + beat * 0.45;
+  } else if (uMode == 18) {
+    // 18: LAVA LAMP — real wax blobs (metaballs) rising and falling in a glass bottle; bass = heat
+    vec2 p = uv * 1.05;
+    float heat = 0.35 + bass * 0.9;
+    col = vec3(0.012, 0.01, 0.02) + uCol1 * exp(-length(p * vec2(1.6, 1.0)) * 2.6) * (0.22 + bass * 0.25);
+    float y0 = -0.33, y1 = 0.36;
+    float gk = clamp((p.y - y0) / (y1 - y0), 0.0, 1.0);
+    float hw = mix(0.205, 0.1, gk);
+    bool inGlass = p.y > y0 && p.y < y1 && abs(p.x) < hw;
+    if (inGlass) {
+      float f = 0.0; vec2 gsum = vec2(0.0);
+      for (int i = 0; i < 7; i++) {
+        float fi = float(i);
+        float sp = 0.045 + 0.035 * hash21(vec2(fi, 1.3)), ph = hash21(vec2(fi, 7.1)) * 6.2831;
+        float cyc = 0.5 - 0.5 * cos(t * sp * heat * 2.2 + ph);
+        float by = mix(-0.27, 0.29, cyc);
+        float bw = mix(0.205, 0.1, clamp((by - y0) / (y1 - y0), 0.0, 1.0));
+        float bx = sin(t * 0.11 * (1.0 + fi * 0.19) + ph * 1.7) * bw * 0.42;
+        float r = 0.03 + 0.032 * hash21(vec2(fi, 3.7));
+        vec2 d = p - vec2(bx, by); d.y *= 1.0 - 0.32 * sin(cyc * PI); // stretched while travelling
+        float q = r * r / (dot(d, d) + 1e-4);
+        f += q; gsum += -2.0 * q * d / (dot(d, d) + 1e-4);
+      }
+      float pool = 0.024 + 0.008 * sin(p.x * 34.0 + t * 0.8);
+      f += 1.6 * (1.0 - smoothstep(y0 + pool - 0.01, y0 + pool + 0.02, p.y)) + 1.2 * smoothstep(y1 - 0.025, y1 - 0.005, p.y);
+      float lightUp = 1.0 - smoothstep(y0, y1, p.y); // the bulb is under the glass
+      vec3 liquid = mix(uCol2 * 0.22, uCol2 * 0.55 + uCol3 * 0.12, lightUp) * (0.8 + bass * 0.3);
+      vec3 n = normalize(vec3(-gsum * 0.04, 1.0));
+      float wax = smoothstep(0.92, 1.08, f);
+      vec3 waxCol = uCol1 * (0.45 + 0.75 * max(0.0, dot(n, normalize(vec3(-0.3, -0.7, 0.6))))) + uCol3 * pow(lightUp, 2.0) * 0.45;
+      waxCol += vec3(1.0, 0.9, 0.8) * pow(max(0.0, dot(reflect(vec3(0.0, 0.0, -1.0), n), normalize(vec3(-0.4, 0.5, 1.0)))), 18.0) * 0.5;
+      waxCol *= 0.75 + 0.35 * smoothstep(1.0, 1.8, f); // darker rim, glowing core
+      col = mix(liquid, waxCol * (0.9 + beat * 0.25), wax);
+      float xn = p.x / hw;
+      col += vec3(1.0) * (exp(-pow((xn + 0.62) * 9.0, 2.0)) * 0.22 + exp(-pow((xn - 0.8) * 16.0, 2.0)) * 0.12);
+      col *= 1.0 - 0.35 * pow(abs(xn), 6.0);
+    } else if (p.y <= y0 && p.y > -0.53) { // base: metal cone
+      float k = (p.y - y0) / (-0.53 - y0), bw = mix(0.215, 0.27, k);
+      if (abs(p.x) < bw) { float xn = p.x / bw; col = vec3(0.16, 0.15, 0.17) * (0.5 + 0.5 * (1.0 - xn * xn)) + uCol1 * 0.05 + vec3(1.0) * exp(-pow((xn + 0.45) * 7.0, 2.0)) * 0.25; }
+    } else if (p.y >= y1 && p.y < 0.47) { // cap
+      float k = (p.y - y1) / (0.47 - y1), bw = mix(0.1, 0.055, k);
+      if (abs(p.x) < bw) { float xn = p.x / bw; col = vec3(0.15, 0.14, 0.16) * (0.5 + 0.5 * (1.0 - xn * xn)) + vec3(1.0) * exp(-pow((xn + 0.45) * 7.0, 2.0)) * 0.25; }
+    }
+  } else if (uMode == 19) {
+    // 19: NEON CITY — flying over an endless city at night; windows flash with the music
+    vec3 ro = vec3(0.0, 1.35 + 0.1 * sin(t * 0.3), t * (1.6 + bass * 0.6));
+    vec3 rd = normalize(vec3(uv.x + 0.08 * sin(t * 0.2 + uOrbit.x), uv.y - 0.32, 1.25));
+    rd.xz *= rot(0.12 * sin(t * 0.17) + uOrbit.x * 0.3);
+    float dist = 0.0; vec3 p = ro; float hit = 0.0; vec2 cellHit = vec2(0.0); float hH = 0.0;
+    for (int i = 0; i < 72; i++) {
+      p = ro + rd * dist;
+      vec2 cell = floor(p.xz), q = fract(p.xz) - 0.5;
+      float road = step(abs(cell.x + 0.5), 1.0);
+      float h = (0.25 + 2.4 * pow(hash21(cell), 2.2)) * (1.0 - road);
+      vec3 bq = vec3(q.x, p.y - h * 0.5, q.y), bb = vec3(0.36, h * 0.5, 0.36);
+      vec3 dq = abs(bq) - bb;
+      float d = length(max(dq, 0.0)) + min(max(dq.x, max(dq.y, dq.z)), 0.0);
+      d = min(d, p.y);
+      if (d < 0.003) { hit = 1.0; cellHit = cell; hH = h; break; }
+      dist += min(d, 0.35) * 0.9;
+      if (dist > 26.0) break;
+    }
+    vec3 sky = mix(uCol2 * 0.35, vec3(0.01, 0.01, 0.03), smoothstep(-0.05, 0.6, rd.y)) + uCol3 * exp(-abs(rd.y - 0.02) * 22.0) * 0.4;
+    col = sky;
+    if (hit > 0.5) {
+      if (p.y < 0.004) { // street: neon lanes + reflections
+        float lane = exp(-abs(fract(p.x) - 0.5) * 60.0) * step(abs(floor(p.x) + 0.5), 1.0);
+        float dash = step(0.5, fract(p.z * 0.6 - t * 1.4));
+        col = vec3(0.02, 0.02, 0.04) + uCol1 * lane * dash * (0.8 + beat) + uCol2 * 0.05;
+      } else {
+        vec3 q = vec3(fract(p.x) - 0.5, p.y, fract(p.z) - 0.5);
+        float side = abs(q.x) > abs(q.z) ? q.z : q.x;
+        vec2 win = vec2(fract(side * 7.0 + 0.5), fract(p.y * 9.0));
+        float isWin = step(0.25, win.x) * step(win.x, 0.75) * step(0.3, win.y) * step(win.y, 0.8);
+        float lit = step(0.55 - bass * 0.25, hash21(cellHit * 7.1 + floor(vec2(side * 7.0, p.y * 9.0)) + floor(t * 0.5 + beat * 2.0) * 0.13));
+        vec3 wc = mix(uCol1, uCol3, hash21(cellHit + 3.3));
+        col = vec3(0.025, 0.025, 0.04) + wc * isWin * lit * (0.9 + mids * 0.6);
+        col += uCol2 * 0.6 * smoothstep(hH - 0.04, hH, p.y) * (0.5 + beat); // roof neon
+      }
+      col = mix(col, sky, 1.0 - exp(-dist * 0.075));
+    }
+  } else if (uMode == 20) {
+    // 20: ABYSS — glowing jellyfish swim up in the deep ocean, their bells pulse on the beat
+    vec2 p = uv;
+    col = mix(vec3(0.0, 0.01, 0.03), uCol2 * 0.12, smoothstep(-0.6, 0.6, p.y));
+    col += uCol2 * 0.06 * pow(max(0.0, sin(p.x * 7.0 + p.y * 2.0 + t * 0.15) * 0.5 + 0.5), 6.0) * smoothstep(-0.4, 0.6, p.y); // light from far above
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float s = 0.75 + 0.35 * hash21(vec2(fi, 2.0));
+      vec2 c = vec2(-0.45 + fi * 0.45 + 0.08 * sin(t * 0.3 + fi * 2.0), mod(t * 0.05 * s + fi * 0.37, 1.4) - 0.6);
+      float pulse = 1.0 + 0.14 * sin(t * 2.2 + fi * 1.7) + beat * 0.18;
+      vec2 q = (p - c) / s;
+      vec2 e = vec2(q.x / (0.11 * pulse), q.y / (0.085 / pulse));
+      float bell = length(e) - 1.0;
+      float inside = step(0.0, q.y + 0.01) * (1.0 - smoothstep(-0.05, 0.08, bell));
+      float rim = exp(-abs(bell) * 14.0) * step(-0.02, q.y);
+      vec3 jc = mix(uCol1, uCol3, hash21(vec2(fi, 9.0)));
+      col += jc * (inside * 0.28 + rim * 0.9) * (0.8 + hi * 0.6);
+      for (int k = 0; k < 6; k++) {
+        float fk = float(k);
+        float tx = (fk - 2.5) * 0.034 * pulse, ty = -q.y;
+        float wave = tx + sin(ty * 22.0 - t * 3.0 + fk * 1.3 + fi) * 0.014 * ty * 4.0;
+        float tent = exp(-abs(q.x - wave) * 260.0) * step(0.0, ty) * (1.0 - smoothstep(0.0, 0.42, ty));
+        col += jc * tent * 0.55;
+      }
+    }
+    float snow = step(0.996, hash21(floor((p + vec2(0.0, t * 0.02)) * 220.0)));
+    col += vec3(0.6, 0.8, 1.0) * snow * 0.5;
+  } else if (uMode == 21) {
+    // 21: DISCO FLOOR — lit tiles that chase on the beat, a mirror ball and its beams
+    vec2 p = uv;
+    col = vec3(0.015, 0.01, 0.03);
+    if (p.y < -0.02) { // floor in perspective
+      float z = 0.32 / (-p.y + 0.001);
+      vec2 f = vec2(p.x * z, z + t * 0.4);
+      vec2 tile = floor(f * 1.3), g = fract(f * 1.3);
+      float step8 = floor(t * 2.0 + beat * 1.5);
+      float on = step(0.45, hash21(tile + step8 * 1.31));
+      vec3 tc = pal(hash21(tile * 1.7 + step8 * 0.1));
+      float edge = smoothstep(0.0, 0.06, g.x) * (1.0 - smoothstep(0.94, 1.0, g.x)) * smoothstep(0.0, 0.06, g.y) * (1.0 - smoothstep(0.94, 1.0, g.y));
+      col = tc * on * edge * (0.55 + beat * 0.7 + bass * 0.3) * exp(-z * 0.12) + vec3(0.02, 0.015, 0.03);
+    }
+    vec2 bc = vec2(0.0, 0.3), bp = p - bc; float br = 0.085;
+    for (int i = 0; i < 6; i++) { // beams
+      float a = float(i) / 6.0 * 6.2831 + t * 0.6;
+      vec2 dir = vec2(cos(a), -abs(sin(a)) - 0.25); dir = normalize(dir);
+      float along = dot(bp, dir), across = abs(bp.x * dir.y - bp.y * dir.x);
+      col += pal(float(i) / 6.0 + t * 0.05) * exp(-across / (0.008 + along * 0.06) * 2.0) * step(0.0, along) * exp(-along * 1.4) * (0.25 + beat * 0.5);
+    }
+    if (length(bp) < br) {
+      vec3 n = vec3(bp / br, sqrt(max(0.0, 1.0 - dot(bp, bp) / (br * br))));
+      float lon = atan(n.x, n.z) + t * 0.8, lat = asin(n.y);
+      vec2 fac = floor(vec2(lon * 6.0, lat * 7.0));
+      float sh = 0.25 + 0.6 * hash21(fac + floor(t * 3.0) * 0.17);
+      col = vec3(0.7, 0.72, 0.8) * sh * (0.4 + 0.6 * n.z) + pal(hash21(fac)) * pow(sh, 6.0) * (1.0 + beat);
+    }
+    col += vec3(0.6, 0.6, 0.7) * exp(-abs(p.x) * 200.0) * step(0.38, p.y) * 0.3; // the wire
+    float spark = step(0.985, hash21(floor(p * 90.0) + floor(t * 6.0)));
+    col += pal(hash21(floor(p * 90.0))) * spark * (0.3 + beat * 0.8) * step(-0.02, p.y);
+  } else if (uMode == 22) {
+    // 22: SOUND STRINGS — 8 strings of light, one per frequency band (sub-bass at the bottom → air at the top)
+    vec2 p = uv;
+    float xn = clamp(vUv.x, 0.0, 1.0);
+    col = mix(vec3(0.01, 0.008, 0.02), uCol2 * 0.06, vUv.y);
+    for (int i = 0; i < 8; i++) {
+      float fi = float(i);
+      float band = i < 4 ? uSpecLo[i] : uSpecHi[i - 4];
+      float amp = clamp(band * uReact, 0.0, 1.5) * 0.05;
+      float y = -0.38 + fi * 0.108;
+      float n = 1.0 + floor(fi * 0.5);
+      float wave = sin(PI * n * xn) * sin(t * (6.0 + fi * 2.5)) * amp + sin(PI * (n + 2.0) * xn) * sin(t * (9.0 + fi * 3.1)) * amp * 0.35;
+      float d = abs(p.y - y - wave);
+      vec3 sc = pal(fi / 8.0 + 0.1);
+      col += sc * (exp(-d * 420.0) * 1.2 + exp(-d * 60.0) * 0.18 * (0.3 + band * 1.5));
+      col += sc * exp(-length(vec2((xn - 0.5) * 3.0, (p.y - y) * 30.0))) * beat * 0.25 * band; // pluck flash
+    }
+    col += vec3(0.5, 0.45, 0.4) * (exp(-abs(vUv.x - 0.04) * 300.0) + exp(-abs(vUv.x - 0.96) * 300.0)) * 0.35; // the bridges
+  } else if (uMode == 23) {
+    // 23: MOON DUNES — a desert at night under a huge moon; shooting stars on the beat
+    vec2 p = uv;
+    col = mix(uCol2 * 0.18, vec3(0.005, 0.006, 0.02), smoothstep(-0.1, 0.5, p.y));
+    float st2 = pow(max(0.0, hash21(floor(p * 260.0)) - 0.985) * 66.0, 2.0) * (0.6 + 0.4 * sin(t * 3.0 + hash21(floor(p * 260.0)) * 40.0));
+    col += vec3(0.9, 0.95, 1.0) * st2 * smoothstep(0.0, 0.25, p.y);
+    vec2 mc = vec2(0.32 + uOrbit.x * 0.05, 0.22); float mr = 0.13;
+    float md = length(p - mc);
+    col += uCol3 * exp(-md * (5.0 - bass * 1.5)) * 0.35;
+    if (md < mr) {
+      float cr = fbm((p - mc) * 22.0) * 0.5 + fbm((p - mc) * 6.0) * 0.5;
+      col = mix(vec3(0.85, 0.83, 0.76), vec3(0.55, 0.53, 0.5), smoothstep(0.35, 0.75, cr)) * (0.75 + 0.25 * sqrt(max(0.0, 1.0 - md * md / (mr * mr))));
+    }
+    float sh = fract(t * 0.17 + floor(t * 0.17) * 0.0); // shooting star
+    vec2 sp0 = vec2(-0.5 + hash21(vec2(floor(t * 0.17), 1.0)) * 0.6, 0.45), sd = normalize(vec2(1.0, -0.45));
+    vec2 rel = p - (sp0 + sd * sh * 1.2);
+    float along = dot(rel, sd), across = abs(rel.x * sd.y - rel.y * sd.x);
+    col += vec3(1.0) * exp(-across * 500.0) * smoothstep(-0.18, 0.0, along) * step(along, 0.0) * step(sh, 0.5) * (0.6 + beat);
+    for (int i = 0; i < 4; i++) { // dune layers, far → near
+      float fi = float(i);
+      float base = 0.02 - fi * 0.13;
+      float h = base + 0.07 * fbm(vec2(p.x * (1.2 + fi * 0.6) + t * 0.02 * (fi + 1.0) + fi * 7.0, fi)) + 0.03 * sin(p.x * 3.0 + fi);
+      if (p.y < h) {
+        float lit = 0.5 + 0.5 * sin((p.x + p.y * 3.0) * (40.0 + fi * 25.0) + fbm(p * 8.0) * 4.0); // sand ripples
+        vec3 dc = mix(uCol1 * 0.12, vec3(0.42, 0.3, 0.2), 0.55) * (0.25 + fi * 0.22);
+        col = dc * (0.8 + lit * 0.25) + uCol3 * smoothstep(h - 0.01, h, p.y) * 0.25 * (1.0 + bass);
+      }
+    }
   } else {
     // 17: DARK RESONANCE (XSHILL Underground Monoliths)
     float bars = 12.0;
@@ -5245,6 +5463,7 @@ function renderWorldGPU(t, w, h) {
     gl.uniform1f(gl.getUniformLocation(pr, 'uZoom'), STATE.world.zoom / 100);
     gl.uniform1f(gl.getUniformLocation(pr, 'uDetail'), STATE.world.detail / 100);
     gl.uniform2f(gl.getUniformLocation(pr, 'uOrbit'), STATE.world.yaw, STATE.world.pitch);
+    if (typeof ferroWordUniforms === 'function') ferroWordUniforms(gl, pr, gw, gh); // V2.11: the liquid metal writes
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   // Render ONCE into fboWorld (Silhouette Portal cam shader samples it), then GPU-blit to the working canvas
@@ -5387,7 +5606,7 @@ function renderParticlesGPU(t, dt, w, h) {
   const bass = STATE.audio.bass * aForce;
   const mids = STATE.audio.mids * aForce;
   const hi = STATE.audio.highs * aForce;
-  const beat = Math.min(1.4, (STATE.audio.beat * (P.burst / 100) + P.manualBurst + STATE.pads.nova * 1.4));
+  const beat = Math.min(1.4, ((STATE.audio.sbeat ?? STATE.audio.beat) * (P.burst / 100) + P.manualBurst + STATE.pads.nova * 1.4));
   const spd = (P.speed / 100) * dt;
   const d = GL.ptData;
   const up = GL.ptUpload;
@@ -6241,6 +6460,119 @@ function toggleSynthGroove() {
   }
 }
 
+// V2.11 · 🎼 MUSIC STRUCTURE: breaks (the energy falls), drops (it comes back hard) and phrases (16 beats on the
+// tempo grid, re-aligned on every drop). Uses the RAW energy, so it works whatever the SYNC mode (zen/chill caps
+// the visual beat, not the music). Listeners: MUSIC.on('drop'|'break'|'phrase'|'grid', fn).
+const MUSIC = {
+  fast: 0, mid: 0, slow: 0, section: 'normal', lowSince: 0, breakLevel: 0, lastDropAt: 0, lastBreakAt: 0, lastEvt: 0,
+  grid: 0, phraseBeat: 0, warm: 0, ls: {},
+  on(type, fn) { (this.ls[type] = this.ls[type] || []).push(fn); },
+  emit(type, info) { (this.ls[type] || []).forEach(fn => { try { fn(info || {}); } catch (e) { console.warn('[music ' + type + ']', e); } }); },
+  reset() { this.fast = this.mid = this.slow = 0; this.section = 'normal'; this.lowSince = 0; this.warm = 0; this.grid = this.phraseBeat = 0; this.onsets = []; this.densSlow = 0; this.loFast = this.loSlow = 0; this.lastBi = null; this.lastKickAt = 0; this.kicks = []; }
+};
+// REAL loudness (time-domain RMS) + the KICK energy (one-pole low-pass ~150 Hz: a hi-hat or a pad has almost none).
+// Measured BEFORE the onset detection so each onset knows whether it is a kick. (The FFT bytes are in dB: a soft
+// sustained pad looks as « full » as a kick there, so they can't see a break.)
+function musicLevels(strength, bass) {
+  const M = MUSIC;
+  try {
+    const an = AUDIO.analyser; if (!M.td || M.td.length !== an.fftSize) M.td = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(M.td);
+    const a = Math.exp(-2 * Math.PI * 150 / (AUDIO.ctx.sampleRate || 48000)); let sq = 0, sl = 0, y = 0;
+    for (let i = 0; i < M.td.length; i++) { const x = M.td[i]; y = x + (y - x) * a; sq += x * x; sl += y * y; }
+    M.rms = Math.sqrt(sq / M.td.length); M.lo = Math.sqrt(sl / M.td.length);
+  } catch (_) { M.rms = strength * 0.3; M.lo = bass * 0.1; }
+}
+// is this onset a KICK? (its low end clearly above the track's average low end)
+function musicIsKick() { const M = MUSIC; return (M.fluxK || 0) > 0.06 && (M.fluxK || 0) > (M.fluxH || 0) * 1.5; }
+function musicTrack(dt, strength, bass, now) {
+  const M = MUSIC, rms = M.rms || 0, lo = M.lo || 0;
+  // loudness × beat DENSITY: a break = quieter AND no more kicks
+  const on = M.onsets || (M.onsets = []); while (on.length && now - on[0] > 1800) on.shift();
+  const dens = on.length / 1.8; // onsets per second
+  const k = tau => 1 - Math.exp(-dt / tau);
+  M.densSlow = (M.densSlow || dens) + (dens - (M.densSlow || dens)) * k(10);
+  const e = rms * (0.3 + 0.7 * Math.min(1.3, dens / Math.max(0.8, M.densSlow)));
+  // silence (pause, track change) for 2.5 s → relearn the next track from scratch
+  if (strength < 0.015) { M.quiet = (M.quiet || 0) + dt; if (M.quiet > 2.5 && M.warm) M.reset(); return; }
+  M.quiet = 0;
+  if (!M.warm) { M.fast = M.mid = M.slow = e; }
+  M.warm += dt;
+  M.fast += (e - M.fast) * k(0.35); M.mid += (e - M.mid) * k(1.4);
+  M.slow += (e - M.slow) * (M.warm < 6 ? Math.min(1, dt / M.warm) : k(9)); // true average while learning (not the 1st kick)
+  M.loFast = (M.loFast || 0) + (lo - (M.loFast || 0)) * k(0.12);
+  M.loSlow = (M.loSlow || lo) + (lo - (M.loSlow || lo)) * (M.warm < 6 ? Math.min(1, dt / M.warm) : k(9));
+  // the KICKS (spectral kick-vs-hat test on every onset): what a DJ actually listens to
+  const kicks = M.kicks || (M.kicks = []); while (kicks.length && now - kicks[0] > 20000) kicks.shift();
+  const kickTrack = kicks.length >= 6;                                 // this track HAS a kick
+  const kickGone = kickTrack && now - (M.lastKickAt || 0) > 2200;     // …and it stopped (≈ 4–5 beats)
+  const kickBack = now - (M.lastKickAt || 0) < 350;                    // a kick just hit
+  if (M.warm < 4 || M.slow < 0.004) return; // let it learn the track first
+  // ⬇ BREAK: the kick drops out (+ the energy dips), or, on a track without kick, the energy clearly falls for 0.8 s
+  const low = kickTrack ? (kickGone && M.mid < M.slow * 0.9) : M.mid < M.slow * 0.7;
+  if (M.section !== 'break' && low) {
+    if (!M.lowSince) M.lowSince = now;
+    if (now - M.lowSince > (kickTrack ? 200 : 800) && now - M.lastEvt > 3000) { M.section = 'break'; M.breakLevel = M.mid; M.lastBreakAt = M.lastEvt = now; M.emit('break'); }
+  } else if (!low) M.lowSince = 0;
+  if (M.section === 'break') M.breakLevel = Math.min(M.breakLevel, M.mid);
+  // ⬆ DROP: the KICK comes back with power after a break (a lone hi-hat or a pad swell can't fake it) ·
+  // on a track without kick: the energy comes back well above the break
+  const fromBreak = M.section === 'break' && now - M.lastBreakAt > 400 && (kickTrack
+    ? kickBack && (M.loFast > M.loSlow * 0.8 || M.fast > M.breakLevel * 1.3) // the 1st kick of the drop, with its real low end
+    : M.fast > Math.max(M.breakLevel * 1.55, M.slow * 0.95) && M.loFast > M.loSlow);
+  // a drop WITHOUT a break (verse → chorus): the energy must have clearly risen for ~1 s (mid, not one peak) + the low end
+  const jump = M.section === 'normal' && now - M.lastDropAt > 16000 && M.mid > M.slow * 1.3 && M.fast > M.slow * 1.45 && M.loFast > M.loSlow * 1.5 && M.warm > 8;
+  if ((fromBreak || jump) && now - M.lastDropAt > 7000) {
+    M.section = 'drop'; M.lastDropAt = M.lastEvt = now; M.phraseBeat = 0; M.emit('drop', { fromBreak });
+  }
+  if (M.section === 'drop' && now - M.lastDropAt > 12000) M.section = 'normal';
+  // ♪ phrases counted on the TEMPO CLOCK (phase-locked on the kicks): a missed kick never shifts the count, and it keeps
+  // counting through a break like a DJ counts bars. The drop re-aligns it (phraseBeat = 0 above).
+  if (TEMPO.period && TEMPO.conf > 0.3) {
+    const bi = Math.floor((now - TEMPO.phase0) / TEMPO.period);
+    if (M.lastBi == null) M.lastBi = bi;
+    if (bi > M.lastBi && now - (M.lastTick || 0) > TEMPO.period * 0.6) { M.lastTick = now; musicGridBeat(now); }
+    M.lastBi = bi;
+  }
+}
+// V2.11 · the beat the TEXTS follow: the visual beat is capped by the SYNC mode (chill = 0.42 → a 5 % « Pulse Beat »),
+// so the raw hit is mixed in, scaled by the mode: ASMR ≈ still, zen = gentle, chill = clear, groove/club = full punch.
+const SYNC_HITK = { asmr: 0.08, zen: 0.3, chill: 0.62, groove: 0.85, club: 1 };
+function textBeat() {
+  const A = STATE.audio;
+  if (STATE.master.safeMode) return Math.min(0.15, A.beat || 0);
+  return Math.min(1, Math.max(A.beat || 0, (A.hit || 0) * (SYNC_HITK[A.pacing] ?? 0.62)));
+}
+// beat envelope of a decoded track (100 values / s) for the EXPORT: kicks & snares → 1, decays like the live beat
+function v211BeatEnv(buf) {
+  if (!buf) return null;
+  const sr = buf.sampleRate, ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0;
+  const hop = Math.round(sr / 100), n = Math.floor(ch0.length / hop), lo = new Float32Array(n), fu = new Float32Array(n);
+  const a = Math.exp(-2 * Math.PI * 160 / sr); let y = 0;
+  for (let f = 0, i = 0; f < n; f++) {
+    let sl = 0, sf = 0;
+    for (let k = 0; k < hop; k++, i++) { const x = (ch0[i] + ch1[i]) * 0.5; y = x + (y - x) * a; sl += y * y; sf += x * x; }
+    lo[f] = Math.sqrt(sl / hop); fu[f] = Math.sqrt(sf / hop);
+  }
+  const on = new Float32Array(n); let ml = 0, mf = 0;
+  for (let f = 0; f < n; f++) { on[f] = Math.max(0, lo[f] - ml) * 1.6 + Math.max(0, fu[f] - mf) * 0.6; ml += (lo[f] - ml) * 0.12; mf += (fu[f] - mf) * 0.12; }
+  const sorted = Array.from(on).filter(v => v > 0).sort((p, q) => p - q), ref = sorted[Math.floor(sorted.length * 0.97)] || 1;
+  const env = new Float32Array(n), dec = Math.exp(-6 / 100); let last = -99;
+  for (let f = 0; f < n; f++) {
+    const v = on[f] / ref, prev = f ? env[f - 1] * dec : 0;
+    if (v > 0.45 && f - last > 18) { env[f] = Math.max(prev, Math.min(1, 0.55 + v * 0.45)); last = f; } else env[f] = prev;
+  }
+  return env;
+}
+function v211EnvAt(env, sec) { if (!env || !(sec >= 0)) return 0; const i = Math.floor(sec * 100); return i < env.length ? env[i] : 0; }
+
+function musicGridBeat(now) {
+  const M = MUSIC; if (M.warm < 4) return;
+  M.grid++; M.phraseBeat++;
+  M.emit('grid', { n: M.phraseBeat });
+  if (M.phraseBeat % 16 === 0) M.emit('phrase', { n: M.phraseBeat / 16 });
+}
+
 // V2.7 · 🥁 tempo tracker: every pair of onsets of the last 8 s votes for a tempo (folded into 80–170 BPM so
 // half/double-time agree), the winner is smoothed, then a beat clock is phase-locked onto the onsets.
 const TEMPO = { on: [], bpm: 0, conf: 0, period: 0, phase0: 0 };
@@ -6303,17 +6635,22 @@ function updateAudioAnalysis(dt) {
   const mids = Math.min(1.4, A.bands[2] * 0.3 + A.bands[3] * 0.4 + A.bands[4] * 0.3);
   const highs = Math.min(1.4, A.bands[5] * 0.35 + A.bands[6] * 0.4 + A.bands[7] * 0.25);
 
-  let flux = 0, weighted = 0, wSum = 0;
+  let flux = 0, weighted = 0, wSum = 0, fluxK = 0, fluxH = 0;
+  // V2.11: the kick band (first bins ≈ 50–300 Hz whatever the FFT size) vs the top (hats): tells a kick from a hi-hat
+  const binHz = (AUDIO.ctx.sampleRate || 48000) / (2 * len), kEnd = Math.max(2, Math.round(300 / binHz)), hStart = Math.min(100, Math.max(kEnd + 4, Math.round(4500 / binHz)));
   for (let i = 1; i < Math.min(len, 110); i++) {
     const v = d[i] / 255;
     const w = i < 12 ? 2.4 : i < 45 ? 1.0 : 0.45;
     weighted += v * w;
     wSum += w;
-    flux += Math.max(0, v - AUDIO.prevSpec[i]) * w;
+    const up = Math.max(0, v - AUDIO.prevSpec[i]);
+    if (i <= kEnd) fluxK += up; else if (i >= hStart) fluxH += up;
+    flux += up * w;
     AUDIO.prevSpec[i] = AUDIO.prevSpec[i] * 0.25 + v * 0.75;
   }
   const strength = wSum ? weighted / wSum : 0;
   flux = wSum ? flux / wSum : 0;
+  MUSIC.fluxK = fluxK / kEnd; MUSIC.fluxH = fluxH / Math.max(1, Math.min(len, 110) - hStart);
   AUDIO.baseline += (strength - AUDIO.baseline) * Math.min(1, dt * 2.2);
 
   A.bass += (bass - A.bass) * (1 - Math.exp(-dt * (bass > A.bass ? atkRate : relRate)));
@@ -6321,6 +6658,7 @@ function updateAudioAnalysis(dt) {
   A.highs += (highs - A.highs) * (1 - Math.exp(-dt * (highs > A.highs ? atkRate : relRate)));
   A.energy = strength * (A.intensity ?? 0.58); A.flux = flux;
 
+  musicLevels(strength, bass / Math.max(0.1, A.intensity ?? 0.58)); // V2.11: true loudness + kick energy (before the onsets)
   // Onset / Beat Detection + BPM Estimation (respects global pacing & anti-Christmas-tree cap!)
   const sens = A.sensitivity / 100;
   const thresh = (0.011 - 0.007 * sens) + AUDIO.baseline * (0.032 - 0.018 * sens);
@@ -6341,11 +6679,17 @@ function updateAudioAnalysis(dt) {
       const med = sorted[sorted.length >> 1];
       A.bpm = Math.round(60000 / med);
     }
-    const tb = v27TempoOnset(now, flux); // V2.7: steadier tempo (all onset pairs, folded into 80–170 BPM, phase-locked)
+    // V2.11: when the track has kicks, only the KICKS feed the tempo (hi-hats between them made CLUB mode read 107 BPM
+    // on a 124 BPM track); a track without kicks (ambient, voice…) still uses every onset, as before
+    const kick = musicIsKick(); if (kick) { MUSIC.lastKickAt = now; (MUSIC.kicks || (MUSIC.kicks = [])).push(now); }
+    const hasKicks = MUSIC.lastKickAt && now - MUSIC.lastKickAt < 4000;
+    const tb = (kick || !hasKicks) ? v27TempoOnset(now, flux) : 0; // V2.7: steadier tempo (all onset pairs, folded into 80–170 BPM, phase-locked)
     if (tb) A.bpm = tb;
+    else if (TEMPO.bpm && TEMPO.conf > 0.3) A.bpm = Math.round(TEMPO.bpm); // never fall back to the raw hat-to-kick median
     // Auto-beat A/B camera cut!
     // V2.7: only the hits that fall on the tempo grid count, so the cut lands on the bar (off-beats are ignored)
     const onGrid = !(TEMPO.period && TEMPO.conf > 0.3) || (() => { const ph = (((now - TEMPO.phase0) / TEMPO.period) % 1 + 1) % 1; return ph < 0.2 || ph > 0.8; })();
+    (MUSIC.onsets || (MUSIC.onsets = [])).push(now);
     if (STATE.ab.autoBeat && STATE.camA.active && STATE.camB.active && onGrid) {
       STATE.ab.beatCounter++;
       if (STATE.ab.beatCounter % 4 === 0) {
@@ -6353,12 +6697,9 @@ function updateAudioAnalysis(dt) {
         $('abCrossfader').value = STATE.ab.crossfader;
       }
     }
-    // Auto-cycle World on strong drops
-    if (STATE.world.autoCycle && A.beat > 0.72 && now - STATE.world.lastCycleAt > 6500) {
-      STATE.world.lastCycleAt = now;
-      setWorldMode((STATE.world.mode + 1) % WORLDS.length, false);
-    }
+    // (V2.11: « Auto-cycle Monde sur gros drops » now listens to MUSIC 'drop' — it was gated by the SYNC cap and never fired in chill/zen)
   }
+  musicTrack(dt, strength, bass / Math.max(0.1, A.intensity ?? 0.58), now); // raw bass: independent of the SYNC mode
   A.beat *= Math.exp(-dt * (A.beatDecay ?? 4.6));
   A.hit = (A.hit || 0) * Math.exp(-dt * 9);
   if (TEMPO.period) A.beatPhase = (((now - TEMPO.phase0) / TEMPO.period) % 1 + 1) % 1;
@@ -6837,9 +7178,14 @@ function drawProSpectrum(ctx, layer, x, y, bw, bh, t) {
     const A = a => Math.pow(10, a / 20), A0 = A(-20), A3 = A(3), frac = vu => (A(vu) - A0) / (A3 - A0);
     const one = bw / bh < 1.25, n = one ? 1 : 2, gap = bw * 0.03, mw = one ? bw : (bw - gap) / 2, mh = Math.min(bh, mw * 0.62), my = y + (bh - mh) / 2;
     for (let c = 0; c < n; c++) {
-      const vuDb = 20 * Math.log10(Math.max(1e-5, (n === 1 ? (SPEC.rms[0] + SPEC.rms[1]) / 2 : SPEC.rms[c]))) + 18; // 0 VU = -18 dBFS
+      const raw = 20 * Math.log10(Math.max(1e-5, (n === 1 ? (SPEC.rms[0] + SPEC.rms[1]) / 2 : SPEC.rms[c])));
+      // V2.11 « reference level » like a studio engineer sets it: the track's average sits just under 0 VU, so the needle
+      // really DANCES on a quiet song and on a loud mastered one alike (it used to sleep low or stay pinned)
+      if (raw > -70) V.ref = V.ref == null ? raw : V.ref + (raw - V.ref) * Math.min(1, dt / 5);
+      const vuDb = raw - Math.max(-34, Math.min(-6, V.ref ?? -18)) + 1; // (the dB average sits below the peaks: +1 puts the swing around -3…+2 VU)
       const target = Math.max(-0.04, Math.min(1.06, vuDb < -20 ? 0 : frac(Math.min(3.5, vuDb))));
-      V.v[c] += ((target - V.p[c]) * 160 - V.v[c] * 21) * dt; V.p[c] += V.v[c] * dt;
+      // snappier ballistics (≈150 ms instead of the 300 ms of a vintage VU) with a small overshoot
+      V.v[c] += ((target - V.p[c]) * 420 - V.v[c] * 30) * dt; V.p[c] += V.v[c] * dt;
       if (SPEC.peak[c] > 0.7) V.led[c] = 1; V.led[c] = Math.max(0, V.led[c] - dt * 2.5);
       const mx = x + c * (mw + gap), rr = Math.min(mw, mh) * 0.06;
       // case + backlit face
@@ -6926,19 +7272,23 @@ function drawAudioHudLayer(ctx, layer, x, y, bw, bh, t) {
   if (drawProSpectrum(ctx, layer, x, y, bw, bh, t)) return;
   const b = STATE.audio.bands;
   const col = layer.color || '#38f2ff';
+  // V2.11: the classic styles read the REAL hi-res spectrum too (they used the 8 bands only: a wide box showed
+  // flat 4-bar « steps » — the artefact you see when you stretch it)
+  specFrame();
+  const spec = n => { const v = specResample(n); return v && v.length === n ? v : Float32Array.from({ length: n }, (_, i) => b[Math.min(7, Math.floor(i / n * 8))]); };
   ctx.save();
   ctx.strokeStyle = col;
   ctx.fillStyle = col;
   ctx.shadowColor = col;
-  ctx.shadowBlur = 14 + STATE.audio.beat * 18;
+  ctx.shadowBlur = Math.min(26, 10 + STATE.audio.beat * 14);
 
   if (layer.hudStyle === 'circle') {
     const cx = x + bw / 2, cy = y + bh / 2;
     const rad = Math.min(bw, bh) * 0.34;
-    const n = 48;
+    const n = 48, sv = spec(24);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + t * 0.3;
-      const val = b[i % 8] * (0.7 + 0.3 * Math.sin(t * 4 + i));
+      const val = sv[i < 24 ? i : 47 - i];
       const len = rad * (0.12 + val * 0.85);
       ctx.lineWidth = Math.max(2, bw * 0.005);
       ctx.beginPath();
@@ -6949,24 +7299,24 @@ function drawAudioHudLayer(ctx, layer, x, y, bw, bh, t) {
   } else if (layer.hudStyle === 'wave') {
     ctx.lineWidth = Math.max(2, bh * 0.03);
     ctx.beginPath();
-    const pts = 64;
+    const pts = Math.max(64, Math.min(200, Math.round(bw / 8))), sv = spec(pts + 1);
     for (let i = 0; i <= pts; i++) {
       const px = x + (i / pts) * bw;
-      const band = b[Math.floor((i / pts) * 7.99)];
+      const band = sv[i];
       const py = y + bh / 2 + Math.sin(i * 0.45 + t * 8) * band * bh * 0.44;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
   } else {
-    // Crisp 32-bar studio equalizer
-    const bars = 32;
+    // Crisp studio equalizer: the bar COUNT follows the width (a wide box = more, thinner bars, never flat blocks)
+    const bars = Math.max(24, Math.min(96, Math.round(bw / 18)));
     const gap = bw / bars;
-    const barW = gap * 0.68;
+    const barW = Math.max(1, gap * 0.68);
+    const sv = spec(bars);
     for (let i = 0; i < bars; i++) {
-      const bi = Math.min(7, Math.floor((i / bars) * 8));
-      const v = Math.min(1, b[bi] * (0.75 + 0.35 * Math.sin(i * 1.1 + t * 5)));
-      const hBar = Math.max(4, v * bh);
-      ctx.fillRect(x + i * gap, y + bh - hBar, barW, hBar);
+      const v = Math.min(1, sv[i]);
+      const hBar = Math.max(Math.min(4, bh * 0.04), v * bh);
+      ctx.fillRect(Math.round(x + i * gap), Math.round(y + bh - hBar), Math.round(barW), Math.round(hBar));
     }
   }
   ctx.restore();
@@ -7063,21 +7413,21 @@ function _txSprite(str, font, fs, style, color) {
   const rnd = i => { const s = Math.sin(seed * 0.001 + i * 12.9898) * 43758.5453; return s - Math.floor(s); };
   let side = null;
   if (style === 'chrome') {
-    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = fs * 0.18; g.shadowOffsetY = fs * 0.06;
+    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = Math.min(fs * 0.18, 22); g.shadowOffsetY = fs * 0.06;
     g.strokeStyle = '#0a0d1c'; g.lineWidth = fs * 0.14; g.strokeText(str, x, y);
     g.shadowColor = 'transparent';
     g.strokeStyle = lin([[0, '#ffffff'], [0.5, '#7d8aa6'], [1, '#e9eef8']]); g.lineWidth = fs * 0.07; g.strokeText(str, x, y);
     g.fillStyle = lin([[0, '#ffffff'], [0.3, '#cfe4ff'], [0.49, '#6d86b4'], [0.5, '#2b2340'], [0.62, '#8a6a58'], [0.85, '#f3dcc4'], [1, '#ffffff']]); g.fillText(str, x, y);
     clipPaint(c => { c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(0, top, W, fs * 0.06); });
   } else if (style === 'retro80') {
-    g.shadowColor = color === '#38f2ff' ? '#ff3fd2' : color; g.shadowBlur = fs * 0.45;
+    g.shadowColor = color === '#38f2ff' ? '#ff3fd2' : color; g.shadowBlur = Math.min(fs * 0.45, 70);
     g.strokeStyle = '#1a0630'; g.lineWidth = fs * 0.16; g.strokeText(str, x, y);
     g.shadowBlur = 0; g.shadowColor = 'transparent';
     g.strokeStyle = lin([[0, '#ffffff'], [0.5, '#ff9de6'], [1, '#ffd27a']]); g.lineWidth = fs * 0.06; g.strokeText(str, x, y);
     g.fillStyle = lin([[0, '#0b1a5e'], [0.22, '#1c62d8'], [0.46, '#9ff4ff'], [0.52, '#ffffff'], [0.53, '#3a0a4a'], [0.7, '#c2187a'], [0.88, '#ff8a3d'], [1, '#ffe08a']]); g.fillText(str, x, y);
     clipPaint(c => { c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = Math.max(1, fs * 0.015); for (let k = 0; k < 6; k++) { const yy = y + fs * (0.08 + k * k * 0.012); c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); } });
   } else if (style === 'candy') {
-    g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = fs * 0.16; g.shadowOffsetY = fs * 0.05;
+    g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = Math.min(fs * 0.16, 22); g.shadowOffsetY = fs * 0.05;
     g.strokeStyle = _txMix(color, -0.78); g.lineWidth = fs * 0.12; g.strokeText(str, x, y);
     g.shadowColor = 'transparent';
     g.fillStyle = lin([[0, _txMix(color, 0.55)], [0.28, color], [0.5, _txMix(color, -0.55)], [0.72, color], [1, _txMix(color, -0.35)]]); g.fillText(str, x, y);
@@ -7096,7 +7446,7 @@ function _txSprite(str, font, fs, style, color) {
     side = { mid: sc, dark: dc };
   } else if (style === 'bubble') {
     const puff = fs * 0.24;
-    g.shadowColor = 'rgba(40,0,30,0.55)'; g.shadowBlur = fs * 0.2; g.shadowOffsetY = fs * 0.08;
+    g.shadowColor = 'rgba(40,0,30,0.55)'; g.shadowBlur = Math.min(fs * 0.2, 22); g.shadowOffsetY = fs * 0.08;
     g.strokeStyle = _txMix(color, -0.62); g.lineWidth = puff + fs * 0.08; g.strokeText(str, x, y);
     g.shadowColor = 'transparent';
     g.strokeStyle = lin([[0, _txMix(color, 0.25)], [0.55, color], [1, _txMix(color, -0.42)]], 0, top - puff / 2, 0, bot + puff / 2); g.lineWidth = puff; g.strokeText(str, x, y);
@@ -7106,7 +7456,7 @@ function _txSprite(str, font, fs, style, color) {
     g.save(); g.beginPath(); g.rect(0, 0, W, y - fs * 0.05); g.clip(); g.fillText(str, x - fs * 0.03, y - fs * 0.07); g.restore(); g.restore();
     for (let i = 0; i < Math.max(2, str.length); i++) { const bx = pad + (i + 0.3) * (w / Math.max(1, str.length)), by = top + fs * 0.12; g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.ellipse(bx, by, fs * 0.05, fs * 0.035, -0.5, 0, 7); g.fill(); }
   } else if (style === 'aqua') {
-    g.shadowColor = 'rgba(0,10,30,0.6)'; g.shadowBlur = fs * 0.22; g.shadowOffsetY = fs * 0.09;
+    g.shadowColor = 'rgba(0,10,30,0.6)'; g.shadowBlur = Math.min(fs * 0.22, 22); g.shadowOffsetY = fs * 0.09;
     g.strokeStyle = _txMix(color, -0.7); g.lineWidth = fs * 0.1; g.strokeText(str, x, y);
     g.shadowColor = 'transparent';
     g.fillStyle = lin([[0, _txMix(color, -0.35)], [0.55, color], [1, _txMix(color, 0.55)]]); g.fillText(str, x, y);
@@ -7135,7 +7485,7 @@ function _txSprite(str, font, fs, style, color) {
     const spaced = (list, gap) => { const out = []; list.slice().sort((p, q) => p[0] - q[0]).forEach(p => { if (!out.length || p[0] - out[out.length - 1][0] >= gap || Math.abs(p[1] - out[out.length - 1][1]) > fs * 0.3) out.push(p); }); return out; };
     fx = { edges, inside };
     if (style === 'icicle') {
-      g.shadowColor = 'rgba(0,20,60,0.6)'; g.shadowBlur = fs * 0.16; g.shadowOffsetY = fs * 0.05;
+      g.shadowColor = 'rgba(0,20,60,0.6)'; g.shadowBlur = Math.min(fs * 0.16, 22); g.shadowOffsetY = fs * 0.05;
       g.strokeStyle = '#0d2a55'; g.lineWidth = fs * 0.1; g.strokeText(str, x, y); g.shadowColor = 'transparent';
       g.fillStyle = lin([[0, '#ffffff'], [0.35, '#d9f6ff'], [0.7, '#7fd3f7'], [1, '#2b86c8']]); g.fillText(str, x, y);
       clipPaint(c => { for (let i = 0; i < (w * fs) / 40; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + rnd(i) * 0.5})`; c.fillRect(pad + rnd(i + 3) * w, top - fs * 0.2 + rnd(i + 7) * fs * 1.4, 1 + rnd(i + 9) * 2, 1); } });
@@ -7150,26 +7500,35 @@ function _txSprite(str, font, fs, style, color) {
       });
     } else if (style === 'slime') {
       const sc = color === '#38f2ff' ? '#7be32b' : color;
-      g.shadowColor = 'rgba(0,30,0,0.55)'; g.shadowBlur = fs * 0.14; g.shadowOffsetY = fs * 0.05;
+      g.shadowColor = 'rgba(0,30,0,0.55)'; g.shadowBlur = Math.min(fs * 0.14, 22); g.shadowOffsetY = fs * 0.05;
       g.strokeStyle = _txMix(sc, -0.7); g.lineWidth = fs * 0.12; g.strokeText(str, x, y); g.shadowColor = 'transparent';
       g.fillStyle = lin([[0, _txMix(sc, 0.6)], [0.45, sc], [1, _txMix(sc, -0.45)]]); g.fillText(str, x, y);
       clipPaint(c => { for (let i = 0; i < str.length * 3; i++) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.ellipse(pad + rnd(i) * w, top + fs * (0.08 + rnd(i + 4) * 0.25), fs * 0.06, fs * 0.03, 0, 0, 7); c.fill(); } });
       fx.col = sc; fx.drips = spaced(bottoms, fs * 0.16).filter((_, i) => rnd(i + 80) > 0.3).map((p, i) => [p[0], p[1], fs * (0.1 + rnd(i + 90) * 0.35), fs * (0.04 + rnd(i + 95) * 0.03), rnd(i + 99)]);
     } else if (style === 'electric') {
       g.shadowColor = color; g.shadowBlur = Math.min(40, fs * 0.22); g.strokeStyle = color; g.lineWidth = fs * 0.07; g.strokeText(str, x, y);
-      g.shadowBlur = fs * 0.12; g.fillStyle = '#0a1030'; g.fillText(str, x, y); g.shadowColor = 'transparent';
+      g.shadowBlur = Math.min(fs * 0.12, 22); g.fillStyle = '#0a1030'; g.fillText(str, x, y); g.shadowColor = 'transparent';
       g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1, fs * 0.022); g.strokeText(str, x, y);
     } else if (style === 'constel') {
-      g.fillStyle = color; g.globalAlpha = 0.13; g.fillText(str, x, y); g.globalAlpha = 1; // a faint nebula so the word stays readable
-      const pts = edges.concat(inside.filter((_, i) => rnd(i + 200) > 0.86)).map(p => [p[0] + (rnd(p[0] * 3 + p[1]) - 0.5) * step, p[1] + (rnd(p[1] * 5 + p[0]) - 0.5) * step]);
-      const keep = pts.filter((_, i) => rnd(i + 300) < Math.min(1, Math.max(60, str.length * 22) / pts.length));
-      g.strokeStyle = 'rgba(180,220,255,0.22)'; g.lineWidth = Math.max(0.6, fs * 0.008);
-      for (let i = 0; i < keep.length; i++) for (let j = i + 1; j < Math.min(keep.length, i + 14); j++) { const d = Math.hypot(keep[i][0] - keep[j][0], keep[i][1] - keep[j][1]); if (d < step * 2.6) { g.beginPath(); g.moveTo(keep[i][0], keep[i][1]); g.lineTo(keep[j][0], keep[j][1]); g.stroke(); } }
-      fx.stars = keep.map((p, i) => [p[0], p[1], 0.5 + rnd(i + 400) * 1.1, rnd(i + 500) * 6.28]);
-      const gl = document.createElement('canvas'), R = Math.max(4, Math.round(fs * 0.09)); gl.width = gl.height = R * 2; const gg = gl.getContext('2d'), rg = gg.createRadialGradient(R, R, 0, R, R, R);
+      // V2.11 readable constellation: a faint nebula + a thin outline, then stars EVENLY spaced on the letters' contour
+      g.fillStyle = color; g.globalAlpha = 0.2; g.fillText(str, x, y);
+      g.globalAlpha = 0.35; g.strokeStyle = color; g.lineWidth = Math.max(1, fs * 0.012); g.strokeText(str, x, y); g.globalAlpha = 1;
+      const gap = Math.max(step * 1.6, fs * 0.085), cell = new Map(), keep = [];
+      for (const p of edges) { // poisson-like: keep a point only if no star is closer than « gap »
+        const cx3 = Math.floor(p[0] / gap), cy3 = Math.floor(p[1] / gap); let ok = true;
+        for (let a = -1; a <= 1 && ok; a++) for (let b2 = -1; b2 <= 1 && ok; b2++) { const q = cell.get((cx3 + a) + ',' + (cy3 + b2)); if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) < gap) ok = false; }
+        if (ok) { cell.set(cx3 + ',' + cy3, p); keep.push([p[0], p[1]]); }
+      }
+      g.strokeStyle = 'rgba(200,230,255,0.42)'; g.lineWidth = Math.max(0.8, fs * 0.01);
+      for (let i = 0; i < keep.length; i++) { // each star joins its 2 nearest neighbours: the letters are « drawn » like a sky chart
+        const nb = []; for (let j = 0; j < keep.length; j++) if (j !== i) { const d = Math.hypot(keep[i][0] - keep[j][0], keep[i][1] - keep[j][1]); if (d < gap * 1.9) nb.push([d, j]); }
+        nb.sort((a, b2) => a[0] - b2[0]).slice(0, 2).forEach(([, j]) => { if (j > i) { g.beginPath(); g.moveTo(keep[i][0], keep[i][1]); g.lineTo(keep[j][0], keep[j][1]); g.stroke(); } });
+      }
+      fx.stars = keep.map((p, i) => [p[0], p[1], i % 7 === 0 ? 1.1 + rnd(i + 400) * 0.5 : 0.35 + rnd(i + 400) * 0.45, rnd(i + 500) * 6.28]);
+      const gl = document.createElement('canvas'), R = Math.max(4, Math.round(fs * 0.07)); gl.width = gl.height = R * 2; const gg = gl.getContext('2d'), rg = gg.createRadialGradient(R, R, 0, R, R, R);
       rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.25, color); rg.addColorStop(1, 'rgba(0,0,0,0)'); gg.fillStyle = rg; gg.fillRect(0, 0, R * 2, R * 2); fx.glow = gl; fx.R = R;
     } else if (style === 'stone') {
-      g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = fs * 0.12; g.shadowOffsetX = fs * 0.03; g.shadowOffsetY = fs * 0.05;
+      g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = Math.min(fs * 0.12, 22); g.shadowOffsetX = fs * 0.03; g.shadowOffsetY = fs * 0.05;
       g.fillStyle = lin([[0, '#a7a39b'], [0.5, '#8a857c'], [1, '#6d685f']]); g.fillText(str, x, y); g.shadowColor = 'transparent';
       clipPaint(c => { for (let i = 0; i < (w * fs) / 34; i++) { const v = rnd(i); c.fillStyle = v > 0.5 ? `rgba(255,255,255,${(v - 0.5) * 0.35})` : `rgba(0,0,0,${(0.5 - v) * 0.4})`; const s2 = 1 + rnd(i + 1) * fs * 0.025; c.fillRect(pad + rnd(i + 2) * w, top - fs * 0.2 + rnd(i + 3) * fs * 1.4, s2, s2); }
         c.strokeStyle = 'rgba(40,36,30,0.6)'; c.lineWidth = Math.max(1, fs * 0.012); for (let k = 0; k < str.length; k++) { let cx2 = pad + rnd(k + 600) * w, cy2 = top + rnd(k + 610) * fs; c.beginPath(); c.moveTo(cx2, cy2); for (let s3 = 0; s3 < 4; s3++) { cx2 += (rnd(k * 9 + s3) - 0.5) * fs * 0.3; cy2 += rnd(k * 7 + s3) * fs * 0.15; c.lineTo(cx2, cy2); } c.stroke(); } });
@@ -7251,7 +7610,7 @@ function v28TxDraw(ctx, str, ox, oy, fs, style, color, t, beat, safe) {
       ctx.restore();
     } else if (style === 'constel' && F.stars) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let si = lite ? 1 : 0; si < F.stars.length; si += lite ? 2 : 1) { const [px, py, s, ph] = F.stars[si]; const tw = safe ? 0.8 : 0.55 + 0.45 * Math.sin(t * 2.6 + ph), k = (s * tw + B * 0.5) * F.R; ctx.drawImage(F.glow, left + px - k, top + py - k, k * 2, k * 2); }
+      for (let si = lite ? 1 : 0; si < F.stars.length; si += lite ? 2 : 1) { const [px, py, s, ph] = F.stars[si]; const tw = safe ? 0.8 : 0.55 + 0.45 * Math.sin(t * 2.6 + ph), k = (s * tw + B * 0.25) * F.R; ctx.drawImage(F.glow, left + px - k, top + py - k, k * 2, k * 2); }
       ctx.restore();
     }
   }
@@ -8469,7 +8828,7 @@ function triggerTsunami(silent) {
 function drawPixelSceneLayer(ctx, L, x, y, bw, bh, t, dt) {
   const A = STATE.audio;
   const k = 0.25 + ((L.energy ?? 35) / 100) * 1.75;   // Calme (0) ↔ Intense (100)
-  const au = { bass: A.bass || 0, mids: A.mids || 0, highs: A.highs || 0, beat: A.beat || 0, k };
+  const au = { bass: A.bass || 0, mids: A.mids || 0, highs: A.highs || 0, beat: A.sbeat ?? A.beat ?? 0, k }; // V2.11 sbeat
   dt = dt || 0.016;
   L._clock = (L._clock || 0) + dt * ((L.speed ?? 100) / 100);
   const st = L._clock;
@@ -9777,7 +10136,9 @@ function drawLegibleText(ctx, key, rx, ry, rw, rh, color, fs, drawFn) {
   const measure = c.n++ % 10 === 0;
   if (!measure && !c.low) return drawFn(ctx);
   // Rendu du titre à part (sert à la mesure ET au contour)
-  const pad = Math.ceil(fs * 0.14);
+  // V2.11: a WIDE margin (glows, slime drips, icicles, 3D blocks reach far out of the text box): with the old 14 %
+  // margin, a stretched title got its glow/drips cut off when the readability halo kicked in
+  const pad = Math.ceil(fs * 0.9);
   const ox = x0 - pad, oy = y0 - pad, ow = (x1 - x0) + pad * 2, oh = (y1 - y0) + pad * 2;
   const grow = cv => { if (cv.width < ow) cv.width = ow; if (cv.height < oh) cv.height = oh; return cv; };
   const off = grow(LEGIBLE.off || (LEGIBLE.off = document.createElement('canvas')));
@@ -9845,7 +10206,7 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
   if (layer.behind && typeof v26PersonOver === 'function') {
     drawLegibleText(ctx, 'L' + layer.id, x - bw * 0.1, y - bh, bw * 1.2, bh * 3, layer.color || '#38f2ff', fs, c2 => renderStyledText(c2, txt, x + bw / 2, y + bh / 2, fs, {
       style: layer.textStyle || 'neon', anim: layer.textAnim || 'none', font: layer.textFont || 'sans', color: layer.color || '#38f2ff', align: 'center',
-      t, elapsed: Math.max(0, t - layer.animT0), totalDur: 0, beat: STATE.audio.beat,
+      t, elapsed: Math.max(0, t - layer.animT0), totalDur: 0, beat: textBeat(),
       maxWidth: Math.max(bw * 0.98, shortSide * 0.12), minFs: Math.max(12, Math.round(shortSide * 0.02)), progress: null
     }));
     v26PersonOver(ctx, x - bw * 0.15, y - bh * 1.2, bw * 1.3, bh * 3.4);
@@ -9860,7 +10221,7 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
     t,
     elapsed: Math.max(0, t - layer.animT0),
     totalDur: 0,
-    beat: STATE.audio.beat,
+    beat: textBeat(), // V2.11: follows the SYNC mode without being crushed by its cap
     maxWidth: Math.max(bw * 0.98, shortSide * 0.12),
     minFs: Math.max(12, Math.round(shortSide * 0.02)),
     progress: layer.kind === 'lyrics' ? getCurrentLyricProgress() : null
@@ -9899,6 +10260,7 @@ function renderFrame(nowMs) {
     renderFrame._safeBass = (renderFrame._safeBass || 0) + (Math.min(0.35, STATE.audio.bass * 0.55) - (renderFrame._safeBass || 0)) * lp;
     STATE.audio.beat = renderFrame._safeBeat;
     STATE.audio.bass = renderFrame._safeBass;
+    STATE.audio.hit = Math.min(STATE.audio.hit || 0, 0.2); // V2.11: no raw jolts either (mascots, body FX…)
     STATE.master.beatFlash = false;
     STATE.master.shake = 0;
     STATE.pads.strobe = 0;
@@ -9908,6 +10270,7 @@ function renderFrame(nowMs) {
     STATE.pads.nova = Math.min(STATE.pads.nova, 0.25); // soft glow only, no flash ring
     if (typeof EXP !== 'undefined') EXP.freeze.enabled = false;
   }
+  STATE.audio.sbeat = textBeat(); // V2.11: ONE beat for every triggered effect, faithful to the SYNC mode
   if (typeof v28Parallax === 'function') { try { v28Parallax(dt); } catch (_) {} } // 🪟 V2.8: the 3D world follows your head
   STATE.world.yaw += (STATE.world.targetYaw - STATE.world.yaw) * (1 - Math.exp(-dt * 8));
   STATE.world.pitch += (STATE.world.targetPitch - STATE.world.pitch) * (1 - Math.exp(-dt * 8));
@@ -11370,9 +11733,9 @@ async function openEditStudio(take) {
   EDIT.video.currentTime = Math.min(0.05, dur * 0.05);
 
   // Decode REAL audio waveform peaks asynchronously (never fake silent audio!)
-  EDIT.peaks = [];
+  EDIT.peaks = []; EDIT.beatEnv = null;
   extractWaveformPeaks(take.blob).then(res => {
-    EDIT.peaks = res.peaks;
+    EDIT.peaks = res.peaks; EDIT.beatEnv = res.env || null;
     drawEditTimeline();
     if (res.hasAudio) {
       const db = Math.max(-48, 20 * Math.log10(Math.max(0.0005, res.maxPeak))).toFixed(1);
@@ -11427,7 +11790,8 @@ async function extractWaveformPeaks(blob) {
       if (max > globalMax) globalMax = max;
     }
     tmpCtx.close().catch(() => {});
-    return { peaks, maxPeak: globalMax, hasAudio: globalMax > 0.004 };
+    let env = null; try { env = globalMax > 0.004 ? v211BeatEnv(decoded) : null; } catch (_) {}
+    return { peaks, maxPeak: globalMax, hasAudio: globalMax > 0.004, env };
   } catch (_) {
     const peaks = new Float32Array(120);
     peaks.fill(0.02);
@@ -11530,7 +11894,12 @@ function paintEditFrame(ctx, w, h, curTime, totalKept, elapsedKept) {
       t: elapsedKept || curTime || performance.now() * 0.001,
       elapsed: elapsedKept || curTime || 0,
       totalDur: totalKept || EDIT.duration || 10,
-      beat: 0
+      // V2.11: the exported title follows the music too (it was beat: 0 → « Pulse Beat » never moved in the MP4)
+      beat: (() => {
+        const useMix = EDIT.extraBeatEnv && EDIT.mixVol > 0.5;
+        const v = useMix ? v211EnvAt(EDIT.extraBeatEnv, (EDIT.mixOffset || 0) + (elapsedKept || 0)) : v211EnvAt(EDIT.beatEnv, curTime);
+        return STATE.master.safeMode ? Math.min(0.15, v * 0.3) : v * (SYNC_HITK[STATE.audio.pacing] ?? 0.62);
+      })()
     }));
   }
 
@@ -13385,6 +13754,7 @@ function wireEvents() {
       const tmp = new AC();
       EDIT.extraAudioBuffer = await tmp.decodeAudioData(await f.arrayBuffer());
       tmp.close().catch(() => {});
+      try { EDIT.extraBeatEnv = v211BeatEnv(EDIT.extraAudioBuffer); } catch (_) { EDIT.extraBeatEnv = null; }
       $('editMixOffset').max = Math.max(10, Math.floor(EDIT.extraAudioBuffer.duration));
       showToast('✓ PISTE AUDIO AJOUTÉE AU MIX POST-PROD');
     } catch (_) {
@@ -14997,7 +15367,7 @@ function applyAsciiEffect(ctx, w, h, t) {
   ctx.font = `700 ${Math.round(cell * 1.05)}px "JetBrains Mono", Consolas, monospace`;
   ctx.textBaseline = 'top';
 
-  const glitchShift = STATE.audio.beat > 0.55 ? Math.floor(t * 20) : 0;
+  const glitchShift = (STATE.audio.sbeat ?? STATE.audio.beat) > 0.55 ? Math.floor(t * 20) : 0;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const i = (y * cols + x) * 4;
@@ -15227,7 +15597,7 @@ function renderExperimentalPass(ctx, w, h, t, dt, hasA) {
     const now = performance.now();
     const fc = EXP.freeze.canvas;
     if (fc.width !== w || fc.height !== h) { fc.width = w; fc.height = h; }
-    if (STATE.audio.beat > 0.78 && now > EXP.freeze.holdUntil + 220) {
+    if ((STATE.audio.sbeat ?? STATE.audio.beat) > 0.78 && now > EXP.freeze.holdUntil + 220) {
       fc.getContext('2d').drawImage(ctx.canvas, 0, 0);
       EXP.freeze.holdUntil = now + 135;
     }
@@ -15354,7 +15724,9 @@ function v26GravityText(ctx, L, txt, x, y, bw, bh, fs, t) {
   const dt = Math.max(0, Math.min(0.05, t - G.lastT)); G.lastT = t;
   if (t < G.start) G.start = t;
   const age = t - G.start, grav = H * (safe ? 1.5 : 2.7);
-  const drop = !safe && au.beat > 0.72 && G.lastB <= 0.72 && au.bass > 0.5; G.lastB = au.beat;
+  // V2.11: the words jump on a REAL drop (MUSIC), in every SYNC mode (the old « beat > 0.72 » never fired in chill/zen)
+  if (G.lastDrop == null) G.lastDrop = MUSIC.lastDropAt;
+  const drop = !safe && MUSIC.lastDropAt !== G.lastDrop; G.lastDrop = MUSIC.lastDropAt;
   const style = L.textStyle || 'neon', font = L.textFont || 'sans', color = L.color || '#38f2ff';
   for (const it of G.items) {
     if (age < it.t0) continue;
@@ -15385,7 +15757,7 @@ function v26Echoes(ctx, w, h, t, hasA) {
   const E = V26.echo, au = STATE.audio, safe = STATE.master.safeMode;
   if (t < E.lastT - 1) E.list = [];
   const p = hasA ? v26Person(w, h) : null;
-  const rising = au.beat > 0.62 && E.lastB <= 0.62; E.lastB = au.beat;
+  const sb = au.sbeat ?? au.beat, rising = sb > 0.62 && E.lastB <= 0.62; E.lastB = sb;
   const sw = Math.round(w / 2), sh = Math.round(h / 2);
   if (rising && hasA && t - E.lastT > (safe ? 0.9 : 0.22)) {
     E.lastT = t;
@@ -16085,6 +16457,7 @@ function initV75Community() {
   let bootRunning = false;
 
   function finishBootImmediate() {
+    if (typeof FINTRO !== 'undefined' && FINTRO.on) { window.__bootDone = null; ferroIntroEnd(); }
     bootTimers.forEach(clearTimeout);
     bootTimers = [];
     cancelAnimationFrame(bootCanvasRaf);
@@ -16222,6 +16595,27 @@ function initV75Community() {
     cur.setAttribute('aria-hidden', 'false');
 
     const schedule = (fn, ms) => { bootTimers.push(setTimeout(fn, ms)); };
+
+    // V2.11: a real 5-second intro every time: crystal curtain → the liquid metal writes STELLAR → the studio assembles
+    if (typeof ferroIntro === 'function' && GL.ready) {
+      const curtainMs = isFull ? 1500 : 500;
+      startBootCanvas(curtainMs + 300);
+      cur.classList.add('phase-spark');
+      if (st) st.textContent = isFull ? '01 · ÉVEIL DU MÉTAL LIQUIDE' : 'PRÊT';
+      if (fill) fill.style.width = '40%';
+      schedule(() => { cur.classList.add('phase-ignite'); if (fill) fill.style.width = '100%'; }, curtainMs * 0.45);
+      schedule(() => {
+        window.__bootDone = () => {
+          window.__bootDone = null; bootRunning = false;
+          document.body.classList.add('boot-assemble');
+          PREFS.seenFullIntro = true; savePrefs();
+          setTimeout(() => finishBootImmediate(), 1500);
+        };
+        if (!ferroIntro(5000 - curtainMs)) window.__bootDone();
+        else { bootRunning = true; cur.classList.add('fade-out'); }
+      }, curtainMs);
+      return;
+    }
 
     if (isFull) {
       // FULL 5.2-SECOND DARK CRYSTAL × 2ADVANCED CHOREOGRAPHY ("De rien à TOUT"!)
@@ -16414,14 +16808,21 @@ function initV75Community() {
 
   // 3. Smart Harmonic Artist Look Randomizer (8 Curated Directions — zero ugly combos!)
   const CURATED_LOOKS = [
-    { name: '🎞 Anamorphic Noir & Or', world: 0, pal: 2, ptMode: 0, flare: 68, prism: 0, halftone: 0, duotone: 45, duoStyle: 0, bloom: 30 },
-    { name: '💎 Dark Crystal Prism',   world: 3, pal: 0, ptMode: 3, flare: 28, prism: 52, halftone: 0, duotone: 0, duoStyle: 1, bloom: 26 },
-    { name: '⚡ Vinyl Manga Pop',      world: 14, pal: 1, ptMode: 1, flare: 0, prism: 0, halftone: 58, duotone: 35, duoStyle: 1, bloom: 18 },
-    { name: '🌹 Velvet Bokeh Doux',    world: 2, pal: 5, ptMode: 0, flare: 42, prism: 15, halftone: 0, duotone: 28, duoStyle: 1, bloom: 34 },
-    { name: '🌌 Cyber Neon Aura',      world: 1, pal: 0, ptMode: 2, flare: 55, prism: 22, halftone: 0, duotone: 0, duoStyle: 2, bloom: 32 },
-    { name: '🌿 Nuit Émeraude Live',   world: 9, pal: 3, ptMode: 3, flare: 35, prism: 18, halftone: 0, duotone: 42, duoStyle: 2, bloom: 24 },
-    { name: '🔴 Rouge Cinéma Studio',  world: 15, pal: 2, ptMode: 0, flare: 62, prism: 0, halftone: 0, duotone: 50, duoStyle: 3, bloom: 28 },
-    { name: '✨ Clean Studio Pur',     world: 0, pal: 0, ptMode: 0, flare: 18, prism: 0, halftone: 0, duotone: 0, duoStyle: 0, bloom: 16 },
+    { name: '🎞 Anamorphic Noir & Or', world: 0, pal: 2, ptMode: 0, flare: 68, prism: 0, halftone: 0, duotone: 45, duoStyle: 0, bloom: 30, en: 'mid' },
+    { name: '💎 Dark Crystal Prism',   world: 3, pal: 0, ptMode: 3, flare: 28, prism: 52, halftone: 0, duotone: 0, duoStyle: 1, bloom: 26, en: 'hi' },
+    { name: '⚡ Vinyl Manga Pop',      world: 14, pal: 1, ptMode: 1, flare: 0, prism: 0, halftone: 58, duotone: 35, duoStyle: 1, bloom: 18, en: 'hi' },
+    { name: '🌹 Velvet Bokeh Doux',    world: 2, pal: 5, ptMode: 0, flare: 42, prism: 15, halftone: 0, duotone: 28, duoStyle: 1, bloom: 34, en: 'soft' },
+    { name: '🌌 Cyber Neon Aura',      world: 1, pal: 0, ptMode: 2, flare: 55, prism: 22, halftone: 0, duotone: 0, duoStyle: 2, bloom: 32, en: 'hi' },
+    { name: '🌿 Nuit Émeraude Live',   world: 9, pal: 3, ptMode: 3, flare: 35, prism: 18, halftone: 0, duotone: 42, duoStyle: 2, bloom: 24, en: 'mid' },
+    { name: '🔴 Rouge Cinéma Studio',  world: 15, pal: 2, ptMode: 0, flare: 62, prism: 0, halftone: 0, duotone: 50, duoStyle: 3, bloom: 28, en: 'hi' },
+    { name: '✨ Clean Studio Pur',     world: 0, pal: 0, ptMode: 0, flare: 18, prism: 0, halftone: 0, duotone: 0, duoStyle: 0, bloom: 16, en: 'soft' },
+    // V2.11 · the new worlds join the looks (and the AUTO-DJ)
+    { name: '🪩 Disco Fever',         world: 21, pal: 5, ptMode: 2, flare: 40, prism: 20, halftone: 0, duotone: 0, duoStyle: 0, bloom: 30, en: 'hi' },
+    { name: '🌃 Neon City Night',     world: 19, pal: 5, ptMode: 0, flare: 45, prism: 10, halftone: 0, duotone: 0, duoStyle: 0, bloom: 28, en: 'hi' },
+    { name: '🎻 Cordes de Son',       world: 22, pal: 1, ptMode: 0, flare: 25, prism: 0, halftone: 0, duotone: 0, duoStyle: 0, bloom: 30, en: 'mid' },
+    { name: '🪔 Lava Lounge',         world: 18, pal: 2, ptMode: 4, flare: 20, prism: 0, halftone: 0, duotone: 18, duoStyle: 3, bloom: 34, en: 'soft' },
+    { name: '🪼 Abysses Méduses',     world: 20, pal: 0, ptMode: 0, flare: 15, prism: 8, halftone: 0, duotone: 0, duoStyle: 0, bloom: 38, en: 'soft' },
+    { name: '🏜 Dunes de Lune',       world: 23, pal: 2, ptMode: 0, flare: 30, prism: 0, halftone: 0, duotone: 22, duoStyle: 3, bloom: 26, en: 'soft' },
     // V80 · ASMR / RELAX: slow worlds, warm or pastel light, bokeh & embers, wide soft glow, zero hard edges
     { name: '🌙 ASMR Lune Douce',      world: 2, pal: 4, ptMode: 0, flare: 14, prism: 0, halftone: 0, duotone: 20, duoStyle: 1, bloom: 40, asmr: true },
     { name: '🕯 ASMR Bougie Chaude',   world: 16, pal: 2, ptMode: 4, flare: 22, prism: 0, halftone: 0, duotone: 30, duoStyle: 3, bloom: 36, asmr: true },
@@ -17628,7 +18029,7 @@ function initV80Ux() {
     const dj = document.createElement('button');
     dj.type = 'button'; dj.className = 'look-chip look-dj';
     dj.innerHTML = '<i style="background:conic-gradient(#ff2d55,#ffd166,#38f2ff,#b46bff,#ff2d55)"></i>🎛 AUTO-DJ';
-    dj.title = 'AUTO-DJ visuel : change de look tout seul sur le beat (toutes les 4 mesures). Parfait pendant un REC !';
+    dj.title = 'AUTO-DJ visuel : il écoute la structure de ton morceau. 🔥 Drop = look qui claque pile sur le drop · 🌙 Break = look doux · sinon un nouveau look toutes les 4 mesures, calé sur les phrases. Parfait pendant un REC !';
     strip.insertBefore(dj, toggle.nextSibling);
     // 🌙 MODE ASMR / RELAX: one tap = everything slow, soft and flash-free (and one tap back restores YOUR settings)
     const asmrIdx = looks.map((l, i) => l.asmr ? i : -1).filter(i => i >= 0);
@@ -17675,28 +18076,51 @@ function initV80Ux() {
     };
     window.__v80AsmrOn = () => !!asmrSaved;
 
-    let djOn = false, djBeats = 0, djLastBeat = 0, djIdx = 0, djTimer = null;
+    // V2.11 · AUTO-DJ that READS the track (MUSIC): 🔥 DROP → instant cut to a punchy look, exactly on the drop ·
+    // 🌙 BREAK → a soft look while the music breathes · otherwise a new look every 4 bars (16 beats on the tempo
+    // grid, counted FROM the last drop so the changes land on the phrases), never two changes < 6 s apart.
+    let djOn = false, djLastAt = 0, djBag = {}, djPhrases = 0;
+    const djPick = en => {
+      const asmr = !!asmrSaved;
+      const all = looks.map((l, i) => i).filter(i => !!looks[i].asmr === asmr);
+      let pool = asmr ? all : all.filter(i => en === 'any' ? true : en === 'soft' ? looks[i].en === 'soft' : en === 'hi' ? looks[i].en === 'hi' : looks[i].en !== 'soft');
+      if (!pool.length) pool = all;
+      const cur = +(strip.querySelector('.look-chip.active[data-look]')?.dataset.look ?? -1);
+      // shuffle bag per energy: every look of the pool plays once before any repeats, never the same twice in a row
+      const k = (asmr ? 'asmr' : en); let bag = djBag[k];
+      if (!bag || !bag.length) { bag = djBag[k] = pool.slice().sort(() => Math.random() - 0.5); if (bag[0] === cur && bag.length > 1) bag.push(bag.shift()); }
+      let next = bag.shift(); if (next === cur && bag.length) { bag.push(next); next = bag.shift(); }
+      return next;
+    };
+    const djApply = (en, why) => {
+      const now = performance.now();
+      if (now - djLastAt < (why === 'drop' ? 900 : why === 'break' ? 2500 : 6000)) return false; // the DROP always wins (it's the show)
+      djLastAt = now;
+      const next = djPick(en);
+      window.__v80ApplyLook(next);
+      strip.querySelectorAll('.look-chip[data-look]').forEach(x => x.classList.toggle('active', +x.dataset.look === next));
+      UX.lookPicked = true;
+      dj.dataset.why = why;
+      dj.classList.remove('dj-hit'); void dj.offsetWidth; dj.classList.add('dj-hit');
+      if (why === 'drop' && !STATE.master.safeMode && !asmrSaved) STATE.audio.hit = Math.max(STATE.audio.hit || 0, 1); // the drop punches the visuals too
+      return true;
+    };
+    MUSIC.on('drop', () => { if (djOn && !asmrSaved) { djPhrases = 0; djApply('hi', 'drop'); } });
+    MUSIC.on('break', () => { if (djOn) djApply(asmrSaved ? 'any' : 'soft', 'break'); });
+    MUSIC.on('phrase', () => {
+      if (!djOn) return;
+      djPhrases++;
+      if (asmrSaved && djPhrases % 2) return; // ASMR: every 8 bars
+      djApply(MUSIC.section === 'break' ? 'soft' : MUSIC.section === 'drop' ? 'hi' : 'mid', 'phrase');
+    });
+    window.__v211DjOn = () => djOn;
+    window.__v211DjStop = () => { if (djOn) dj.click(); };
     dj.onclick = () => {
       djOn = !djOn; dj.classList.toggle('active', djOn);
-      clearInterval(djTimer);
       if (!djOn) { showToast('🎛 AUTO-DJ coupé'); return; }
       const hasSound = !!(AUDIO.micStream || AUDIO.extStream || AUDIO.deckLoaded || AUDIO.synthOn);
-      showToast(hasSound ? '🎛 AUTO-DJ : nouveau look toutes les 4 mesures, pile sur le beat' : '🎛 AUTO-DJ armé — branche un son (ou la Démo) pour qu’il suive le beat');
-      djBeats = 0; djLastBeat = AUDIO.lastBeatAt || 0;
-      djIdx = 0;
-      djTimer = setInterval(() => {
-        if (!AUDIO.lastBeatAt || AUDIO.lastBeatAt === djLastBeat) return;
-        djLastBeat = AUDIO.lastBeatAt;
-        // In ASMR mode the DJ only plays the soft moods, and waits twice as long (8 bars) between changes
-        const asmr = !!asmrSaved;
-        if (++djBeats % (asmr ? 32 : 16) !== 0) return;
-        const pool = looks.map((l, i) => (!!l.asmr === asmr) ? i : -1).filter(i => i >= 0);
-        const cur = +(strip.querySelector('.look-chip.active[data-look]')?.dataset.look ?? -1);
-        const next = pool[(Math.max(0, pool.indexOf(cur)) + (pool.includes(cur) ? 1 : djIdx++)) % pool.length];
-        window.__v80ApplyLook(next);
-        strip.querySelectorAll('.look-chip[data-look]').forEach(x => x.classList.toggle('active', +x.dataset.look === next));
-        UX.lookPicked = true;
-      }, 30);
+      showToast(hasSound ? '🎛 AUTO-DJ : il écoute ton morceau · 🔥 drop = look qui claque · 🌙 break = look doux · sinon toutes les 4 mesures' : '🎛 AUTO-DJ armé — branche un son (ou la Démo) pour qu’il suive le morceau');
+      djLastAt = 0; djPhrases = 0; djBag = {};
     };
     // ↺ V2 · RESET : tout le rendu revient à zéro (looks, scène, ASMR, AUTO-DJ, effets) en 1 tap
     const resetChip = document.createElement('button');
@@ -17704,7 +18128,7 @@ function initV80Ux() {
     resetChip.innerHTML = '↺ RESET';
     resetChip.title = 'Remettre le rendu à zéro (looks, scène, ASMR, AUTO-DJ, effets). Tes textes, médias et ta caméra restent.';
     resetChip.onclick = () => {
-      if (djOn) { djOn = false; clearInterval(djTimer); dj.classList.remove('active'); }
+      if (djOn) { djOn = false; dj.classList.remove('active'); }
       if (asmrSaved) { asmrSaved = null; asmrChip.classList.remove('active'); window.__v80Pacing && window.__v80Pacing('chill', false); }
       preLookSnap = null;
       applyLookSnap(window.__v2Snap && window.__v2Snap.def, '↺ RESET · rendu remis à zéro (tes textes et ta caméra sont gardés)');
@@ -18436,7 +18860,7 @@ function v27Dust(ctx, w, h, t, dt) {
     DUST.p = Array.from({ length: N }, (_, i) => { const hx = ((i % cols) + 0.5) / cols * w, hy = (Math.floor(i / cols) + 0.5) / rows * h;
       return { x: C.mode === 'home' ? hx : Math.random() * w, y: C.mode === 'home' ? hy : Math.random() * h, hx, hy, vx: 0, vy: 0, s: 1.6 + Math.random() * 2.6, hue: HU ? HU[Math.floor(Math.random() * 4)] : Math.random() * 360, ph: Math.random() * 7 }; });
   }
-  const fr = Math.pow(0.9, dt * 60), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), push = w * (STATE.master.safeMode ? 1.4 : 2.6) * C.push / 100;
+  const fr = Math.pow(0.9, dt * 60), beat = (STATE.audio.sbeat ?? STATE.audio.beat ?? 0), push = w * (STATE.master.safeMode ? 1.4 : 2.6) * C.push / 100;
   for (const p of DUST.p) {
     if (C.mode === 'home') { p.vx += (p.hx - p.x) * 5 * dt; p.vy += (p.hy - p.y) * 5 * dt; } // 📌 pin-screen: they come back to their place
     else if (C.mode === 'sand') { p.vy += h * 0.8 * dt; p.vx += Math.sin(t + p.ph) * 4 * U * dt; } // ⏳ sand: falls and piles up
@@ -18478,7 +18902,7 @@ function v27Dust(ctx, w, h, t, dt) {
 // ── 💫 ANNEAUX 3D AUTOUR DE TOI (they pass behind you: your cut-out is drawn back over the far half) ──
 const FX3D = { rings: false, disco: false, spin: 0, ballYaw: 0 };
 function v27Rings(ctx, w, h, t, dt) {
-  const B = v27Body(w, h), m = Math.min(w, h), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8);
+  const B = v27Body(w, h), m = Math.min(w, h), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5), beat = (STATE.audio.sbeat ?? STATE.audio.beat ?? 0);
   const hd = B ? B.head : { x: w / 2, y: h * 0.28, w: m * 0.22 };
   const cx = hd.x, cy = hd.y + hd.w * 1.35, R0 = Math.max(hd.w * 1.5, m * 0.26) * (1 + beat * 0.08);
   FX3D.spin += dt * (0.9 + en * 2.2);
@@ -18509,7 +18933,7 @@ function v27Rings(ctx, w, h, t, dt) {
 }
 // ── 🪩 BOULE DISCO 3D (its light spots sweep the room, and you) ──
 function v27Disco(ctx, w, h, t, dt) {
-  const m = Math.min(w, h), beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5);
+  const m = Math.min(w, h), beat = (STATE.audio.sbeat ?? STATE.audio.beat ?? 0), en = Math.min(1, (STATE.audio.bass || 0) * 0.8 + (STATE.audio.mids || 0) * 0.5);
   FX3D.ballYaw += dt * (0.5 + en * 0.8);
   const bx = w * 0.5, by = h * 0.1 + Math.sin(t * 0.8) * m * 0.006, R = m * 0.11, yaw = FX3D.ballYaw, tl = 0.35;
   ctx.save();
@@ -19477,7 +19901,7 @@ const PLAY = { bubbles: false, butterflies: false, flames: false, bolts: false, 
 function _v29PointerPx(w, h) { return STAGE_MOUSE.energy > 0.05 ? [(STAGE_MOUSE.x + 1) / 2 * w, (1 - STAGE_MOUSE.y) / 2 * h, STAGE_MOUSE.down] : null; }
 function v29Play(ctx, w, h, t, dt) {
   const B = (PLAY.bubbles || PLAY.butterflies || PLAY.flames || PLAY.bolts) && typeof v27Body === 'function' ? v27Body(w, h) : null;
-  const U = w / 1080, beat = Math.max(STATE.audio.beat || 0, (STATE.audio.hit || 0) * 0.8), safe = STATE.master.safeMode, ptr = _v29PointerPx(w, h);
+  const U = w / 1080, beat = (STATE.audio.sbeat ?? STATE.audio.beat ?? 0), safe = STATE.master.safeMode, ptr = _v29PointerPx(w, h);
   const inBody = (x, y) => B && typeof _bodyAt === 'function' ? _bodyAt(B, x, y) : 0;
   // edges of you (for flames & lightning)
   let edges = null;
@@ -19707,7 +20131,7 @@ function _v29Burst(x, y, col, shape, w, h, big) {
 }
 function v29Stage(ctx, w, h, t, dt) {
   dt = Math.min(0.1, Math.max(0.001, dt || 0.016));
-  const au = STATE.audio, beat = Math.max(au.beat || 0, (au.hit || 0) * 0.8), safe = STATE.master.safeMode, m = Math.min(w, h);
+  const au = STATE.audio, beat = (au.sbeat ?? au.beat ?? 0), safe = STATE.master.safeMode, m = Math.min(w, h);
   if (PLAY.bubbles || PLAY.butterflies || PLAY.flames || PLAY.bolts || PLAY.fl.length) v29Play(ctx, w, h, t, dt);
   // 🏅 badges that spin (on any background; at their best on the classic one)
   if (VB.on) {
@@ -19725,7 +20149,7 @@ function v29Stage(ctx, w, h, t, dt) {
     }
   }
   // 💥 voxel surprise on a big drop
-  const drop = !safe && au.beat > 0.72 && VS.lastB <= 0.72 && (au.bass || 0) > 0.5; VS.lastB = au.beat;
+  if (VS.lastDrop == null) VS.lastDrop = MUSIC.lastDropAt; const drop = !safe && MUSIC.lastDropAt !== VS.lastDrop; VS.lastDrop = MUSIC.lastDropAt; // V2.11: real drops
   if (VS.on && drop && t > VS.cool) { VS.cool = t + 8; v29Surprise(null, w, h, t); }
   const S = VS.cur;
   if (S) {
@@ -19802,6 +20226,7 @@ function v29ResetAll() {
     snow: false, dust: false, rings: false, disco: false, para: false, brushKind: 'neon', brushOn: false, strokes: [], ptMode: 0, fw: 0 });
   EXP.brush.sparks.length = 0; VS.cur = null; FW.rockets.length = 0; FW.cubes.length = 0;
   SCENE.behindMe = false; SCENE.hinted = false;
+  if (typeof FWORD !== 'undefined') { FWORD.keep = false; FWORD.onDrop = false; FWORD.target = 0; ['fwordKeep', 'fwordDrop'].forEach(id => { if ($(id)) $(id).checked = false; }); }
   FPSCTL.cap = 0; FPSCTL.txq = 'auto'; TXFX.lite = false; try { localStorage.setItem('stellar_fpsctl_v1', JSON.stringify(FPSCTL)); } catch (_) {}
   v29CoachClose();
 }
@@ -20154,6 +20579,182 @@ function initV29() {
   window.__v29 = { PCFG, SNOWCFG, DUSTCFG, VB, VS, FW, PLAY, PTX, openParcours: v29OpenParcours, runParcours: v29RunParcours, fireworks: v29Fireworks, surprise: v29Surprise, resetAll: v29ResetAll, kara: v29KaraExplain, done: v29Done };
 }
 
+/* ═══ V2.11 · 💧 LE FERROFLUIDE ÉCRIT + INTRO 5 s ═══════════════════════════════════════════════════
+   The word is drawn on a small canvas, turned into a signed distance field (exact Euclidean distance
+   transform), uploaded as a half-float texture: the raymarched liquid metal then morphs into it. */
+const FWORD = { tex: null, text: '', key: '', cur: 0, target: 0, box: [1, 0.3], until: 0, last: 0, keep: false, onDrop: false, lastB: 0, cool: 0 };
+function _edt1(f, n, d, v, z) {
+  let k = 0; v[0] = 0; z[0] = -1e30; z[1] = 1e30;
+  for (let q = 1; q < n; q++) {
+    let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+    k++; v[k] = q; z[k] = s; z[k + 1] = 1e30;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+}
+function _edt2(g, W, H) {
+  const n = Math.max(W, H), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = g[y * W + x]; _edt1(f, H, d, v, z); for (let y = 0; y < H; y++) g[y * W + x] = d[y]; }
+  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = g[y * W + x]; _edt1(f, W, d, v, z); for (let x = 0; x < W; x++) g[y * W + x] = d[x]; }
+}
+function ferroWordBuild(gw, gh) {
+  if (!GL.ready || !FWORD.text) return;
+  const zoom = Math.max(0.3, STATE.world.zoom / 100), mn = Math.min(gw, gh), k = 2.85 / 1.75;
+  const visW = 0.5 * gw / mn * k / zoom, visH = 0.5 * gh / mn * k / zoom;
+  const lines = FWORD.text.split('|').map(s => s.trim()).filter(Boolean).slice(0, 3);
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), F = '900 100px "Inter","Segoe UI",system-ui,sans-serif';
+  g.font = F; const tw = Math.max(...lines.map(l => g.measureText(l).width)), th = 100 * 1.02 * lines.length;
+  const padX = 34, padY = 34, aspect = (tw + padX * 2) / (th + padY * 2);
+  let halfW = visW * 0.86, halfH = halfW / aspect; if (halfH > visH * 0.8) { halfH = visH * 0.8; halfW = halfH * aspect; }
+  const TW = 512, TH = Math.max(48, Math.min(512, Math.round(TW / aspect))), s = Math.min((TW - 2 * padX * TW / (tw + padX * 2)) / tw, (TH * 0.98 - 2 * padY * TH / (th + padY * 2)) / th);
+  c.width = TW; c.height = TH; g.font = `900 ${Math.round(100 * s)}px "Inter","Segoe UI",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  lines.forEach((l, i) => g.fillText(l, TW / 2, TH / 2 + (i - (lines.length - 1) / 2) * 100 * s * 1.02));
+  const a = g.getImageData(0, 0, TW, TH).data, N = TW * TH, out = new Float64Array(N), inn = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const ink = a[i * 4 + 3] > 127; out[i] = ink ? 0 : 1e20; inn[i] = ink ? 1e20 : 0; }
+  _edt2(out, TW, TH); _edt2(inn, TW, TH);
+  const px = 2 * halfW / TW, sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) sd[i] = (Math.sqrt(out[i]) - Math.sqrt(inn[i])) * px;
+  const gl = GL.gl, prevFlip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), prevAlign = gl.getParameter(gl.UNPACK_ALIGNMENT);
+  if (!FWORD.tex) FWORD.tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FWORD.tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TW, TH, 0, gl.RED, gl.FLOAT, sd);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, prevFlip); gl.pixelStorei(gl.UNPACK_ALIGNMENT, prevAlign);
+  gl.activeTexture(gl.TEXTURE0);
+  FWORD.box = [halfW, halfH];
+}
+// show a word in liquid metal (hold in seconds; keep = stays until « melt »)
+function ferroWord(text, hold, opts) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 36);
+  if (!text) return false;
+  if (text !== FWORD.text) { FWORD.text = text; FWORD.key = ''; }
+  FWORD.target = 1; FWORD.until = FWORD.keep || (opts && opts.keep) ? Infinity : performance.now() + (hold || 2.5) * 1000;
+  if (STATE.world.mode !== 0 && !(opts && opts.noSwitch)) setWorldMode(0, false);
+  return true;
+}
+function ferroWordMelt() { FWORD.target = 0; FWORD.until = 0; }
+function ferroWordUniforms(gl, pr, gw, gh) {
+  const now = performance.now(), dt = Math.min(0.1, (now - (FWORD.last || now)) / 1000); FWORD.last = now;
+  if (FWORD.target === 1 && now > FWORD.until) FWORD.target = 0;
+  const sp = FWORD.target ? 1.1 : 0.85; // ~0.9 s to form, ~1.2 s to melt
+  FWORD.cur += Math.sign(FWORD.target - FWORD.cur) * Math.min(Math.abs(FWORD.target - FWORD.cur), dt * sp);
+  const key = FWORD.text + '|' + gw + 'x' + gh + '|' + STATE.world.zoom;
+  if (FWORD.cur > 0 && FWORD.text && key !== FWORD.key) { FWORD.key = key; try { ferroWordBuild(gw, gh); } catch (e) { console.warn('[ferro mot]', e); FWORD.cur = FWORD.target = 0; } }
+  const on = FWORD.cur > 0.001 && FWORD.tex;
+  gl.uniform1f(gl.getUniformLocation(pr, 'uWord'), on ? FWORD.cur : 0);
+  gl.uniform2f(gl.getUniformLocation(pr, 'uWordBox'), FWORD.box[0], FWORD.box[1]);
+  if (on) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FWORD.tex); gl.uniform1i(gl.getUniformLocation(pr, 'uWordTex'), 7); gl.activeTexture(gl.TEXTURE0); }
+}
+
+// ── 🎬 the 5-second intro: the studio's own liquid metal writes STELLAR, then melts into the studio ──
+const FINTRO = { on: false, el: null, raf: 0, prev: null, end: 0 };
+function ferroIntro(ms) {
+  if (FINTRO.on || !GL.ready) return false;
+  ms = ms || 3600;
+  FINTRO.on = true; FINTRO.prev = { mode: STATE.world.mode, pal: STATE.world.palette };
+  STATE.world.mode = 0;
+  const el = document.createElement('div'); el.className = 'ferro-intro'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<canvas></canvas><div class="fi-sub">S T U D I O</div><button type="button" class="fi-skip">PASSER ▸</button>';
+  document.body.appendChild(el); FINTRO.el = el;
+  const cv = el.querySelector('canvas'), g = cv.getContext('2d'), t0 = performance.now();
+  const wl = () => STATE.layers.find(l => l.kind === 'world');
+  setTimeout(() => ferroWord('STELLAR', ms / 1000 - 1.9, { noSwitch: true }), 250);
+  setTimeout(() => el.classList.add('sub'), 1300);
+  const draw = () => {
+    if (!FINTRO.on) return;
+    const W = innerWidth, H = innerHeight;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const L = wl();
+    if (!(L && L.visible && STATE.world.enabled !== false)) { try { renderWorldGPU(performance.now() / 1000, stageCanvas.width, stageCanvas.height); } catch (_) {} }
+    const src = GL.outWorld;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (src.width > 2) { const s = Math.max(W / src.width, H / src.height); g.drawImage(src, (W - src.width * s) / 2, (H - src.height * s) / 2, src.width * s, src.height * s); }
+    FINTRO.raf = requestAnimationFrame(draw);
+  };
+  draw();
+  requestAnimationFrame(() => el.classList.add('show'));
+  const end = () => ferroIntroEnd();
+  el.querySelector('.fi-skip').onclick = end; el.onclick = end;
+  FINTRO.end = setTimeout(end, ms);
+  return true;
+}
+function ferroIntroEnd() {
+  if (!FINTRO.on) return;
+  FINTRO.on = false; clearTimeout(FINTRO.end); ferroWordMelt();
+  const el = FINTRO.el; FINTRO.el = null;
+  if (el) { el.classList.add('leave'); setTimeout(() => { cancelAnimationFrame(FINTRO.raf); el.remove(); }, 700); }
+  const p = FINTRO.prev; if (p && p.mode !== 0) setTimeout(() => { setWorldMode(p.mode, false); setWorldPalette(p.pal); }, 900);
+  if (typeof window.__bootDone === 'function') window.__bootDone();
+}
+
+// ── ⌫ Delete / Backspace removes the selected layer (never while typing), with ↶ ANNULER ──
+function v211DeleteSelected() {
+  const L = STATE.layers.find(l => l.id === STATE.selectedLayerId);
+  if (!L || ['world', 'camMix', 'particles'].includes(L.kind)) { showToast(L ? '🔒 Ce calque de base ne se supprime pas (cache-le avec 👁)' : 'Sélectionne d’abord un calque (clic dessus)'); return; }
+  const idx = STATE.layers.indexOf(L);
+  STATE.layers.splice(idx, 1);
+  if (L.kind === 'scene') restoreParkedLayers();
+  STATE.selectedLayerId = STATE.layers[Math.min(idx, STATE.layers.length - 1)]?.id || null;
+  renderLayerList(); updateSignalFlowBar && updateSignalFlowBar();
+  let undone = false;
+  careCard(`🗑 Calque « ${L.name || L.text || L.kind} » supprimé.`, [
+    ['↶ ANNULER', () => { undone = true; STATE.layers.splice(Math.min(idx, STATE.layers.length), 0, L); STATE.selectedLayerId = L.id; renderLayerList(); showToast('↶ Calque revenu'); }],
+    ['OK', null]
+  ], 8000);
+  setTimeout(() => { if (!undone && L.fileUrl && !STATE.layers.includes(L)) URL.revokeObjectURL(L.fileUrl); }, 9000);
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+  const a = document.activeElement;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  // a really VISIBLE window (welcome, guide, Cut & Mix…) keeps its own keys (hidden dialogs don't count)
+  if ([...document.querySelectorAll('.v29-modal, .welcome-overlay:not(.hidden), .edit-studio.open, [role=dialog], .info-modal, .edit-modal')].some(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0')) return;
+  if (typeof EDIT !== 'undefined' && EDIT.open) return;
+  e.preventDefault(); v211DeleteSelected();
+});
+
+// ── UI: « 💧 Le ferrofluide écrit » in the WORLD pane ──
+function initV211() {
+  const st = document.createElement('style'); st.textContent = `
+.ferro-intro{position:fixed;inset:0;z-index:250;background:#000;opacity:0;transition:opacity .45s ease;cursor:pointer}
+.ferro-intro.show{opacity:1}.ferro-intro.leave{opacity:0;transition:opacity .7s ease}
+.ferro-intro canvas{position:absolute;inset:0;width:100%;height:100%}
+.fi-sub{position:absolute;left:0;right:0;bottom:24%;text-align:center;font:800 clamp(14px,2.2vw,26px)/1 "Inter",system-ui,sans-serif;letter-spacing:.5em;color:#cfefff;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease;text-shadow:0 0 18px rgba(56,242,255,.6)}
+.ferro-intro.sub .fi-sub{opacity:.9;transform:none}
+.fi-skip{position:absolute;right:22px;bottom:22px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#cfe;font:700 11px inherit;letter-spacing:.08em;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.ferro-intro{display:none}}`;
+  document.head.appendChild(st);
+  const grid = $('worldGrid'), card = grid && grid.closest('.mod-card');
+  if (card && !$('fwordCard')) {
+    const c = document.createElement('div'); c.className = 'mod-card accent-cyan'; c.id = 'fwordCard';
+    c.innerHTML = `<div class="mod-head"><span class="mod-title">💧 LE FERROFLUIDE ÉCRIT</span><span class="source-pill pill-particles">MÉTAL LIQUIDE</span></div>
+      <p style="font-size:10px;color:var(--ink-dim);margin:0 0 6px;line-height:1.45">Le métal liquide du monde FERROFLUID 3D se transforme en ton mot, puis refond. <b>|</b> = nouvelle ligne.</p>
+      <div class="ctrl-row"><input type="text" id="fwordText" class="v29-in" maxlength="36" placeholder="TON NOM, ton titre…" style="flex:1"><button type="button" class="btn xs primary" id="fwordGo">💧 FORMER</button></div>
+      <label class="toggle-line" title="Le mot reste formé jusqu’à ce que tu décoches"><span>📌 Garder le mot</span><input type="checkbox" id="fwordKeep"></label>
+      <label class="toggle-line" title="Sur chaque gros drop (toutes les 9 s max), le métal écrit ton mot 2 secondes"><span>🥁 Sur les gros drops</span><input type="checkbox" id="fwordDrop"></label>`;
+    card.after(c);
+    const txt = () => ($('fwordText').value || '').trim() || (STATE.layers.find(l => l.kind === 'text' && l.text) || {}).text || 'STELLAR';
+    $('fwordGo').onclick = () => { ferroWord(txt(), 3); showToast('💧 Le ferrofluide écrit « ' + txt() + ' »'); };
+    $('fwordText').onkeydown = e => { if (e.key === 'Enter') $('fwordGo').click(); };
+    $('fwordKeep').onchange = e => { FWORD.keep = e.target.checked; if (FWORD.keep) ferroWord(txt(), 0, { keep: true }); else ferroWordMelt(); };
+    $('fwordDrop').onchange = e => { FWORD.onDrop = e.target.checked; if (FWORD.onDrop) { FWORD.text = txt(); FWORD.key = ''; if (STATE.world.mode !== 0) setWorldMode(0); showToast('🥁 Au prochain gros drop, le métal écrit « ' + txt() + ' »'); } };
+  }
+  // 🎼 drops → the world changes / the metal writes (works in every SYNC mode now)
+  MUSIC.on('drop', () => {
+    const now = performance.now();
+    // the word wins when both are on (it's the more personal one) · the AUTO-DJ owns the looks when it's on
+    if (FWORD.onDrop && FWORD.text && STATE.world.mode === 0 && !STATE.master.safeMode) { FWORD.target = 1; FWORD.until = now + 2600; return; }
+    if (STATE.world.autoCycle && now - (STATE.world.lastCycleAt || 0) > 6500 && !(window.__v211DjOn && window.__v211DjOn())) {
+      STATE.world.lastCycleAt = now; setWorldMode((STATE.world.mode + 1) % WORLDS.length, false);
+    }
+  });
+  window.__v211 = { FWORD, ferroWord, ferroWordMelt, ferroIntro, MUSIC };
+}
+
 (function boot() {
   // V2 · chaque étape est isolée : une API manquante sur un vieux téléphone ne bloque plus TOUT le studio
   const step = (name, fn) => { try { fn(); } catch (e) { console.warn('[boot · ' + name + ']', e); } };
@@ -20173,6 +20774,7 @@ function initV29() {
   step('v27moko', () => typeof initV27WelcomeMoko === 'function' && initV27WelcomeMoko());
   step('v28', () => typeof initV28 === 'function' && initV28());
   step('v29', () => typeof initV29 === 'function' && initV29());
+  step('v211', () => typeof initV211 === 'function' && initV211());
   step('layout', layoutStageViewport);
   step('layers', renderLayerList);
   step('flow', updateSignalFlowBar);

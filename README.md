@@ -11,6 +11,16 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 💧 Nouveautés V2.11 — le métal liquide écrit, 6 nouveaux mondes, l'AUTO-DJ lit ton morceau
+
+- **Une vraie intro de 5 s** : le ferrofluide 3D du studio écrit **STELLAR** en métal liquide, puis fond pendant que le studio s'assemble (« PASSER ▸ », Échap ou un clic pour sauter ; coupée en mode Sécurité / mouvement réduit).
+- **💧 Le ferrofluide écrit** (onglet MONDE) : tape ton nom, ton titre (`|` = nouvelle ligne), le métal liquide le forme puis refond. 📌 Garder le mot · 🥁 L'écrire sur chaque gros drop.
+- **6 nouveaux mondes WebGL2** (24 au total) : 🪔 **LAVA LAMP** (une vraie lampe à lave, la chaleur = tes basses), 🌃 **NEON CITY** (survol de ville la nuit), 🪼 **ABYSS** (méduses lumineuses), 🪩 **DISCO FLOOR** (piste + boule à facettes), 🎻 **SOUND STRINGS** (8 cordes = 8 bandes de fréquences), 🏜 **MOON DUNES** (désert de nuit, étoiles filantes sur le beat). Ils ont aussi leurs looks en 1 clic.
+- **🎛 AUTO-DJ qui écoute la structure** : il repère les **breaks** (le kick s'arrête → look doux) et les **drops** (le kick revient → coupe sur un look qui claque, pile sur le drop), et sinon change toutes les 4 mesures, calé sur les phrases.
+- **Synchro réparée partout** : « Monde suivant sur gros drops », les mots 🧱 Gravité qui sautent, les feux d'artifice et effets « sur le beat » ne se déclenchaient presque jamais en SYNC chill / zen. Maintenant chaque mode SYNC est respecté sans être écrasé. Le BPM est juste aussi en mode CLUB (les charlestons le trompaient). Les titres exportés dans Cut & Mix suivent enfin la musique (« Pulse Beat » était figé dans le MP4).
+- **⌫ Suppr / Retour arrière** supprime le calque sélectionné (avec ↶ ANNULER ; jamais pendant que tu tapes ; Monde / Caméra / Particules protégés).
+- **Plus propre quand on étire** : le spectre classique prend autant de barres que sa largeur (plus de gros blocs), les lueurs des textes ne sont plus coupées, le slime géant n'est plus flou, la constellation se lit, le VU-mètre est plus vif et se cale sur le niveau du morceau.
+
 ## 🎛 Nouveautés V2.10 — spectres pro
 
 - **Un vrai analyseur haute résolution** (échelle logarithmique 30 Hz → 16 kHz, pente « bruit rose » comme en studio, pics tenus qui retombent, niveau automatique pour les morceaux calmes ou très forts) et **la vraie stéréo gauche / droite**.
