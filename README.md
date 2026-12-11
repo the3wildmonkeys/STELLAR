@@ -15,7 +15,10 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 - **✂ « Je veux juste monter ma vidéo »** dès l'accueil : pas de caméra ni de look, tu ouvres directement le banc de montage Cut & Mix avec ta vidéo.
 - **✨ POST-PROD en 1 clic** (Cut & Mix › FINITION) avec un curseur de dosage, visible dans l'aperçu et dans l'export : 🎞 Ciné doux, 🎬 Ciné large (bandes 2.39), ⚡ Clip (lueur qui respire sur le beat), 🌙 Rêve, 📼 Souvenir, 🖤 Noir & blanc chic. Le charme vient de la lumière, du grain et de la vignette, jamais d'une saturation poussée.
-- **⚡ « Tu vas exporter en… »** : avant l'export, une petite fiche résume la qualité, la taille, le poids et la post-prod, avec 💎 « passer en Max » en un clic. Coche « Merci, j'ai compris 😜 » et elle ne revient plus (↺ pour la revoir).
+- **⚡ « Tu vas exporter en… »** : avant l'export, une petite fiche résume la qualité, la taille, le poids et la post-prod, avec 💎 « passer en Max » en un clic. Coche « Merci, j'ai compris 😜 » : ensuite elle ne revient que si tu changes tes réglages d'export (↺ pour la revoir).
+- **🎬 Visite des effets (1 min)** depuis l'accueil ou 🧪 EXP : le studio se présente tout seul (mondes 3D, scènes pixel, textes, pinceaux magiques, VU-mètres). Rien n'est gardé… sauf si tu cliques « ✋ J'essaie ça ». ← → pour naviguer, Espace pause, Échap pour sortir.
+- **🌿 Nouvelle scène pixel art « Falaise & Crique »** : une falaise rongée par la mer, l'herbe couchée par le vent (tes médiums), des graines de pissenlit, des mouettes, un phare au loin… et sur un gros beat, un dauphin saute dans la crique.
+- **4 nouveaux pinceaux magiques** (dans l'esprit de « la nature pousse ») : ❄ Givre (cristaux qui scintillent sur les aigus), 🦋 Papillons (ils éclosent et s'envolent), 🔥 Feu (flammes sur la basse), 🍄 Forêt féerique (champignons lumineux sur le beat).
 
 - **Une vraie intro de 5 s** : le ferrofluide 3D du studio écrit **STELLAR** en métal liquide, puis fond pendant que le studio s'assemble (« PASSER ▸ », Échap ou un clic pour sauter ; coupée en mode Sécurité / mouvement réduit).
 - **💧 Le ferrofluide écrit** (onglet MONDE) : tape ton nom, ton titre (`|` = nouvelle ligne), le métal liquide le forme puis refond. 📌 Garder le mot · 🥁 L'écrire sur chaque gros drop.
