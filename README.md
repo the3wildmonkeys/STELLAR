@@ -21,6 +21,7 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 - **🌸 Le pinceau « la nature pousse » fait un vrai jardin** : lilas, tulipes, marguerites et clochettes poussent maintenant à côté des fleurs rondes.
 - **🛠 Mondes 3D plus nets** : fini les petites « marches » dans les dunes, les collines et les nuages, et les bandes déchirées dans Neon City.
 - **✨ Texte Constellation** : il ne devient plus noir devant un fond clair (le contour de lisibilité est maintenant une lueur douce).
+- **❄ Neige qui se pose sur toi** : plus de fines lignes blanches le long du détourage (côtés de la tête, bras).
 - **🔍 Interface PIXEL SHARP** : tailles de texte au pixel entier (fini le flou des 10,5 px), barre du haut alignée sur 24 px, **bouton REC toujours visible** même sur un écran de 1280 px, libellés qui se replient en icônes sur les petits écrans.
 
 ## 💧 Nouveautés V2.11 — le métal liquide écrit, 6 nouveaux mondes, l'AUTO-DJ lit ton morceau

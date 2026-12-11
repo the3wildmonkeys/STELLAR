@@ -19694,7 +19694,9 @@ function v27Snow(ctx, w, h, t, dt) {
     f.y += f.vy * dt; f.x += (Math.sin(t * 1.3 + f.ph) * f.sw + wind) * dt;
     if (f.x < 0) f.x += w; else if (f.x > w) f.x -= w;
     const c = Math.max(0, Math.min(NC - 1, Math.floor(f.x / cw))), sp = surfP(c);
-    if (f.z > 0.42 && sp >= 0 && f.y >= sp - dP[c] && f.y < sp + h * 0.05) { // a flake also feeds its neighbours, so the cap grows fast and round
+    // V2.12: no snow on steep sides (side of the head, arms): it used to draw thin white lines along the cut-out
+    const slope = sp >= 0 && c > 0 && c < NC - 1 && surfP(c - 1) >= 0 && surfP(c + 1) >= 0 ? Math.abs(surfP(c + 1) - surfP(c - 1)) / (2 * cw) : 9;
+    if (f.z > 0.42 && sp >= 0 && slope < 2.2 && f.y >= sp - dP[c] && f.y < sp + h * 0.05) { // a flake also feeds its neighbours, so the cap grows fast and round
       const add = f.r * 2.4; dP[c] = Math.min(capP, dP[c] + add);
       if (c > 0 && surfP(c - 1) >= 0) dP[c - 1] = Math.min(capP, dP[c - 1] + add * 0.5);
       if (c < NC - 1 && surfP(c + 1) >= 0) dP[c + 1] = Math.min(capP, dP[c + 1] + add * 0.5);
@@ -19736,8 +19738,10 @@ function v27Snow(ctx, w, h, t, dt) {
     while (c < NC) {
       while (c < NC && (depth[c] < 0.6 || surfAt(c) < 0)) c++;
       if (c >= NC) break;
-      const a = c; while (c < NC && depth[c] >= 0.6 && surfAt(c) >= 0) c++;
+      const a = c; c++;
+      while (c < NC && depth[c] >= 0.6 && surfAt(c) >= 0 && Math.abs(surfAt(c) - surfAt(c - 1)) < h * 0.03) c++; // a cliff in the silhouette ends the pile
       const b = c - 1;
+      if (b === a && depth[a] < h * 0.012) continue; // a lone thin column = a sliver, not a pile
       ctx.beginPath();
       ctx.moveTo(a * cw, surfAt(a) + 2 * U);
       for (let j = a; j <= b; j++) { const x = (j + 0.5) * cw, y = surfAt(j) - depth[j]; j === a ? ctx.lineTo(a * cw, y + depth[j] * 0.5) : 0; ctx.lineTo(x, y); }
