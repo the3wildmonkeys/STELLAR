@@ -11,6 +11,14 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🎛 Nouveautés V2.12 — AUTO-DJ 3 : calé pile sur le 1, 4 modes, transitions douces
+
+- **🎯 Synchro au temps près** : un MP3 ou WAV lancé sur le deck est analysé en entier en moins d'une seconde. L'AUTO-DJ y trouve le tempo, chaque temps (± 5 ms), le « 1 » de la mesure, les breaks, les montées et les drops. Il sait ce qui arrive : un fondu se termine **exactement sur le 1**, le flash tombe **sur le drop**. La latence de la sortie son est compensée.
+- **🎧 En live aussi** (micro, son capté, synthé) : horloge de tempo calée sur les grosses caisses et le « 1 » retrouvé sur les drops. Si ça arrive trop tôt ou trop tard, le calage ±ms se règle à la main ou en tapant 8 fois sur le temps (👆 TAP).
+- **4 modes** (▾ à côté du bouton AUTO-DJ) : 🌊 DOUX (fondus longs, zéro flash), 🎯 AUTO (toutes les 4 mesures, lumière sur le drop), ⚡ CLUB (cuts et glitchs secs, toutes les 2 mesures quand ça tape), 🎬 CINÉ (passages au noir, volets, iris). Le rythme (1 à 16 mesures) et la transition (fondu, noir, zoom, volet, iris, glitch, cut) se choisissent aussi à la main.
+- **✨ Surprises** : fills de zoom avant chaque changement, montée de tension avant le drop, écran noir une demi-temps avant le drop puis la lumière, rafales de 3 looks en club. Le mode 🛡 anti-flash les remplace par des transitions douces.
+- **🔍 Interface PIXEL SHARP** : tailles de texte au pixel entier (fini le flou des 10,5 px), barre du haut alignée sur 24 px, **bouton REC toujours visible** même sur un écran de 1280 px, libellés qui se replient en icônes sur les petits écrans.
+
 ## 💧 Nouveautés V2.11 — le métal liquide écrit, 6 nouveaux mondes, l'AUTO-DJ lit ton morceau
 
 - **✂ « Je veux juste monter ma vidéo »** dès l'accueil : pas de caméra ni de look, tu ouvres directement le banc de montage Cut & Mix avec ta vidéo.

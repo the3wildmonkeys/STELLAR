@@ -256,7 +256,7 @@ body.boot-assemble .express-bar {
   border-color: var(--crimson) !important;
   color: #ffb0be !important;
 }
-.brand-title { font-weight: 800; font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink); line-height: 1.1; }
+.brand-title { font-weight: 800; font-size: 11px; letter-spacing: 0.08em; color: var(--ink); line-height: 1.1; }
 .brand-sub { font: 500 8px var(--font-mono); color: var(--ink-dim); letter-spacing: 0.06em; opacity: 0.8; }
 
 .top-group {
@@ -272,7 +272,7 @@ body.boot-assemble .express-bar {
 #fpsSelect { max-width: 58px; }
 #formatSelect { max-width: 66px; }
 .topbar .btn.sm { padding: 4px 5.5px; font-size: 9px; }
-.topbar .btn.rec-btn { padding: 4px 8px; font-size: 9.5px; }
+.topbar .btn.rec-btn { padding: 4px 8px; font-size: 10px; }
 
 .telemetry-pill {
   display: inline-flex; align-items: center; gap: 5px;
@@ -287,14 +287,14 @@ body.boot-assemble .express-bar {
 .fps-pill { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .fps-pill:hover b, .fps-pill:focus-visible b { color: var(--cyan, #38f2ff); }
 .fps-pill.fps-low b { color: #ffbe55; }
-.fps-pop { position: fixed; z-index: 3000; width: 250px; padding: 10px 12px; border-radius: 12px; background: rgba(14,10,30,.97); border: 1px solid rgba(87,242,255,.4); box-shadow: 0 12px 40px rgba(0,0,0,.55); color: #efe7ff; font: 600 11.5px var(--font-ui, system-ui); display: none; }
+.fps-pop { position: fixed; z-index: 3000; width: 250px; padding: 10px 12px; border-radius: 12px; background: rgba(14,10,30,.97); border: 1px solid rgba(87,242,255,.4); box-shadow: 0 12px 40px rgba(0,0,0,.55); color: #efe7ff; font: 600 12px var(--font-ui, system-ui); display: none; }
 .fps-pop.open { display: block; }
 .fps-pop h5 { margin: 8px 0 5px; font: 800 10px var(--font-mono, monospace); letter-spacing: .08em; color: #57f2ff; }
 .fps-pop .row { display: flex; gap: 5px; flex-wrap: wrap; }
 .fps-pop button { flex: 1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #efe7ff; border-radius: 8px; padding: 5px 4px; cursor: pointer; font: 700 11px var(--font-ui, system-ui); }
 .fps-pop button.on { border-color: #ffbe55; background: rgba(255,190,85,.16); color: #ffd98a; }
 .fps-pop .big { font: 900 22px var(--font-mono, monospace); color: #fff; }
-.fps-pop .note { margin-top: 7px; font-size: 10.5px; color: #a99cc8; line-height: 1.35; }
+.fps-pop .note { margin-top: 7px; font-size: 11px; color: #a99cc8; line-height: 1.35; }
 .beat-led {
   width: 7px; height: 7px; border-radius: 50%; background: var(--ink-muted);
   transition: transform 0.06s, background 0.06s, box-shadow 0.06s;
@@ -315,7 +315,7 @@ button, select, input { font-family: inherit; }
 .btn:hover { background: var(--bg-hover); border-color: var(--line-hi); color: var(--ink); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn.sm { padding: 4px 8px; font-size: 10px; }
-.btn.xs { padding: 3px 6px; font-size: 9.5px; }
+.btn.xs { padding: 3px 6px; font-size: 10px; }
 .btn.icon { padding: 5px 7px; min-width: 28px; }
 .btn.active, .btn[aria-pressed="true"] {
   background: var(--cyan-dim); border-color: var(--cyan); color: #eaffff;
@@ -396,7 +396,7 @@ select.sel.compact { padding: 4px 6px; font-size: 10px; font-family: var(--font-
 .rack-tab {
   appearance: none; border: 1px solid transparent; background: transparent;
   color: var(--ink-muted); padding: 7px 2px; border-radius: var(--radius-sm);
-  font: 700 9.5px var(--font-mono); letter-spacing: 0.04em;
+  font: 700 10px var(--font-mono); letter-spacing: 0.04em;
   cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
   transition: all 0.14s;
 }
@@ -463,7 +463,7 @@ select.sel.compact { padding: 4px 6px; font-size: 10px; font-family: var(--font-
 }
 .slider-row.compact { grid-template-columns: 74px 1fr 34px; }
 .slider-row label {
-  font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 11px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .slider-row output {
   font: 600 10px var(--font-mono); color: var(--cyan); text-align: right;
@@ -514,7 +514,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--swatch, var(--cyan)); opacity: 0.7;
 }
-.world-btn b { font-size: 10.5px; color: var(--ink); letter-spacing: 0.03em; }
+.world-btn b { font-size: 11px; color: var(--ink); letter-spacing: 0.03em; }
 .world-btn span { font: 500 9px var(--font-mono); color: var(--ink-muted); }
 .world-btn:hover { background: var(--bg-3); border-color: var(--line-hi); }
 .world-btn.active {
@@ -645,7 +645,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   background: rgba(7, 11, 20, 0.82); border: 1px solid rgba(130, 195, 255, 0.22);
   backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
-.stage-draw-dock .btn.xs { padding: 3px 8px; border-radius: 99px; font-size: 9.5px; }
+.stage-draw-dock .btn.xs { padding: 3px 8px; border-radius: 99px; font-size: 10px; }
 .draw-tools-ext { display: none; align-items: center; gap: 4px; padding-left: 4px; border-left: 1px solid rgba(255,255,255,0.12); }
 .stage-draw-dock.drawing .draw-tools-ext { display: inline-flex; }
 .draw-swatch {
@@ -681,14 +681,14 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   position: absolute; left: 0; right: 0; bottom: 0; height: 18%;
   background: rgba(255, 59, 92, 0.14); border-top: 1px dashed rgba(255, 95, 125, 0.65);
   display: flex; align-items: center; justify-content: center; color: rgba(255, 175, 190, 0.85);
-  font: 700 8.5px var(--font-mono); letter-spacing: 0.1em;
+  font: 700 9px var(--font-mono); letter-spacing: 0.1em;
 }
 
 /* Signal Flow Mini Indicator */
 .signal-flow-strip {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 4px 10px; background: var(--bg-0); border-top: 1px solid var(--line);
-  font: 600 9.5px var(--font-mono); color: var(--ink-muted); flex-wrap: wrap;
+  font: 600 10px var(--font-mono); color: var(--ink-muted); flex-wrap: wrap;
 }
 .sf-node {
   padding: 2px 7px; border-radius: 3px; background: var(--bg-2); border: 1px solid var(--line);
@@ -712,7 +712,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
 }
 .deck-head {
   display: flex; align-items: center; justify-content: space-between;
-  font: 700 9.5px var(--font-mono); letter-spacing: 0.09em; color: var(--ink-dim);
+  font: 700 10px var(--font-mono); letter-spacing: 0.09em; color: var(--ink-dim);
 }
 
 /* Crossfader */
@@ -749,7 +749,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   background: linear-gradient(135deg, rgba(56,242,255,0.34), rgba(197,107,255,0.28));
   box-shadow: 0 0 16px rgba(56,242,255,0.35);
 }
-.perf-pad b { font-size: 8.8px; letter-spacing: 0.02em; line-height: 1.15; padding-right: 15px; text-align: left; }
+.perf-pad b { font-size: 9px; letter-spacing: 0.02em; line-height: 1.15; padding-right: 15px; text-align: left; }
 .perf-pad kbd {
   position: absolute; top: 3px; right: 4px;
   font: 700 8px var(--font-mono); color: var(--ink-muted);
@@ -789,7 +789,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .layer-kind-tag {
-  font: 600 8.5px var(--font-mono); color: var(--ink-muted); text-transform: uppercase;
+  font: 600 9px var(--font-mono); color: var(--ink-muted); text-transform: uppercase;
   padding: 1px 4px; border-radius: 3px; background: var(--bg-0);
 }
 .layer-mini-btn {
@@ -822,7 +822,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   background: var(--bg-0); border: 1px solid var(--line); border-radius: 4px;
   padding: 5px 6px; display: flex; flex-direction: column; gap: 4px;
 }
-.band-cell span { font: 700 8.5px var(--font-mono); color: var(--ink-muted); }
+.band-cell span { font: 700 9px var(--font-mono); color: var(--ink-muted); }
 
 /* Takes list */
 .take-card {
@@ -833,7 +833,7 @@ input[type="range"].emerald::-webkit-slider-thumb { background: var(--emerald); 
   display: flex; justify-content: space-between; align-items: center;
   font: 600 10px var(--font-mono); color: var(--ink);
 }
-.take-sub { font: 500 9.5px var(--font-mono); color: var(--ink-muted); }
+.take-sub { font: 500 10px var(--font-mono); color: var(--ink-muted); }
 
 /* ═══════════ POST-RECORD MINI EDIT STUDIO MODAL (CUT / MIX / EXPORT) ═══════════ */
 .edit-modal {
@@ -1093,7 +1093,7 @@ body[data-theme="classic"] .studio-app {
   z-index: 15;
 }
 .express-bar .btn {
-  padding: 11px 16px; font-size: 12.5px; border-radius: 10px; min-height: 44px;
+  padding: 11px 16px; font-size: 13px; border-radius: 10px; min-height: 44px;
 }
 body[data-profile="simple"] .studio-app { grid-template-columns: 0px 1fr 0px !important; }
 body[data-profile="simple"] .left-rack,
@@ -1114,7 +1114,7 @@ body[data-profile="simple"] .xp-only { display: none !important; }
 .v26-ask b { color: #ffbe55; font: 700 11px var(--font-mono); white-space: nowrap; }
 .v26-help { position: fixed; inset: 0; z-index: 170; display: none; place-items: center; background: rgba(2,3,8,0.72); padding: 16px; }
 .v26-help.on { display: grid; }
-.v26-help .box { width: min(620px, 100%); max-height: 86vh; overflow: auto; background: var(--bg-1, #0b0e17); border: 1px solid var(--line-hi, #333); border-radius: 18px; padding: 18px 20px; color: var(--ink, #eee); font-size: 13.5px; line-height: 1.5; }
+.v26-help .box { width: min(620px, 100%); max-height: 86vh; overflow: auto; background: var(--bg-1, #0b0e17); border: 1px solid var(--line-hi, #333); border-radius: 18px; padding: 18px 20px; color: var(--ink, #eee); font-size: 14px; line-height: 1.5; }
 .v26-help h3 { margin: 0 0 8px; font-size: 17px; }
 .v26-help h4 { margin: 14px 0 4px; color: var(--gold, #ffbe55); font-size: 13px; }
 .v26-help ol, .v26-help ul { margin: 4px 0; padding-left: 20px; }
@@ -1128,7 +1128,7 @@ body[data-profile="simple"] .topbar .top-group ~ .top-group,
 body[data-profile="simple"] #expSimpleAiBtn { display: none !important; }
 @media (pointer: fine) { body[data-profile="simple"] #expSimpleFlipCamBtn { display: none !important; } }
 .mode-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); margin-left: 10px; flex-shrink: 0; }
-.mode-switch button { border: 0; background: transparent; color: var(--ink-dim); font: 700 10.5px var(--font-mono); letter-spacing: 0.04em; padding: 5px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.mode-switch button { border: 0; background: transparent; color: var(--ink-dim); font: 700 11px var(--font-mono); letter-spacing: 0.04em; padding: 5px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
 .mode-switch button:hover { color: var(--ink); }
 .mode-switch button.active { background: var(--gold, #ffbe55); color: #140c02; }
 .mode-switch button[data-pick-profile="simple"].active { background: #57e3a8; color: #04140c; }
@@ -1238,7 +1238,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px 4px 7px; border-radius: 99px; cursor: pointer;
   background: rgba(255, 190, 85, 0.07); border: 1px solid rgba(255, 190, 85, 0.28);
-  color: #ffd992; font: 600 10.5px var(--font-mono); letter-spacing: 0.04em;
+  color: #ffd992; font: 600 11px var(--font-mono); letter-spacing: 0.04em;
   transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 .intro-ufo-btn:hover {
@@ -1288,7 +1288,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
   display: inline-flex; align-items: center; gap: 7px;
   padding: 6px 12px; border-radius: 99px; cursor: pointer;
   background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.13);
-  color: var(--ink); font: 600 11.5px var(--font-sans);
+  color: var(--ink); font: 600 12px var(--font-sans);
   transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
 }
 .lang-trigger:hover, .lang-dropdown.open .lang-trigger {
@@ -1308,7 +1308,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 @keyframes menuDrop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
 .lang-opt {
   appearance: none; border: 1px solid transparent; background: transparent;
-  color: var(--ink-dim); font: 500 11.5px var(--font-sans);
+  color: var(--ink-dim); font: 500 12px var(--font-sans);
   padding: 7px 9px; border-radius: 8px; cursor: pointer;
   display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left;
   transition: background 0.12s, color 0.12s, border-color 0.12s;
@@ -1409,7 +1409,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .cta-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cta-kicker {
   display: inline-flex; align-items: center; gap: 5px;
-  font: 700 8.5px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase;
+  font: 700 9px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase;
   color: rgba(160, 245, 255, 0.85);
 }
 .cta-kicker i {
@@ -1427,7 +1427,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 }
 .ghost-link {
   appearance: none; background: none; border: none; padding: 4px 6px; cursor: pointer;
-  color: var(--ink-dim); font: 600 11.5px var(--font-sans);
+  color: var(--ink-dim); font: 600 12px var(--font-sans);
   display: inline-flex; align-items: center; gap: 6px;
   transition: color 0.15s;
 }
@@ -1442,7 +1442,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .welcome-customize summary {
   list-style: none; cursor: pointer; padding: 10px 14px;
   display: flex; align-items: center; justify-content: space-between;
-  font: 600 11.5px var(--font-sans); color: var(--ink-dim);
+  font: 600 12px var(--font-sans); color: var(--ink-dim);
 }
 .welcome-customize summary::-webkit-details-marker { display: none; }
 .welcome-customize summary:hover { color: var(--ink); background: rgba(255, 255, 255, 0.03); }
@@ -1464,10 +1464,10 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 }
 .pro-vu-head {
   display: flex; align-items: center; justify-content: space-between;
-  font: 700 9.5px var(--font-mono); color: var(--ink-dim);
+  font: 700 10px var(--font-mono); color: var(--ink-dim);
 }
 .pro-vu-clip {
-  padding: 1px 6px; border-radius: 4px; font-size: 8.5px;
+  padding: 1px 6px; border-radius: 4px; font-size: 9px;
   background: rgba(255, 255, 255, 0.05); color: var(--ink-muted); transition: all 0.12s;
 }
 .pro-vu-clip.hot { background: rgba(255, 59, 92, 0.25); color: #ff8aa0; box-shadow: 0 0 10px rgba(255, 59, 92, 0.45); }
@@ -1475,7 +1475,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .master-preset-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .master-preset-row .btn.xs { padding: 4px 3px; font-size: 9px; justify-content: center; }
 .ai-master-status {
-  font: 500 9.5px var(--font-mono); color: var(--emerald); line-height: 1.35;
+  font: 500 10px var(--font-mono); color: var(--emerald); line-height: 1.35;
   padding: 4px 7px; border-radius: 6px; background: rgba(54, 245, 167, 0.07);
   border: 1px solid rgba(54, 245, 167, 0.2); display: none;
 }
@@ -1498,7 +1498,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
   box-shadow: 0 0 0 1px var(--cyan), 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 .pick-card .ic { font-size: 18px; line-height: 1; }
-.pick-card b { font-size: 11.5px; }
+.pick-card b { font-size: 12px; }
 .pick-card small { font-size: 10px; color: var(--ink-dim); line-height: 1.38; }
 
 .theme-dot-bar { display: flex; gap: 4px; margin-top: 2px; }
@@ -1552,7 +1552,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .ufo-lights { animation: ufoBlink 1.8s steps(2) infinite; }
 .ufo-beam { animation: beamPulse 2.2s ease-in-out infinite alternate; }
 .coffee-fab-txt { text-align: left; line-height: 1.15; }
-.coffee-fab-txt strong { display: block; font-size: 9.5px; color: var(--gold); letter-spacing: 0.08em; }
+.coffee-fab-txt strong { display: block; font-size: 10px; color: var(--gold); letter-spacing: 0.08em; }
 .coffee-fab-txt small { display: block; font-size: 8px; color: var(--ink-dim); margin-top: 2px; }
 @keyframes ufoArrive {
   0%   { opacity: 0; transform: translate(110px, -74px) rotate(-22deg) scale(0.5); }
@@ -1585,9 +1585,9 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82), 0 0 22px var(--cyan-dim);
   transition: left 0.34s ease, top 0.34s ease;
 }
-.tour-step-tag { font: 800 9.5px var(--font-mono); color: var(--gold); letter-spacing: 0.12em; }
-.tour-card h4 { margin: 5px 0 6px; font-size: 13.5px; color: var(--ink); }
-.tour-card p { margin: 0 0 12px; font-size: 11.5px; color: var(--ink-dim); line-height: 1.5; }
+.tour-step-tag { font: 800 10px var(--font-mono); color: var(--gold); letter-spacing: 0.12em; }
+.tour-card h4 { margin: 5px 0 6px; font-size: 14px; color: var(--ink); }
+.tour-card p { margin: 0 0 12px; font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .layer-box-tag { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -1650,7 +1650,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .guide-card {
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px;
 }
-.guide-card b { display: block; color: var(--cyan); font-size: 11.5px; margin-bottom: 5px; }
+.guide-card b { display: block; color: var(--cyan); font-size: 12px; margin-bottom: 5px; }
 .guide-card p { margin: 0; color: var(--ink-dim); font-size: 11px; line-height: 1.5; }
 
 /* Global Drag-and-Drop Overlay */
@@ -1685,7 +1685,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
   padding: 5px 10px 5px 5px; border-radius: 99px; cursor: pointer;
   border: 1px solid rgba(255,255,255,0.12); background: rgba(14, 20, 34, 0.85);
-  color: var(--ink-dim); font: 600 10.5px var(--font-ui, system-ui); white-space: nowrap;
+  color: var(--ink-dim); font: 600 11px var(--font-ui, system-ui); white-space: nowrap;
   transition: transform .14s, border-color .14s, color .14s, box-shadow .14s;
 }
 .look-chip:hover { color: var(--ink); border-color: var(--line-hi); transform: translateY(-1px); }
@@ -1701,6 +1701,52 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .look-chip.look-dj.dj-hit[data-why="drop"]::after { content: '🔥 DROP'; font-size: 9px; font-weight: 900; color: #ffd166; }
 .look-chip.look-dj.dj-hit[data-why="break"]::after { content: '🌙 BREAK'; font-size: 9px; font-weight: 900; color: #b9c8ff; }
 @keyframes v211djPop { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+/* V2.12 · AUTO-DJ 3: mode icon + 4 beat dots (the « 1 » is gold) on the chip, ▾ settings, the panel */
+.look-chip.look-dj.dj-hit[data-why="rafale"]::after { content: '🎰 RAFALE'; font-size: 9px; font-weight: 900; color: #ff8fb0; }
+.look-chip.look-dj .dj-mode, .look-chip.look-dj .dj-dots { display: none; }
+.look-chip.look-dj.active .dj-mode { display: inline; font-style: normal; margin-left: -2px; }
+.look-chip.look-dj.active .dj-dots { display: inline-flex; gap: 3px; margin-left: 1px; }
+.dj-dots b, .dj3-dots b { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.18); transition: background .08s, box-shadow .08s; }
+.dj-dots b.on, .dj3-dots b.on { background: #38f2ff; box-shadow: 0 0 6px #38f2ff; transition: none; }
+.dj-dots b:first-child.on, .dj3-dots b:first-child.on { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+.look-chip.look-djmenu { padding: 5px 8px; margin-left: -3px; font-weight: 800; color: var(--ink-dim); }
+.look-chip.look-djmenu.active { color: #fff; border-color: rgba(255,45,85,0.7); }
+.dj3-pop {
+  position: fixed; z-index: 9000; width: 344px; padding: 12px; border-radius: 12px;
+  background: rgba(8, 12, 22, 0.97); border: 1px solid rgba(130, 195, 255, 0.22); box-shadow: 0 16px 48px rgba(0,0,0,0.55);
+  color: var(--ink); font: 500 12px/16px var(--font-ui); backdrop-filter: blur(14px);
+}
+.dj3-pop button { font: 700 11px/16px var(--font-ui); color: var(--ink-dim); cursor: pointer; }
+.dj3-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dj3-head b { font-size: 13px; letter-spacing: .04em; flex: 1; }
+.dj3-onoff { height: 24px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); }
+.dj3-onoff.on { color: #fff; background: #ff2d55; border-color: #ff2d55; }
+.dj3-x { width: 24px; height: 24px; border-radius: 12px; border: 0; background: transparent; }
+.dj3-x:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.dj3-src { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: 8px; background: rgba(255,255,255,0.04); color: var(--ink-dim); }
+.dj3-led { flex: 0 0 8px; height: 8px; border-radius: 50%; background: #5d7488; }
+.dj3-led[data-s="ok"] { background: #3dffa8; box-shadow: 0 0 8px #3dffa8; }
+.dj3-led[data-s="wait"] { background: #ffd166; animation: v80asmrBreath 1.2s ease-in-out infinite; }
+.dj3-srctxt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj3-beat { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 10px; }
+.dj3-dots { display: inline-flex; gap: 4px; }
+.dj3-dots b { width: 8px; height: 8px; }
+.dj3-next { color: var(--ink-dim); font: 600 11px/16px var(--font-mono); }
+.dj3-lbl { margin: 10px 0 6px; font: 800 10px/12px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+.dj3-lbl small { font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.dj3-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.dj3-seg button { flex: 1 0 auto; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
+.dj3-seg button:hover { color: var(--ink); border-color: var(--line-hi); }
+.dj3-seg button.on { color: #061018; background: var(--cyan); border-color: var(--cyan); }
+.dj3-hint { margin-top: 6px; color: var(--ink-dim); font-size: 11px; line-height: 15px; min-height: 30px; }
+.dj3-row { display: flex; align-items: center; gap: 4px; }
+.dj3-row button { height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
+.dj3-row button:hover { color: var(--ink); border-color: var(--line-hi); }
+.dj3-row output { width: 64px; text-align: center; font: 700 12px/16px var(--font-mono); }
+.dj3-row .dj3-tap { flex: 1; color: var(--gold); }
+.dj3-chk { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--ink); font-weight: 700; cursor: pointer; }
+.dj3-chk small { color: var(--ink-muted); font-weight: 500; }
+.dj3-chk input { width: 14px; height: 14px; margin: 0; accent-color: var(--cyan); }
 @keyframes v80djSpin { to { transform: rotate(360deg); } }
 .look-chip.look-scene { font-weight: 800; color: #bfe8ff; }
 .look-chip.look-scene.active { border-color: #5fd8ff; box-shadow: 0 0 16px rgba(95,216,255,0.4); }
@@ -1728,7 +1774,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 /* V2.2 · éléments de « Compose ta scène » */
 .cmp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 /* V2.4 · petits mots doux */
-.care-card { position: fixed; left: 16px; bottom: 96px; z-index: 9998; max-width: min(380px, calc(100vw - 32px)); padding: 14px 38px 12px 16px; border-radius: 16px; background: rgba(16,12,30,0.95); border: 1px solid rgba(255,190,85,0.45); color: #fff; font: 600 13.5px/1.45 system-ui, sans-serif; box-shadow: 0 12px 34px rgba(0,0,0,0.5); opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s; }
+.care-card { position: fixed; left: 16px; bottom: 96px; z-index: 9998; max-width: min(380px, calc(100vw - 32px)); padding: 14px 38px 12px 16px; border-radius: 16px; background: rgba(16,12,30,0.95); border: 1px solid rgba(255,190,85,0.45); color: #fff; font: 600 14px/1.45 system-ui, sans-serif; box-shadow: 0 12px 34px rgba(0,0,0,0.5); opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s; }
 .care-card.show { opacity: 1; transform: none; }
 .care-card p { margin: 0; }
 .care-card .care-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: rgba(255,255,255,0.6); font-size: 14px; cursor: pointer; padding: 4px; }
@@ -1738,7 +1784,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 /* V2.4 · ⟲ reset total + menu radial + MOKO guide */
 .btn.reset-top { border-color: rgba(255,92,120,0.7); color: #ff9fb0; font-weight: 800; letter-spacing: .04em; }
 .btn.reset-top:hover { background: rgba(255,92,120,0.16); color: #fff; }
-.reset-pop { position: fixed; z-index: 10001; width: min(330px, calc(100vw - 16px)); padding: 14px 16px; border-radius: 14px; background: rgba(14,10,26,0.97); border: 1px solid rgba(255,92,120,0.6); color: #fff; font: 500 12.5px/1.45 system-ui, sans-serif; box-shadow: 0 18px 50px rgba(0,0,0,0.6); }
+.reset-pop { position: fixed; z-index: 10001; width: min(330px, calc(100vw - 16px)); padding: 14px 16px; border-radius: 14px; background: rgba(14,10,26,0.97); border: 1px solid rgba(255,92,120,0.6); color: #fff; font: 500 13px/1.45 system-ui, sans-serif; box-shadow: 0 18px 50px rgba(0,0,0,0.6); }
 .reset-pop b { font-size: 14px; }
 .reset-pop p { margin: 6px 0 10px; color: rgba(255,255,255,0.78); }
 .reset-pop label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; margin-bottom: 12px; }
@@ -1748,7 +1794,7 @@ body.a11y-contrast .welcome-mode .wm-opt.active b::after, body.a11y-contrast .mo
 .radial { position: fixed; z-index: 10002; width: 0; height: 0; pointer-events: none; }
 .radial .rd-hub { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(circle, rgba(30,20,60,0.95), rgba(10,8,20,0.95)); border: 1px solid rgba(56,242,255,0.6); box-shadow: 0 0 28px rgba(56,242,255,0.35); pointer-events: auto; display: flex; align-items: center; justify-content: center; overflow: hidden; transform: scale(.3); opacity: 0; transition: transform .22s cubic-bezier(.2,1.4,.4,1), opacity .18s; }
 .radial .rd-hub canvas { width: 64px; height: 64px; }
-.radial .rd-it { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); background: rgba(14,12,28,0.94); color: #fff; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 800 8.5px/1 var(--font-mono, monospace); letter-spacing: .03em; box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform: translate(0,0) scale(.2); opacity: 0; transition: transform .28s cubic-bezier(.2,1.5,.4,1), opacity .2s, background .15s, border-color .15s; }
+.radial .rd-it { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); background: rgba(14,12,28,0.94); color: #fff; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 800 9px/1 var(--font-mono, monospace); letter-spacing: .03em; box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform: translate(0,0) scale(.2); opacity: 0; transition: transform .28s cubic-bezier(.2,1.5,.4,1), opacity .2s, background .15s, border-color .15s; }
 .radial .rd-it span { font-size: 20px; line-height: 1; }
 .radial .rd-it:hover, .radial .rd-it:focus-visible { background: rgba(56,242,255,0.2); border-color: var(--cyan, #38f2ff); outline: none; }
 .radial .rd-it.danger:hover { background: rgba(255,92,120,0.28); border-color: #ff5c78; }
@@ -1774,7 +1820,7 @@ body.moko-guide-off .moko-mini { display: none; }
 #karaPill { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 9999; min-width: 280px; max-width: 92vw; padding: 9px 16px 11px; border-radius: 14px; background: rgba(12,10,24,0.92); border: 1px solid rgba(255,210,63,0.5); color: #fff; font: 700 13px system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; pointer-events: none; }
 #karaPill i { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
 #karaPill b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff4fa3); transition: width .3s; }
-.cmp-chip { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-dim); font: inherit; font-size: 10.5px; cursor: pointer; }
+.cmp-chip { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-dim); font: inherit; font-size: 11px; cursor: pointer; }
 .cmp-chip:hover { border-color: var(--line-hi); color: var(--ink); }
 .cmp-chip.on { border-color: var(--gold, #ffbe55); color: var(--ink); background: rgba(255,190,85,0.14); box-shadow: inset 0 0 0 1px rgba(255,190,85,0.25); }
 body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
@@ -1791,11 +1837,11 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
   padding: 7px 8px 7px 14px; border-radius: 99px;
   background: linear-gradient(90deg, rgba(10, 18, 32, 0.92), rgba(20, 14, 36, 0.92));
   border: 1px solid rgba(56, 242, 255, 0.35); box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 22px rgba(56,242,255,0.10);
-  color: var(--ink); font: 600 11.5px var(--font-ui, system-ui); line-height: 1.3;
+  color: var(--ink); font: 600 12px var(--font-ui, system-ui); line-height: 1.3;
   opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
 }
 .coach-pill.on { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
-.coach-pill b { color: var(--cyan); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; }
+.coach-pill b { color: var(--cyan); font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; }
 .coach-pill .coach-go { border: 1px solid var(--cyan); background: var(--cyan-dim); color: var(--cyan); border-radius: 99px; padding: 4px 10px; font: 800 10px var(--font-mono); cursor: pointer; white-space: nowrap; }
 .coach-pill .coach-x { border: none; background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 13px; padding: 2px 6px; }
 .welcome-steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
@@ -1804,7 +1850,7 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
   border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);
   font: 700 10px var(--font-mono); letter-spacing: .05em; color: var(--ink-dim);
 }
-.welcome-steps span i { font-style: normal; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--cyan-dim); color: var(--cyan); font-size: 9.5px; }
+.welcome-steps span i { font-style: normal; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--cyan-dim); color: var(--cyan); font-size: 10px; }
 .ghost-link.demo-link { color: var(--gold) !important; font-weight: 800 !important; }
 .mobile-dock { display: none; }
 .sheet-grip { display: none; }
@@ -1848,7 +1894,7 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
   .mobile-dock button {
     appearance: none; border: none; background: transparent; color: var(--ink-dim);
     display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; min-height: 52px;
-    font: 700 9.5px var(--font-mono); letter-spacing: .04em; cursor: pointer; position: relative;
+    font: 700 10px var(--font-mono); letter-spacing: .04em; cursor: pointer; position: relative;
   }
   .mobile-dock button .ic { font-size: 19px; line-height: 1; }
   .mobile-dock button.on { color: var(--cyan); }
@@ -1896,7 +1942,7 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
 .wmoko-say {
   position: absolute; right: calc(100% + 6px); top: 14px; width: max-content; max-width: 250px;
   padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: #fff; color: #14101f;
-  font: 700 12.5px/1.3 var(--font-ui, system-ui), sans-serif; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  font: 700 13px/1.3 var(--font-ui, system-ui), sans-serif; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   opacity: 0; transform: translateY(6px) scale(0.9); transform-origin: right bottom; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.5, .5, 1);
 }
 .wmoko-say.on { opacity: 1; transform: none; }
@@ -1928,7 +1974,7 @@ body.a11y-contrast .cmp-chip.on::after { content: ' ✓'; }
   }
   body .mobile-dock button {
     min-height: 54px; gap: 3px; padding: 4px 0; color: rgba(210, 222, 238, 0.6);
-    font: 800 8.8px var(--font-ui, system-ui), sans-serif; letter-spacing: .09em;
+    font: 800 9px var(--font-ui, system-ui), sans-serif; letter-spacing: .09em;
     -webkit-tap-highlight-color: transparent; transition: color .2s;
   }
   body .mobile-dock button .ic {
@@ -2036,7 +2082,7 @@ body.a11y-contrast .rack-tab.active, body.a11y-contrast .fx-chip.on > span:first
 body.a11y-contrast .fx-chip .led {
   width: auto; height: auto; border-radius: 3px; padding: 1px 4px; opacity: 1;
   background: transparent !important; box-shadow: none !important; border: 1px solid var(--ink-muted);
-  font: 700 8.5px/1.2 var(--font-mono); color: var(--ink-muted);
+  font: 700 9px/1.2 var(--font-mono); color: var(--ink-muted);
 }
 body.a11y-contrast .fx-chip .led::before { content: 'OFF'; }
 body.a11y-contrast .fx-chip.on .led { color: #05080d; background: #ffffff !important; border-color: #ffffff; }
@@ -2060,7 +2106,7 @@ body[data-see="blur"] #stageCanvas, body[data-see="blur"] #editPreviewCanvas { f
 .see-badge {
   position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis;
   z-index: 14; display: none; padding: 4px 10px; border-radius: 99px; background: rgba(5, 8, 13, 0.88); border: 1px solid rgba(255, 213, 74, 0.7);
-  color: #ffe9a6; font: 700 10.5px var(--font-mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer;
+  color: #ffe9a6; font: 700 11px var(--font-mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer;
 }
 body[data-see]:not([data-see="none"]) .see-badge { display: block; }
 
@@ -2081,13 +2127,13 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
 .a11y-seg { display: flex; flex-wrap: wrap; gap: 5px; }
 .a11y-seg button {
   appearance: none; flex: 1 1 auto; min-height: 34px; padding: 6px 9px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line-hi); background: var(--bg-2); color: var(--ink); font: 600 11.5px var(--font-ui);
+  border: 1px solid var(--line-hi); background: var(--bg-2); color: var(--ink); font: 600 12px var(--font-ui);
 }
 .a11y-seg button[aria-pressed="true"] { background: var(--cyan-dim); border-color: var(--cyan); color: #fff; box-shadow: inset 0 0 0 1px var(--cyan); }
 .a11y-seg button[aria-pressed="true"]::before { content: '✓ '; }
 .a11y-pop .a11y-check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg-2); cursor: pointer; margin-top: 6px; font-size: 12px; line-height: 1.35; }
 .a11y-pop .a11y-check input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--cyan); }
-.a11y-pop .a11y-check small { display: block; color: var(--ink-dim); font-size: 10.5px; margin-top: 2px; }
+.a11y-pop .a11y-check small { display: block; color: var(--ink-dim); font-size: 11px; margin-top: 2px; }
 .a11y-pal-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .a11y-pal-row button { display: flex; align-items: center; gap: 7px; }
 .a11y-pal-row i { width: 30px; height: 16px; border-radius: 5px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.4); }
@@ -2116,6 +2162,40 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
     border-radius: 16px 0 0 0;
   }
 }
+
+/* ═══════════ V2.12 · PIXEL SHARP ═══════════
+   1. Top bar: every control 24 px tall on ONE line (emoji used to push some to 20, 21.3 or 22 px), the REC group
+      always visible (it slid off-screen below ~1650 px), labels fold into icons on smaller screens (still read
+      by screen readers). 2. The look gallery is centred without translateX(-50%) (half pixels = blurry text). */
+.topbar .btn.sm, .topbar .btn.rec-btn, .topbar select {
+  height: 24px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 14px;
+}
+.topbar .btn.sm, .topbar .btn.rec-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+.topbar .btn.sm { padding-left: 6px; padding-right: 6px; }
+.topbar .telemetry-pill { height: 24px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+.topbar > .top-group:last-child {
+  position: sticky; right: -7px; z-index: 3; margin-right: -7px; padding: 0 7px 0 8px; align-self: stretch;
+  background: linear-gradient(90deg, rgba(10,15,23,0), #0a0f17 8px);
+}
+.topbar .tl-fold { position: static; }
+@media (max-width: 1720px) {
+  .topbar .tl-fold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  #langSelect { max-width: 48px; }
+  #rigPresetSelect { max-width: 72px; }
+}
+@media (max-width: 1500px) {
+  #aspectSelect, #resSelect, #fpsSelect, #formatSelect { max-width: 52px; }
+}
+@media (max-width: 1400px) {
+  .topbar .brand-title { display: none; }
+  #rigPresetSelect { max-width: 62px; }
+  #langSelect { max-width: 42px; }
+}
+@media (max-width: 1320px) {
+  .topbar .tl-fold2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}
+.look-strip { left: 0; right: 0; margin: 0 auto; width: max-content; transform: none; }
+.v29-look-arr { font-size: 13px; line-height: 1; }
 </style>
 </head>
 <body>
@@ -2362,7 +2442,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <button id="camACopyToBBtn" class="btn xs" title="Copier les FX de Cam A vers Cam B">FX→B</button>
           </div>
           <div class="slider-row compact">
-            <label>Zoom (50-240%)</label>
+            <label title="Zoom de 50 à 240 %">Zoom</label>
             <input type="range" id="camAZoom" min="50" max="240" value="100" />
             <output id="camAZoomOut">100%</output>
           </div>
@@ -2423,7 +2503,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <output id="camAEchoOut">0%</output>
           </div>
           <div class="ctrl-row">
-            <label style="font-size:10.5px;color:var(--ink-dim);min-width:68px">LUT Cam A</label>
+            <label style="font-size:11px;color:var(--ink-dim);min-width:68px">LUT Cam A</label>
             <select id="camALut" class="sel" style="flex:1"></select>
           </div>
         </div>
@@ -2452,7 +2532,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <button id="camBCopyToABtn" class="btn xs violet" title="Copier les FX de Cam B vers Cam A">FX → A</button>
           </div>
           <div class="slider-row compact">
-            <label>Zoom (50-240%)</label>
+            <label title="Zoom de 50 à 240 %">Zoom</label>
             <input type="range" class="violet" id="camBZoom" min="50" max="240" value="100" />
             <output id="camBZoomOut" style="color:var(--violet)">100%</output>
           </div>
@@ -2513,7 +2593,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <output id="camBEchoOut" style="color:var(--violet)">0%</output>
           </div>
           <div class="ctrl-row">
-            <label style="font-size:10.5px;color:var(--ink-dim);min-width:68px">LUT Cam B</label>
+            <label style="font-size:11px;color:var(--ink-dim);min-width:68px">LUT Cam B</label>
             <select id="camBLut" class="sel" style="flex:1"></select>
           </div>
         </div>
@@ -2620,7 +2700,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <output id="ptAudioOut" style="color:var(--gold)">100%</output>
           </div>
           <div class="ctrl-row">
-            <label style="font-size:10.5px;color:var(--ink-dim);min-width:68px">Couleur</label>
+            <label style="font-size:11px;color:var(--ink-dim);min-width:68px">Couleur</label>
             <select id="ptColorMode" class="sel" style="flex:1">
               <option value="world">Sync Palette World</option>
               <option value="prism">Arc-en-Ciel Spectral</option>
@@ -2643,7 +2723,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <span class="source-pill pill-master">TOUTE LA SCÈNE</span>
           </div>
           <div class="ctrl-row">
-            <label style="font-size:10.5px;color:var(--ink-dim);min-width:74px">Master LUT</label>
+            <label style="font-size:11px;color:var(--ink-dim);min-width:74px">Master LUT</label>
             <select id="masterLut" class="sel" style="flex:1"></select>
           </div>
           <div class="slider-row compact">
@@ -2714,12 +2794,12 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
             <output id="masterFlareOut">0%</output>
           </div>
           <div class="slider-row compact">
-            <label>💎 Crystal Prism</label>
+            <label title="Crystal Prism">💎 Prisme</label>
             <input type="range" class="violet" id="masterPrism" min="0" max="100" value="0" />
             <output id="masterPrismOut" style="color:var(--violet)">0%</output>
           </div>
           <div class="slider-row compact">
-            <label>⚡ Halftone Pop</label>
+            <label title="Halftone Pop">⚡ Halftone</label>
             <input type="range" class="gold" id="masterHalftone" min="0" max="100" value="0" />
             <output id="masterHalftoneOut" style="color:var(--gold)">0%</output>
           </div>
@@ -3127,7 +3207,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <div class="deck-box">
         <div class="deck-head">
           <span>A ↔ B &amp; FUSION CAM/EFFETS</span>
-          <label class="toggle-line" style="font-size:9.5px;gap:5px">
+          <label class="toggle-line" style="font-size:10px;gap:5px">
             <span>AUTO-BEAT CUT</span>
             <input type="checkbox" id="abAutoBeat" />
           </label>
@@ -3177,14 +3257,14 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         <div id="deckNowPlaying" style="display:none">AUCUN SON</div>
         <canvas id="miniSpectrum" width="260" height="30"></canvas>
         <div class="ctrl-row grid4" id="audioPacingBtns" style="gap:3px;grid-template-columns:repeat(5,1fr)" title="Calage global de la réactivité visuelle au son (Anti sapin de Noël)">
-          <button class="btn xs emerald" style="padding:3px 2px;font-size:8.5px" data-pacing="asmr" title="ASMR : réactions ultra lentes et douces, aucun flash">ASMR</button>
-          <button class="btn xs emerald" style="padding:3px 2px;font-size:8.5px" data-pacing="zen">ZEN</button>
-          <button class="btn xs emerald active" style="padding:3px 2px;font-size:8.5px" data-pacing="chill">CHILL</button>
-          <button class="btn xs emerald" style="padding:3px 2px;font-size:8.5px" data-pacing="groove">GROOVE</button>
-          <button class="btn xs emerald" style="padding:3px 2px;font-size:8.5px" data-pacing="club">CLUB</button>
+          <button class="btn xs emerald" style="padding:3px 2px;font-size:9px" data-pacing="asmr" title="ASMR : réactions ultra lentes et douces, aucun flash">ASMR</button>
+          <button class="btn xs emerald" style="padding:3px 2px;font-size:9px" data-pacing="zen">ZEN</button>
+          <button class="btn xs emerald active" style="padding:3px 2px;font-size:9px" data-pacing="chill">CHILL</button>
+          <button class="btn xs emerald" style="padding:3px 2px;font-size:9px" data-pacing="groove">GROOVE</button>
+          <button class="btn xs emerald" style="padding:3px 2px;font-size:9px" data-pacing="club">CLUB</button>
         </div>
         <div class="ctrl-row" style="gap:5px">
-          <span style="font:700 8.5px var(--font-mono);color:var(--emerald);white-space:nowrap">LISSAGE</span>
+          <span style="font:700 9px var(--font-mono);color:var(--emerald);white-space:nowrap">LISSAGE</span>
           <input type="range" class="emerald" id="globalAudioSmooth" min="0" max="96" value="72" title="Lissage global de la synchro audio (plus haut = plus fluide & cinéma)" />
           <button id="quickLoadAudioBtn" class="btn xs emerald">♪ SON</button>
           <button id="quickPlayAudioBtn" class="btn xs" title="Play/Pause (Espace)">▶❚❚</button>
@@ -3529,7 +3609,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <output id="editSatOut">100%</output>
         </div>
         <div class="ctrl-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--line)">
-          <span class="mod-title" style="font-size:9.5px;color:var(--gold)">✨ POST-PROD · le charme, sans en faire trop</span>
+          <span class="mod-title" style="font-size:10px;color:var(--gold)">✨ POST-PROD · le charme, sans en faire trop</span>
         </div>
         <div class="ctrl-row" style="gap:5px">
           <select id="editPost" class="sel compact" style="flex:1" title="Une finition « ciné » posée sur toute la vidéo (aperçu + export). Jamais de saturation poussée.">
@@ -3545,7 +3625,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <output id="editPostAmtOut" style="min-width:34px;font-size:10px">60%</output>
         </div>
         <div class="ctrl-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--line)">
-          <span class="mod-title" style="font-size:9.5px;color:var(--cyan)">🔤 TITRE &amp; TEXTE SUR L’EXPORT</span>
+          <span class="mod-title" style="font-size:10px;color:var(--cyan)">🔤 TITRE &amp; TEXTE SUR L’EXPORT</span>
         </div>
         <input type="text" id="editOverlayText" class="txt" placeholder="Titre / accroche export (ex: Nouveau son 🔥 · | = 2 lignes)" />
         <div class="ctrl-row" style="gap:5px">
@@ -3827,7 +3907,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         <span id="rememberWelcomeLabel">Passer directement la prochaine fois</span>
       </label>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="welcomeFooterNote" style="font-size:10.5px;opacity:0.72">100% libre · 100% privé</span>
+        <span id="welcomeFooterNote" style="font-size:11px;opacity:0.72">100% libre · 100% privé</span>
         <button type="button" id="welcomeUfoBtn" class="intro-ufo-btn" title="Soutenir ce studio gratuit · Buy Me a Coffee">
           <svg class="intro-ufo-mini" viewBox="0 0 24 16" aria-hidden="true">
             <rect x="8" y="1" width="8" height="2" fill="#d9f9ff"/>
@@ -3870,7 +3950,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
   <div class="info-dialog" style="max-width:480px;text-align:center">
     <h3 style="justify-content:center">☕ Une petite soucoupe, zéro obligation</h3>
     <img id="coffeeLogoImg" alt="3WM" style="width:76px;margin:6px auto 10px;display:block;filter:drop-shadow(0 0 12px var(--cyan))" />
-    <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;margin:0 0 14px">
+    <p style="color:var(--ink-dim);font-size:13px;line-height:1.6;margin:0 0 14px">
       <b>STELLAR STUDIO</b> est 100% gratuit, fonctionne localement dans ton navigateur et <b>n’impose aucun logo</b> sur tes créations.<br/>
       Approprie-toi l’outil librement pour tes sons, clips et réseaux ! Si ça te fait kiffer ou gagner du temps, tu peux offrir un petit café ou mettre une étoile sur GitHub ✨
     </p>
@@ -3886,7 +3966,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
 <div class="info-modal" id="guideModal" role="dialog" aria-modal="true" aria-label="Guide Rapide Stellar Studio">
   <div class="info-dialog">
     <h3>📖 GUIDE RAPIDE · STELLAR STUDIO <span class="ctrl-row" style="gap:6px"><button id="guideStartTourBtn" class="btn xs gold">✨ VISITE GUIDÉE</button><button id="closeGuideBtn" class="btn xs">✕ FERMER</button></span></h3>
-    <p class="micro-note" style="font-size:11.5px">
+    <p class="micro-note" style="font-size:12px">
       Conçu pour court-circuiter CapCut &amp; Bandicam : filme, synchronise ton son, coupe et exporte une vidéo 100% seekable prête pour TikTok, Reels, Shorts ou YouTube.
     </p>
     <div class="guide-grid">
@@ -3922,7 +4002,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
         <canvas id="qrCanvas" width="160" height="160"></canvas>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0;width:100%">
-        <div class="micro-note" style="font-size:11.5px;color:var(--ink-dim)">
+        <div class="micro-note" style="font-size:12px;color:var(--ink-dim)">
           Scanne ce <b>QR Code</b> depuis un smartphone ou une tablette (0 installation !), ou partage directement un lien qui charge <b>ton look actuel</b> (Monde 3D + Particules + Thème).
         </div>
         <input type="text" id="shareUrlInput" class="txt" placeholder="https://ton-site.com/stellar-studio/" style="width:100%" />
@@ -6748,6 +6828,288 @@ function updateAudioAnalysis(dt) {
     A.extLevel = Math.max(fftLvl, rmsLvl);
     if (A.extLevel > 0.012) AUDIO.extLastSignalAt = performance.now();
   } else A.extLevel = 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V2.12 · 🎛 AUTO-DJ 3 — THE ENGINE (the decks UI lives in initV80Ux)
+   1. A track played on the deck (MP3, WAV…) is analysed ONCE, whole, in < 1 s: onset envelope at 5 ms,
+      tempo (autocorrelation + a « danceable » prior), beat tracking by dynamic programming (follows a live
+      drummer too), a perfectly regular grid when the track is on a click, the « 1 » of the bar, then the
+      structure per bar: breaks, drops, build-ups. The DJ KNOWS what is coming → a fade ENDS on the 1.
+   2. Live sound (mic, captured tab, synth): the phase-locked TEMPO clock + a downbeat vote.
+   3. Output latency compensated, frame-exact (fires on the frame nearest the beat) + a user nudge / 8 taps.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const DJ3 = { map: null, mapKey: '', analyzing: false, err: '', clk: { at: 0, est: 0, ct: -1 }, xf: null, snap: null, snapCtx: null };
+const dj3Median = a => { const s = Array.from(a).sort((p, q) => p - q); return s.length ? s[s.length >> 1] : 0; };
+const dj3Hash = n => { const s = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return s - Math.floor(s); };
+const dj3Yield = () => new Promise(r => setTimeout(r, 0));
+async function dj3AnalyzeUrl(url) {
+  const ab = await (await fetch(url)).arrayBuffer();
+  const buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(ab);
+  await dj3Yield();
+  return dj3Analyze(buf);
+}
+async function dj3Analyze(buf) {
+  const sr = buf.sampleRate, N = buf.length;
+  const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0;
+  const hop = Math.max(1, Math.round(sr / 200)), fps = sr / hop, F = Math.floor(N / hop);
+  if (F < fps * 8) return null; // < 8 s: nothing to mix
+  // ── 1. three bands (kick < 160 Hz · full · hats > 2.5 kHz), RMS every 5 ms
+  const lo = new Float32Array(F), fu = new Float32Array(F), hi = new Float32Array(F), mi = new Float32Array(F);
+  const aL = Math.exp(-2 * Math.PI * 160 / sr), aH = Math.exp(-2 * Math.PI * 2500 / sr);
+  let yl = 0, yh = 0;
+  for (let f = 0, i = 0; f < F; f++) {
+    let sl = 0, sf = 0, sh = 0, sm = 0;
+    for (let k = 0; k < hop; k++, i++) {
+      const x = (c0[i] + c1[i]) * 0.5; yl = x + (yl - x) * aL; yh = x + (yh - x) * aH;
+      const h = x - yh, m = yh - yl; sl += yl * yl; sf += x * x; sh += h * h; sm += m * m;
+    }
+    lo[f] = Math.sqrt(sl / hop); fu[f] = Math.sqrt(sf / hop); hi[f] = Math.sqrt(sh / hop); mi[f] = Math.sqrt(sm / hop);
+  }
+  await dj3Yield();
+  // ── 2. onset envelope: rise of the log-energy above the previous 20 ms (the kick weighs most)
+  const lg = a => { const o = new Float32Array(F); for (let f = 0; f < F; f++) o[f] = Math.log(1e-4 + a[f]); return o; };
+  const Ll = lg(lo), Lf = lg(fu), Lh = lg(hi), Lm = lg(mi), raw = new Float32Array(F), kick = new Float32Array(F), body = new Float32Array(F);
+  for (let f = 4; f < F; f++) {
+    const kl = Math.max(0, Ll[f] - (Ll[f - 1] + Ll[f - 2] + Ll[f - 3] + Ll[f - 4]) * 0.25);
+    const kf = Math.max(0, Lf[f] - (Lf[f - 1] + Lf[f - 2] + Lf[f - 3] + Lf[f - 4]) * 0.25);
+    const kh = Math.max(0, Lh[f] - (Lh[f - 1] + Lh[f - 2] + Lh[f - 3] + Lh[f - 4]) * 0.25);
+    const km = Math.max(0, Lm[f] - (Lm[f - 1] + Lm[f - 2] + Lm[f - 3] + Lm[f - 4]) * 0.25); // snare / clap / voice body (160 Hz – 2.5 kHz)
+    kick[f] = kl; body[f] = kl + km * 0.8; raw[f] = kl + kf * 0.5 + kh * 0.15; // hats on the « & » must not steal the beat
+  }
+  // minus its local mean (0.5 s), normalised (std = 1)
+  const env = new Float32Array(F), W = Math.round(fps * 0.25), cs0 = new Float64Array(F + 1);
+  for (let f = 0; f < F; f++) cs0[f + 1] = cs0[f] + raw[f];
+  let sq = 0;
+  for (let f = 0; f < F; f++) { const a = Math.max(0, f - W), b = Math.min(F, f + W + 1); env[f] = Math.max(0, raw[f] - (cs0[b] - cs0[a]) / (b - a)); sq += env[f] * env[f]; }
+  const sd = Math.sqrt(sq / F) || 1; for (let f = 0; f < F; f++) env[f] /= sd;
+  await dj3Yield();
+  // ── 3. tempo: autocorrelation (90 s from the middle) + its double, a log-gaussian prior around 120 BPM
+  const lagMin = Math.floor(fps * 60 / 182), lagMax = Math.ceil(fps * 60 / 68);
+  const s0 = Math.max(0, Math.floor(F / 2 - fps * 45)), s1 = Math.min(F, s0 + Math.floor(fps * 90));
+  const ac = new Float32Array(lagMax + 3);
+  for (let lag = lagMin - 1; lag <= lagMax + 1; lag++) { let s = 0; for (let f = s0; f + lag < s1; f++) s += env[f] * env[f + lag]; ac[lag] = s / Math.max(1, s1 - s0 - lag); }
+  let best = lagMin, bs = -1;
+  for (let lag = lagMin; lag <= lagMax; lag++) {
+    const bpm = 60 * fps / lag, prior = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 120) / 0.85, 2));
+    const s = ac[lag] * prior; if (s > bs) { bs = s; best = lag; }
+  }
+  const qa = ac[best - 1], qb = ac[best], qc = ac[best + 1], qd = qa - 2 * qb + qc;
+  const P = best + (qd ? Math.max(-0.5, Math.min(0.5, 0.5 * (qa - qc) / qd)) : 0); // frames per beat
+  await dj3Yield();
+  // ── 4. beat tracking by dynamic programming: every beat = a strong onset ~1 period after the previous one
+  const sig = Math.max(1, P / 32), gk = [], gr = Math.ceil(sig * 3);
+  for (let d = -gr; d <= gr; d++) gk.push(Math.exp(-0.5 * d * d / (sig * sig)));
+  const ls = new Float32Array(F);
+  for (let f = 0; f < F; f++) { let s = 0; for (let d = -gr; d <= gr; d++) { const j = f + d; if (j >= 0 && j < F) s += env[j] * gk[d + gr]; } ls[f] = s; }
+  const w0 = Math.max(1, Math.round(P / 2)), w1 = Math.round(P * 2), pen = new Float32Array(w1 + 1);
+  for (let d = w0; d <= w1; d++) pen[d] = -100 * Math.pow(Math.log(d / P), 2);
+  const cum = new Float32Array(F), back = new Int32Array(F).fill(-1);
+  for (let f = 0; f < F; f++) {
+    let bv = -1e9, arg = -1;
+    for (let d = w0; d <= w1; d++) { const j = f - d; if (j < 0) break; const v = cum[j] + pen[d]; if (v > bv) { bv = v; arg = j; } }
+    cum[f] = ls[f] + (arg >= 0 ? bv : 0); back[f] = arg;
+  }
+  let last = F - 1;
+  { const mx = []; for (let f = 1; f < F - 1; f++) if (cum[f] > cum[f - 1] && cum[f] >= cum[f + 1]) mx.push(f);
+    const med = dj3Median(mx.map(f => cum[f])); for (let k = mx.length - 1; k >= 0; k--) if (cum[mx[k]] > 0.5 * med) { last = mx[k]; break; } }
+  const bf = []; for (let f = last; f >= 0; f = back[f]) bf.push(f); bf.reverse();
+  if (bf.length < 16) return null;
+  await dj3Yield();
+  // ── 5. the grid in seconds: one straight line when the track is on a click (sub-ms), else the tracked beats
+  const ONSET_BIAS = 0.006; // measured: the energy rise is seen ~6 ms after the attack (filters + 5 ms frames)
+  const toSec = f => (f + 0.5) / fps - ONSET_BIAS, bt = bf.map(toSec), dur = N / sr;
+  const per = []; for (let i = 1; i < bt.length; i++) per.push(bt[i] - bt[i - 1]);
+  const pMed = dj3Median(per);
+  let beats, regular = false;
+  // a straight grid fitted on the WHOLE track (period ± 2 %, step 0.03 %; phase at ¼ frame): when it scores
+  // ≥ 92 % of the tracked beats, the track is on a click → that grid is exact to the ms, no drift over 5 min
+  const lsAt = x => { const i = Math.floor(x); if (i < 0 || i >= F - 1) return 0; const u = x - i; return ls[i] * (1 - u) + ls[i + 1] * u; };
+  let gP = 0, gPh = 0, gS = -1;
+  { const Pd = pMed * fps, nB = Math.floor(F / Pd);
+    const comb = (pp, ph) => { let s = 0; for (let k = 0; ph + k * pp < F; k++) s += lsAt(ph + k * pp); return s; };
+    for (let r = -0.02; r <= 0.02 + 1e-9; r += 0.0003) {
+      const pp = Pd * (1 + r);
+      for (let ph = 0; ph < pp; ph += 1) { const s = comb(pp, ph); if (s > gS) { gS = s; gP = pp; gPh = ph; } }
+    }
+    for (let it = 0; it < 2; it++) { // refine: ¼-frame phase, then a finer period
+      for (let ph = gPh - 1; ph <= gPh + 1; ph += 0.25) { const s = comb(gP, ph); if (s > gS) { gS = s; gPh = ph; } }
+      for (let pp = gP * 0.9997; pp <= gP * 1.0003; pp += gP * 0.00003) { const s = comb(pp, gPh); if (s > gS) { gS = s; gP = pp; } }
+    }
+    gS /= Math.max(1, nB);
+    // on the beat or on the « & »? the KICKS decide (a hi-hat groove can out-score the kick in the full mix)
+    const ksd = (() => { let s = 0; for (let f = 0; f < F; f++) s += kick[f] * kick[f]; return Math.sqrt(s / F) || 1; })();
+    const kAt = x => { const i = Math.round(x); let m = 0; for (let j = i - 2; j <= i + 2; j++) if (j >= 0 && j < F) m = Math.max(m, kick[j]); return m / ksd; };
+    const kComb = ph => { let s = 0; for (let k = 0; ph + k * gP < F; k++) s += kAt(ph + k * gP); return s; };
+    const half = gPh + gP / 2 < gP ? gPh + gP / 2 : gPh - gP / 2;
+    if (kComb(half) > kComb(gPh) * 1.15) {
+      gPh = half; for (let ph = gPh - 1; ph <= gPh + 1; ph += 0.25) { const s = comb(gP, ph) / Math.max(1, nB); if (s > gS) { gS = s; gPh = ph; } }
+    }
+  }
+  await dj3Yield();
+  // fixed tempo = ≥ 70 % of the tracked beats sit within 25 ms of the fitted grid or of its « & » (after a fill the
+  // tracker may ride the off-beat hats for a while: same tempo, so still a click track)
+  const ga = (gPh + 0.5) / fps - ONSET_BIAS, gb = gP / fps, tol = Math.max(0.025, gb * 0.06);
+  const inl = bt.filter(t => { const r = 2 * (t - ga) / gb; return Math.abs(r - Math.round(r)) * gb / 2 < tol; }).length / bt.length;
+  { if (inl >= 0.7) { // fixed tempo: the fitted grid, exact to the ms over the whole track
+      regular = true; const a = ga, b = gb;
+      const first = Math.ceil(-a / b), lastI = Math.floor((dur - a) / b);
+      beats = new Float64Array(lastI - first + 1); for (let i = first; i <= lastI; i++) beats[i - first] = a + b * i;
+    } else {
+      const pre = [], post = [];
+      for (let t = bt[0] - pMed; t >= 0; t -= pMed) pre.unshift(t);
+      for (let t = bt[bt.length - 1] + pMed; t < dur; t += pMed) post.push(t);
+      beats = Float64Array.from(pre.concat(bt, post));
+    }
+  }
+  let B = beats.length; if (B < 16) return null;
+  let bpm = regular ? 60 / ((beats[B - 1] - beats[0]) / (B - 1)) : 60 / pMed;
+  const fOf = t => Math.max(0, Math.min(F - 1, Math.round((t + ONSET_BIAS) * fps - 0.5)));
+  // ── 5b. the right OCTAVE, by the kick + snare (hats excluded): a rap at 87 is not 174 (its « & » have no
+  // kick/snare), a drum & bass at 172 is not 86 (its in-between beats DO hit)
+  { const acc = t => { const f = fOf(t); let m = 0; for (let j = Math.max(0, f - 2); j <= Math.min(F - 1, f + 2); j++) m = Math.max(m, body[j]); return Math.max(0, m); };
+    if (bpm > 135) {
+      let e = 0, o = 0; for (let i = 0; i < B; i++) { if (i % 2) o += acc(beats[i]); else e += acc(beats[i]); }      if (Math.min(e, o) < 0.45 * Math.max(e, o)) { const par = e >= o ? 0 : 1; beats = beats.filter((_, i) => i % 2 === par); bpm /= 2; }
+    } else if (bpm < 100) {
+      let on = 0, mid = 0; for (let i = 0; i + 1 < B; i++) { on += acc(beats[i]); mid += acc((beats[i] + beats[i + 1]) / 2); }
+      if (mid > 0.7 * on) { const d = []; for (let i = 0; i < B; i++) { d.push(beats[i]); if (i + 1 < B) d.push((beats[i] + beats[i + 1]) / 2); } beats = Float64Array.from(d); bpm *= 2; }
+    }
+    B = beats.length;
+  }
+  // ── 6. per beat: kick accent + energy · the « 1 »: kicks vote, and the big energy changes vote ×6
+  const kB = new Float32Array(B), eB = new Float32Array(B), lB = new Float32Array(B);
+  for (let i = 0; i < B; i++) {
+    const f0 = fOf(beats[i]), f1 = i + 1 < B ? fOf(beats[i + 1]) : Math.min(F, f0 + Math.round(P));
+    let k = 0; for (let f = Math.max(0, f0 - 2); f <= Math.min(F - 1, f0 + 2); f++) k = Math.max(k, kick[f]);
+    let se = 0, sl = 0, c = 0; for (let f = f0; f < Math.max(f0 + 1, f1); f++) { se += fu[f]; sl += lo[f]; c++; }
+    kB[i] = k; eB[i] = se / c; lB[i] = sl / c;
+  }
+  const vote = [0, 0, 0, 0], kMed = dj3Median(kB) || 1;
+  for (let i = 0; i < B; i++) vote[i % 4] += Math.min(3, kB[i] / kMed);
+  for (let i = 4; i + 4 <= B; i++) {
+    let a = 0, b = 0, la = 0, lb = 0; for (let j = 0; j < 4; j++) { a += eB[i + j]; b += eB[i - 4 + j]; la += lB[i + j]; lb += lB[i - 4 + j]; }
+    const up = Math.abs(a - b) / (a + b + 1e-6) + 0.5 * Math.abs(la - lb) / (la + lb + 1e-6);
+    if (up > 0.18) vote[i % 4] += 6 * up * (B / 64);
+  }
+  const down = vote.indexOf(Math.max(...vote));
+  // ── 7. bars + structure: break (quiet / no kick), hi, drop (back with power after a break, or a big jump), build-up
+  const kMin = down > 0 ? -1 : 0, bars = [];
+  for (let k = kMin; down + 4 * k < B; k++) {
+    const b0 = down + 4 * k; let e = 0, l = 0, kk = 0, c = 0;
+    for (let i = Math.max(0, b0); i < Math.min(B, b0 + 4); i++) { e += eB[i]; l += lB[i]; kk += kB[i]; c++; }
+    bars.push({ k, b0, e: e / c, lo: l / c, kick: kk / c, cls: 'norm', drop: false, build: false, start: false });
+  }
+  const mxE = Math.max(...bars.map(b => b.e)), val = bars.filter(b => b.e > mxE * 0.08);
+  const med = dj3Median(val.map(b => b.e)) || 1e-6, medLo = dj3Median(val.map(b => b.lo)) || 1e-6, medK = dj3Median(val.map(b => b.kick)) || 1e-6;
+  // a break = the energy falls, or the KICK drops out (what a DJ listens to) while the rest does not explode
+  bars.forEach(b => { b.cls = (b.e < 0.6 * med || (b.lo < 0.42 * medLo && b.e < 0.92 * med) || (b.kick < 0.5 * medK && b.lo < 0.6 * medLo && b.e < 1.1 * med)) ? 'break' : (b.e > 1.1 * med && b.lo > 0.85 * medLo ? 'hi' : 'norm'); });
+  for (let j = 1; j + 1 < bars.length; j++) if (bars[j].cls === 'break' && bars[j - 1].cls !== 'break' && bars[j + 1].cls !== 'break') bars[j].cls = 'norm'; // 1 lone bar = a fill
+  let lastDrop = -99;
+  const mean = (j0, j1, key) => { let s = 0, c = 0; for (let j = Math.max(0, j0); j < Math.min(bars.length, j1); j++) { s += bars[j][key]; c++; } return c ? s / c : 0; };
+  for (let j = 2; j < bars.length; j++) {
+    const b = bars[j], p1 = bars[j - 1], p2 = bars[j - 2];
+    const afterBreak = b.cls !== 'break' && p1.cls === 'break' && p2.cls === 'break' && b.lo > 1.25 * p1.lo && (b.e > 1.2 * p1.e || b.kick > 3 * p1.kick);
+    const jump = j >= 4 && b.cls !== 'break' && b.e > 1.25 * p1.e && b.lo > 1.3 * p1.lo && // the jump IS on this bar
+      mean(j, j + 4, 'e') > 1.4 * mean(j - 4, j, 'e') && mean(j, j + 4, 'lo') > 1.4 * mean(j - 4, j, 'lo');
+    if ((afterBreak || jump) && j - lastDrop >= 8) {
+      b.drop = true; lastDrop = j;
+      let r = 0; for (let q = j - 1; q >= 0 && bars[q].cls === 'break'; q--) r++;
+      if (r >= 3) { bars[j - 1].build = true; bars[j - 2].build = true; }
+    }
+  }
+  for (let j = 1; j < bars.length; j++) if (bars[j].drop || (bars[j].cls === 'break') !== (bars[j - 1].cls === 'break')) bars[j].start = true;
+  return { beats, bpm, regular, down, kMin, bars, dur, drops: bars.filter(b => b.drop).length, breaks: bars.filter(b => b.start && b.cls === 'break').length };
+}
+function dj3Bar(k) { const M = DJ3.map; return M ? M.bars[k - M.kMin] || null : null; }
+// beat position (float) of a media time on the analysed grid
+function dj3BeatPos(t) {
+  const g = DJ3.map.beats, n = g.length;
+  if (t <= g[0]) return (t - g[0]) / (g[1] - g[0]);
+  if (t >= g[n - 1]) return n - 1 + (t - g[n - 1]) / (g[n - 1] - g[n - 2]);
+  let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (g[m] <= t) a = m; else b = m; }
+  return a + (t - g[a]) / (g[a + 1] - g[a]);
+}
+// smooth media clock (currentTime can be coarse): predicted by the wall clock, gently pulled to the real one
+function dj3DeckTime(now) {
+  const el = AUDIO.deckEl, C = DJ3.clk, ct = el.currentTime, rate = el.playbackRate || 1;
+  if (el.paused || !C.at) { C.at = now; C.est = ct; C.ct = ct; return ct; }
+  let est = C.est + (now - C.at) / 1000 * rate;
+  if (Math.abs(ct - est) > 0.08) est = ct; else if (ct !== C.ct) est += (ct - est) * 0.12;
+  C.at = now; C.est = est; C.ct = ct;
+  return est;
+}
+function dj3StartAnalysis(key) {
+  DJ3.analyzing = true; DJ3.map = null; DJ3.err = '';
+  const t0 = performance.now();
+  dj3AnalyzeUrl(key).then(m => { DJ3.map = m; DJ3.ms = Math.round(performance.now() - t0); if (!m) DJ3.err = 'court'; })
+    .catch(e => { DJ3.err = String((e && e.message) || e); console.warn('[auto-dj analyse]', e); })
+    .finally(() => { DJ3.mapKey = key; DJ3.analyzing = false; DJ3.clk.at = 0; if (typeof window.__dj3OnMap === 'function') window.__dj3OnMap(); });
+}
+// the frame of the OLD look, for the transitions that dissolve it
+function dj3Snap() {
+  const w = stageCanvas.width, h = stageCanvas.height;
+  if (!DJ3.snap) { DJ3.snap = document.createElement('canvas'); DJ3.snapCtx = DJ3.snap.getContext('2d', { alpha: false }); }
+  if (DJ3.snap.width !== w || DJ3.snap.height !== h) { DJ3.snap.width = w; DJ3.snap.height = h; }
+  DJ3.snapCtx.drawImage(stageCanvas, 0, 0, w, h);
+}
+// ── the transitions, drawn over the finished frame (so they are in the REC and the export too)
+function dj3Draw(ctx, w, h, now) {
+  const X = DJ3.xf; if (!X) return;
+  if (now > X.tEnd + 40) { DJ3.xf = null; return; }
+  const S = DJ3.snap, sm = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), out3 = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3);
+  const scaled = (z, a) => { if (a <= 0.003 || !X.snap) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(S, w * (1 - z) / 2, h * (1 - z) / 2, w * z, h * z); };
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (X.black && now < X.tD) { // 🕳 surprise: the screen goes black half a beat before the drop
+    const a = sm((now - (X.tD - X.P * 0.5)) / (X.P * 0.5));
+    if (a > 0) { ctx.globalAlpha = 0.94 * a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
+    ctx.restore(); return;
+  }
+  const uD = (now - X.tD) / Math.max(1, X.tEnd - X.tD); // 0 → 1 after the « 1 »
+  switch (X.style) {
+    case 'fade': { const u = (now - X.t0) / Math.max(1, X.tD - X.t0); scaled(1 + 0.03 * u, 1 - sm(u)); break; }
+    case 'dip': {
+      const a = now < X.tD ? sm((now - X.t0) / Math.max(1, X.tD - X.t0)) : 1 - sm(uD);
+      if (a > 0.003) { ctx.globalAlpha = 0.92 * a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
+      break;
+    }
+    case 'zoom': if (now >= X.tD) { const e = out3(uD); scaled(1 + 0.45 * e, 1 - e); } break;
+    case 'wipe': {
+      const u = (now - X.t0) / Math.max(1, X.tEnd - X.t0); if (u >= 1 || !X.snap) break;
+      const e = sm(u), sl = h * 0.35, x = -sl + e * (w + 2 * sl);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(w + 1, 0); ctx.lineTo(w + 1, h); ctx.lineTo(x - sl, h); ctx.closePath(); ctx.clip();
+      ctx.drawImage(S, 0, 0, w, h); ctx.restore();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, w / 520);
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - sl, h); ctx.stroke();
+      break;
+    }
+    case 'iris': {
+      if (now < X.tD || uD >= 1 || !X.snap) break;
+      const e = out3(uD), R = Math.max(0.5, Math.hypot(w, h) / 2 * e);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(w / 2, h / 2, R, 0, Math.PI * 2, true); ctx.clip('evenodd');
+      ctx.drawImage(S, 0, 0, w, h); ctx.restore();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 * (1 - e); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, w / 220);
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, R, 0, Math.PI * 2); ctx.stroke();
+      break;
+    }
+    case 'glitch': {
+      if (now < X.tD || uD >= 1 || !X.snap) break;
+      const bands = 10, bh = Math.ceil(h / bands), seed = Math.floor(now / 45);
+      for (let i = 0; i < bands; i++) {
+        if (dj3Hash(i * 31 + seed) < uD) continue;
+        const off = Math.round((dj3Hash(i * 17 + seed * 3) - 0.5) * w * 0.14 * (1 - uD));
+        ctx.drawImage(S, 0, i * bh, w, bh, off, i * bh, w, bh);
+      }
+      break;
+    }
+    case 'flash': {
+      if (now < X.tD || uD >= 1) break;
+      if (!X.black) scaled(1 + 0.3 * out3(uD), 0.55 * (1 - out3(uD)));
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.85 * Math.pow(1 - uD, 2.2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      break;
+    }
+    case 'cut': if (X.punch && now >= X.tD && uD < 1) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.28 * (1 - uD); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); } break;
+  }
+  ctx.restore();
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -10396,6 +10758,7 @@ function renderFrame(nowMs) {
 
   // Update audio & smooth orbit / pads decay
   updateAudioAnalysis(dt);
+  if (window.__dj3Tick) { try { window.__dj3Tick(nowMs, dt); } catch (e) { console.warn('[auto-dj]', e); } } // 🎛 V2.12: before the frame (a look change shows on THIS frame)
   if (STATE.master.safeMode) {
     // Anti-Epilepsy / Photosensitive Safe Mode: silky low-pass smoothing — ZERO sawtooth beat spikes or blinking!
     const lp = 1 - Math.exp(-dt * 2.2);
@@ -10503,6 +10866,8 @@ function renderFrame(nowMs) {
 
   // 3. Master GPU Post-Processing Pass (LUT, Bloom, RGB Split, Shake, VHS, Grain, Vignette, Feedback)
   applyMasterPostGPU(stageCanvas, t);
+  // 3.5 🎛 V2.12 · AUTO-DJ transitions (fondu, noir, zoom, volet, iris, glitch, flash) over the finished frame
+  if (DJ3.xf) { try { dj3Draw(stageCtx, w, h, nowMs); } catch (e) { DJ3.xf = null; console.warn('[auto-dj xf]', e); } }
 
   // 4. Lightweight UI Telemetry & VU updates (~20fps)
   renderFrame._fpsCount = (renderFrame._fpsCount || 0) + 1;
@@ -10778,7 +11143,7 @@ function renderLayerList() {
     const rng = document.createElement('input');
     rng.type = 'range'; rng.min = 0; rng.max = 100; rng.value = L.opacity;
     const out = document.createElement('output');
-    out.style.cssText = 'font:600 9.5px var(--font-mono);color:var(--gold);text-align:right';
+    out.style.cssText = 'font:600 10px var(--font-mono);color:var(--gold);text-align:right';
     out.textContent = L.opacity + '%';
     rng.onclick = e => e.stopPropagation();
     rng.oninput = () => { L.opacity = Number(rng.value); out.textContent = L.opacity + '%'; };
@@ -17064,7 +17429,7 @@ function initV75Community() {
     { name: '☁ ASMR Nuage Pastel',     world: 3, pal: 5, ptMode: 3, flare: 8, prism: 10, halftone: 0, duotone: 26, duoStyle: 1, bloom: 34, asmr: true }
   ];
   let curatedLookIdx = 0;
-  function applyCuratedSurpriseLook() {
+  function applyCuratedSurpriseLook(quiet) {
     const lk = CURATED_LOOKS[curatedLookIdx % CURATED_LOOKS.length];
     curatedLookIdx++;
     setWorldMode(lk.world, false);
@@ -17077,10 +17442,10 @@ function initV75Community() {
     STATE.master.duotone = lk.duotone; setSliderUi('masterDuotone', 'masterDuotoneOut', lk.duotone);
     STATE.master.duotoneStyle = lk.duoStyle; if ($('masterDuotoneStyle')) $('masterDuotoneStyle').value = lk.duoStyle;
     STATE.master.bloom = lk.bloom; setSliderUi('masterBloom', 'masterBloomOut', lk.bloom);
-    showToast('🎲 LOOK : ' + lk.name);
+    if (quiet !== true) showToast('🎲 LOOK : ' + lk.name); // the AUTO-DJ changes looks silently (no toast every 4 bars)
   }
   window.__v80Looks = CURATED_LOOKS;
-  window.__v80ApplyLook = idx => { curatedLookIdx = idx; applyCuratedSurpriseLook(); return idx; };
+  window.__v80ApplyLook = (idx, quiet) => { curatedLookIdx = idx; applyCuratedSurpriseLook(quiet); return idx; };
   window.__v80NextLookIdx = () => curatedLookIdx % CURATED_LOOKS.length;
   if ($('smartSurpriseBtn')) $('smartSurpriseBtn').onclick = applyCuratedSurpriseLook;
   if ($('masterSurpriseBtn')) $('masterSurpriseBtn').onclick = applyCuratedSurpriseLook;
@@ -18199,6 +18564,19 @@ function initV75Community() {
    ═══════════════════════════════════════════════════════════════════════════ */
 function initV80Ux() {
   const app = $('studioApp');
+  // V2.12 · PIXEL SHARP top bar: « 🎨 STYLE » → the label sits in a span that folds into the icon on smaller
+  // screens (CSS .tl-fold). Buttons that rewrite their text (✓ SON LIVE…) are re-folded when they go back.
+  const FOLD_IDS = ['resetAllTopBtn', 'toggleLeftBtn', 'toggleRightBtn', 'openStyleBtn', 'quickCamMicBtn', 'quickDawAudioBtn'];
+  const foldTop = (b, cls) => {
+    if (!b || b.querySelector('.' + cls)) return;
+    const m = b.textContent.trim().match(/^(\S+)\s+(.+)$/); if (!m || m[1] === '✓') return;
+    if (!b.title) b.title = m[2];
+    const s = document.createElement('span'); s.className = cls; s.textContent = m[2];
+    b.replaceChildren(m[1] + ' ', s); // same textContent as before (« 🎨 STYLE »)
+  };
+  const foldWatch = (b, cls) => { if (!b) return; foldTop(b, cls); new MutationObserver(() => foldTop(b, cls)).observe(b, { childList: true }); };
+  FOLD_IDS.forEach(id => foldWatch($(id), 'tl-fold'));
+  document.querySelectorAll('.topbar .mode-switch button').forEach(b => foldWatch(b, 'tl-fold2')); // 🌱 / 🎛 on small laptops
   const PHONE_MQ = window.matchMedia ? window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (max-width: 1100px)') : null;
   const isPhone = () => PHONE_MQ ? PHONE_MQ.matches : window.innerWidth <= 760;
   const V80_KEY = 't3wm_v80_ux';
@@ -18310,10 +18688,7 @@ function initV80Ux() {
     };
     window.__v80AsmrOn = () => !!asmrSaved;
 
-    // V2.11 · AUTO-DJ that READS the track (MUSIC): 🔥 DROP → instant cut to a punchy look, exactly on the drop ·
-    // 🌙 BREAK → a soft look while the music breathes · otherwise a new look every 4 bars (16 beats on the tempo
-    // grid, counted FROM the last drop so the changes land on the phrases), never two changes < 6 s apart.
-    let djOn = false, djLastAt = 0, djBag = {}, djPhrases = 0;
+    // AUTO-DJ look picker: a shuffle bag per energy (soft / mid / hi), every look plays once before any repeats
     const djPick = en => {
       const asmr = !!asmrSaved;
       const all = looks.map((l, i) => i).filter(i => !!looks[i].asmr === asmr);
@@ -18326,43 +18701,315 @@ function initV80Ux() {
       let next = bag.shift(); if (next === cur && bag.length) { bag.push(next); next = bag.shift(); }
       return next;
     };
-    const djApply = (en, why) => {
-      const now = performance.now();
-      if (now - djLastAt < (why === 'drop' ? 900 : why === 'break' ? 2500 : 6000)) return false; // the DROP always wins (it's the show)
-      djLastAt = now;
-      const next = djPick(en);
-      window.__v80ApplyLook(next);
+    // ═══ V2.12 · 🎛 AUTO-DJ 3 — the decks: 4 modes, the change planned 1 bar ahead and landed ON the « 1 »,
+    // transitions sized in BEATS (so they breathe with the tempo), surprises. Engine: DJ3 / dj3Draw (global).
+    const DJ_KEY = 't3wm_dj3';
+    const DJS = Object.assign({ mode: 'auto', every: 0, xf: 'auto', nudge: 0, surp: true }, (() => { try { return JSON.parse(localStorage.getItem(DJ_KEY) || '{}'); } catch (_) { return {}; } })());
+    const djSave = () => { try { localStorage.setItem(DJ_KEY, JSON.stringify(DJS)); } catch (_) {} };
+    // [style, beats BEFORE the 1, beats AFTER the 1] — fondu & volet start early so the new look is complete ON the 1
+    const DJ_MODES = {
+      doux: { ic: '🌊', name: 'DOUX', every: 8, phrase: [['fade', 4, 0], ['dip', 2, 2]], drop: ['fade', 2, 0], brk: ['fade', 4, 0], fill: 0, calm: true,
+        d: 'Fondus longs toutes les 8 mesures, zéro flash. Chill, pop douce, acoustique.' },
+      auto: { ic: '🎯', name: 'AUTO', every: 4, phrase: [['fade', 2, 0], ['wipe', 1, 1], ['zoom', 0, 1], ['iris', 0, 1.5]], drop: ['flash', 0, 1], brk: ['dip', 2, 2], fill: 1,
+        d: 'Toutes les 4 mesures, pile sur le 1. Drop = lumière, break = passage au noir.' },
+      club: { ic: '⚡', name: 'CLUB', every: 4, hiEvery: 2, phrase: [['cut', 0, 0.5], ['glitch', 0, 0.5], ['zoom', 0, 0.75], ['flash', 0, 0.75]], drop: ['flash', 0, 1], brk: ['fade', 1, 0], fill: 2,
+        d: 'Cuts et glitchs secs, toutes les 2 mesures quand ça tape, fills avant chaque changement.' },
+      cine: { ic: '🎬', name: 'CINÉ', every: 8, phrase: [['dip', 2, 2], ['wipe', 2, 2], ['fade', 4, 0]], drop: ['iris', 0, 2], brk: ['dip', 2, 3], fill: 0, calm: true,
+        d: 'Passages au noir, volets et iris lents toutes les 8 mesures. Clip posé, ballade.' }
+    };
+    const XF_DEF = { fade: ['fade', 2, 0], dip: ['dip', 2, 2], zoom: ['zoom', 0, 1], wipe: ['wipe', 1, 1], iris: ['iris', 0, 1.5], glitch: ['glitch', 0, 0.5], cut: ['cut', 0, 0.5] };
+    const XF_NAME = { auto: 'AUTO', fade: 'FONDU', dip: 'NOIR', zoom: 'ZOOM', wipe: 'VOLET', iris: 'IRIS', glitch: 'GLITCH', cut: 'CUT', flash: 'LUMIÈRE' };
+    const SNAP_STYLES = { fade: 1, wipe: 1, zoom: 1, iris: 1, glitch: 1, flash: 1 }, SWITCH_AT_START = { fade: 1, wipe: 1 };
+    let djOn = false, djBag = {};
+    const RT = { lastBi: null, plan: null, src: 'none', pos: 0, P: 500, bar: 0, inBar: 0, anchorBar: 0, lastChangeBar: -99, lastChangeAt: 0,
+      lastStyle: '', rafale: 0, lastRafale: -99, liveDown: 0, liveAcc: [0, 0, 0, 0], beatE: [], taps: [], changes: 0 };
+    dj.innerHTML = '<i style="background:conic-gradient(#ff2d55,#ffd166,#38f2ff,#b46bff,#ff2d55)"></i>🎛 AUTO-DJ<em class="dj-mode"></em><span class="dj-dots" aria-hidden="true"><b></b><b></b><b></b><b></b></span>';
+    dj.title = 'AUTO-DJ : il change de look pile sur le 1 de la mesure, au rythme de ton morceau. Clic = ON/OFF · ▾ = modes, transitions, calage.';
+    const djMenuBtn = document.createElement('button');
+    djMenuBtn.type = 'button'; djMenuBtn.className = 'look-chip look-djmenu'; djMenuBtn.textContent = '▾';
+    djMenuBtn.title = 'Réglages AUTO-DJ : mode, rythme, transitions, calage'; djMenuBtn.setAttribute('aria-label', 'Réglages AUTO-DJ');
+    dj.after(djMenuBtn);
+    const djDots = [...dj.querySelectorAll('.dj-dots b')];
+    const djShowMode = () => { const M = DJ_MODES[DJS.mode] || DJ_MODES.auto; dj.querySelector('.dj-mode').textContent = M.ic; };
+    djShowMode();
+    const djStyle = (why, sec) => {
+      const M = DJ_MODES[DJS.mode] || DJ_MODES.auto;
+      let s;
+      if (asmrSaved) s = ['fade', 4, 0];
+      else if (why === 'rafale') s = dj3Hash(RT.changes) < 0.5 ? ['cut', 0, 0.5] : ['zoom', 0, 0.75];
+      else if (DJS.xf !== 'auto' && XF_DEF[DJS.xf]) s = XF_DEF[DJS.xf];
+      else if (why === 'drop') s = M.drop; else if (why === 'break') s = M.brk;
+      else { const pool = M.phrase.filter(p => p[0] !== RT.lastStyle); s = (pool.length ? pool : M.phrase)[Math.floor(Math.random() * (pool.length || M.phrase.length))]; }
+      s = s.slice();
+      if (STATE.master.safeMode) { // 🛡 photosensitive-safe: no white light, no glitch
+        if (s[0] === 'flash') s = ['iris', 0, Math.max(1, s[2])]; else if (s[0] === 'glitch') s = ['fade', 1, 0];
+      }
+      RT.lastStyle = s[0];
+      return s;
+    };
+    const djEnergy = (why, sec) => {
+      let en = why === 'drop' ? 'hi' : why === 'break' || sec === 'break' ? 'soft' : sec === 'hi' ? 'hi' : 'mid';
+      if ((DJ_MODES[DJS.mode] || {}).calm && en === 'hi') en = 'mid';
+      return en;
+    };
+    // plan a change for the downbeat D (beat index) of bar k — decided one bar ahead
+    const djPlan = (k, D, why, sec, src) => {
+      const st = djStyle(why, sec);
+      const p = { k, D, why, sec, style: st[0], pre: Math.min(4, st[1]), post: st[2], en: djEnergy(why, sec), started: false, switched: false, fill: 0, black: false };
+      const M = DJ_MODES[DJS.mode] || DJ_MODES.auto, fx = DJS.surp && !STATE.master.safeMode && !asmrSaved;
+      if (fx && why === 'phrase') p.fill = M.fill;
+      if (fx && why === 'drop' && src === 'map' && (p.style === 'flash' || p.style === 'iris')) p.black = true; // 🕳 black half a beat before the drop
+      if (fx && why === 'phrase' && !M.calm && sec === 'hi' && k - RT.lastRafale >= 16 && Math.random() < 0.22) { RT.rafale = 3; RT.lastRafale = k; p.why = 'rafale'; } // 🎰 3 more looks, 1 per bar
+      RT.plan = p;
+    };
+    const djWhyNext = (k, src) => { // what happens on bar k? (drop / break / phrase / nothing)
+      const M = DJ_MODES[DJS.mode] || DJ_MODES.auto;
+      let why = null, sec = 'norm';
+      if (src === 'map') {
+        const b = dj3Bar(k), pb = dj3Bar(k - 1);
+        sec = b ? b.cls : 'norm';
+        if (b && b.start) RT.anchorBar = k; // phrases are counted from the start of each section
+        if (b && b.drop && !asmrSaved) why = 'drop';
+        else if (b && b.cls === 'break' && pb && pb.cls !== 'break') why = 'break';
+      } else sec = MUSIC.section === 'break' ? 'break' : MUSIC.section === 'drop' ? 'hi' : 'norm';
+      let every = asmrSaved ? 8 : (DJS.every || ((M.hiEvery && sec === 'hi') ? M.hiEvery : M.every));
+      if (STATE.master.safeMode) every = Math.max(every, 2);
+      if (!why) {
+        if (RT.rafale > 0 && sec !== 'break') { RT.rafale--; why = 'rafale'; }
+        else if (k - RT.lastChangeBar >= every && (((k - RT.anchorBar) % every) + every) % every === 0) why = 'phrase';
+        else if (k - RT.lastChangeBar >= every * 2) why = 'phrase'; // never stuck on one look
+      }
+      return why ? [why, sec] : null;
+    };
+    const djBadge = why => { dj.dataset.why = why; dj.classList.remove('dj-hit'); void dj.offsetWidth; dj.classList.add('dj-hit'); };
+    const djSwitch = (p, now) => {
+      if (SNAP_STYLES[p.style]) dj3Snap();
+      const next = djPick(p.en);
+      window.__v80ApplyLook(next, true);
       strip.querySelectorAll('.look-chip[data-look]').forEach(x => x.classList.toggle('active', +x.dataset.look === next));
       UX.lookPicked = true;
-      dj.dataset.why = why;
-      dj.classList.remove('dj-hit'); void dj.offsetWidth; dj.classList.add('dj-hit');
-      if (why === 'drop' && !STATE.master.safeMode && !asmrSaved) STATE.audio.hit = Math.max(STATE.audio.hit || 0, 1); // the drop punches the visuals too
-      return true;
+      p.switched = true; RT.lastChangeBar = p.k == null ? RT.bar : p.k; RT.lastChangeAt = now; RT.changes++;
+      (DJ3.log || (DJ3.log = [])).push({ at: Math.round(now), pos: +RT.pos.toFixed(3), why: p.why, style: p.style, src: RT.src }); if (DJ3.log.length > 40) DJ3.log.shift();
+      if (DJ3.xf) DJ3.xf.snap = !!SNAP_STYLES[p.style];
+      if (p.why !== 'phrase') djBadge(p.why);
+      if (p.why === 'drop' && DJS.surp && !STATE.master.safeMode && !asmrSaved) { // 🔥 the drop combo
+        STATE.audio.hit = Math.max(STATE.audio.hit || 0, 1);
+        STATE.pads.nova = Math.max(STATE.pads.nova || 0, 0.9);
+        if (DJS.mode === 'club') STATE.pads.kaleido = Math.max(STATE.pads.kaleido || 0, 0.6);
+      }
     };
-    MUSIC.on('drop', () => { if (djOn && !asmrSaved) { djPhrases = 0; djApply('hi', 'drop'); } });
-    MUSIC.on('break', () => { if (djOn) djApply(asmrSaved ? 'any' : 'soft', 'break'); });
-    MUSIC.on('phrase', () => {
+    // run the planned change: start the pre-roll in BEATS, then everything in ms (smooth even if the tempo wobbles)
+    const djRun = (now, pos, P) => {
+      const p = RT.plan; if (!p) return;
+      if (p.D == null) p.D = pos + p.pre; // a change asked « now » (DJ on, no tempo yet): its fade starts this frame
+      if (!p.started) {
+        const lead = p.pre + (p.black ? 0.5 : 0);
+        if (pos + 8 / P < p.D - lead) return;
+        p.started = true;
+        const tD = now + Math.max(0, p.D - pos) * P;
+        DJ3.xf = { style: p.style, t0: now, tD, tEnd: tD + p.post * P, P, black: p.black, punch: p.style === 'cut' && DJS.mode === 'club' && !STATE.master.safeMode, snap: false };
+        if (SWITCH_AT_START[p.style]) djSwitch(p, now);
+        p.tD = tD;
+      }
+      if (!p.switched && now + 8 >= p.tD) djSwitch(p, now);
+      if (p.switched && (!DJ3.xf || now >= DJ3.xf.tEnd)) RT.plan = null;
+    };
+    // every beat of the grid: dots, live downbeat vote, plan the next bar, fills & build-ups
+    const djBeat = (b, down, src) => {
+      const rel = b - down, bar = Math.floor(rel / 4), inBar = ((rel % 4) + 4) % 4;
+      RT.bar = bar; RT.inBar = inBar;
+      djDots.forEach((d, i) => d.classList.toggle('on', i === inBar));
+      if (src === 'live') { // the « 1 » of a live track: the beat whose energy jumps, and the drops, vote
+        const e = MUSIC.fast || 0, h = RT.beatE; h.push(e); if (h.length > 8) h.shift();
+        const prev = h.length > 4 ? (h[h.length - 5] + h[h.length - 4] + h[h.length - 3] + h[h.length - 2]) / 4 : 0;
+        const mod = ((b % 4) + 4) % 4;
+        RT.liveAcc = RT.liveAcc.map(v => v * 0.985);
+        if (prev > 0 && e > prev * 1.3) RT.liveAcc[mod] += Math.min(3, e / prev - 1) * 2;
+        if (inBar === 3) { const m = RT.liveAcc.indexOf(Math.max(...RT.liveAcc)); if (RT.liveAcc[m] > 1.5 && RT.liveAcc[m] > 1.25 * RT.liveAcc[RT.liveDown]) RT.liveDown = m; }
+      }
+      if (inBar === 0 && (!RT.plan || RT.plan.switched)) { const w = djWhyNext(bar + 1, src); if (w) djPlan(bar + 1, b + 4, w[0], w[1], src); }
+      const fx = DJS.surp && !STATE.master.safeMode && !asmrSaved;
+      const p = RT.plan;
+      if (fx && p && !p.started && p.fill && (p.why === 'phrase' || p.why === 'rafale')) { // 🥁 fill: zoom hits on the last beats
+        const left = p.D - b, lv = p.fill === 2 ? [0, 0.5, 0.36, 0.26, 0.18][left] : [0, 0.3, 0.18][left];
+        if (lv) STATE.pads.zoom = Math.max(STATE.pads.zoom || 0, lv);
+      }
+      if (fx && src === 'map') { const cb = dj3Bar(bar); if (cb && cb.build) { // 📈 build-up: the tension rises beat after beat
+        const nb = dj3Bar(bar + 1), step = (nb && nb.build ? 0 : 4) + inBar;
+        STATE.pads.zoom = Math.max(STATE.pads.zoom || 0, 0.08 + step * 0.05);
+      } }
+    };
+    const djTick = now => {
       if (!djOn) return;
-      djPhrases++;
-      if (asmrSaved && djPhrases % 2) return; // ASMR: every 8 bars
-      djApply(MUSIC.section === 'break' ? 'soft' : MUSIC.section === 'drop' ? 'hi' : 'mid', 'phrase');
+      const el = AUDIO.deckEl, deckOn = !!(AUDIO.deckLoaded && el && !el.paused && !el.ended);
+      const key = deckOn ? (el.currentSrc || el.src) : '';
+      if (deckOn && key && key !== DJ3.mapKey && !DJ3.analyzing) {
+        // a 1-hour mix would need ~600 MB to decode: past 15 min the DJ simply listens live
+        if (el.duration > 900) { DJ3.mapKey = key; DJ3.map = null; DJ3.err = 'long'; } else dj3StartAnalysis(key);
+      }
+      const lat = AUDIO.ctx ? (AUDIO.ctx.outputLatency || 0) + (AUDIO.ctx.baseLatency || 0) : 0;
+      let src = 'none', pos, P = 500, down = 0;
+      if (deckOn && DJ3.map && DJ3.mapKey === key) {
+        // what you HEAR when this frame is SEEN: media time − output latency + ~1 frame + your nudge
+        const t = dj3DeckTime(now) - lat + 0.02 + DJS.nudge / 1000;
+        pos = dj3BeatPos(t); src = 'map'; down = DJ3.map.down;
+        const i = Math.max(0, Math.min(DJ3.map.beats.length - 2, Math.floor(pos)));
+        P = (DJ3.map.beats[i + 1] - DJ3.map.beats[i]) * 1000 / (el.playbackRate || 1);
+      } else if (TEMPO.period && TEMPO.conf > 0.3 && now - (AUDIO.lastBeatAt || 0) < 4000) {
+        // live: onsets are seen ~15 ms late + the capture path; a played deck is heard « lat » later
+        const lead = 30 + (AUDIO.extStream ? 30 : 0) - (deckOn ? lat * 1000 : 0);
+        pos = (now + lead + DJS.nudge - TEMPO.phase0) / TEMPO.period; src = 'live'; P = TEMPO.period; down = RT.liveDown;
+      } else pos = now / 500;
+      const dropStale = () => { if (RT.plan && !RT.plan.started && RT.plan.D != null && !RT.plan.now) RT.plan = null; }; // a plan on the OLD grid
+      if (src !== RT.src) { RT.src = src; RT.lastBi = null; dropStale(); }
+      RT.pos = pos; RT.P = P;
+      if (src === 'none') { // no tempo yet: a calm change every ~8 s while there is sound
+        djDots.forEach(d => d.classList.remove('on'));
+        const M = DJ_MODES[DJS.mode] || DJ_MODES.auto, gap = (DJS.every || M.every) * 2000;
+        if (!RT.plan && (STATE.audio.energy || 0) > 0.02 && now - RT.lastChangeAt > gap) RT.plan = { k: null, D: null, why: 'phrase', style: 'fade', pre: 2, post: 0, en: djEnergy('phrase', 'norm'), started: false, switched: false };
+        djRun(now, pos, P); return;
+      }
+      const bi = Math.floor(pos + 8 / P); // fires on the frame NEAREST the beat (± half a frame)
+      if (RT.lastBi == null || bi < RT.lastBi - 2 || bi > RT.lastBi + 8) { // start / seek / tempo jump: re-anchor
+        RT.lastBi = bi; dropStale();
+        RT.anchorBar = Math.floor((bi - down) / 4) + 1;
+        if (src === 'map') { for (let k = RT.anchorBar; k > RT.anchorBar - 64; k--) { const b = dj3Bar(k); if (b && b.start) { RT.anchorBar = k; break; } } if (!dj3Bar(RT.anchorBar - 1)) RT.anchorBar = 0; }
+      } else if (bi > RT.lastBi) { for (let b = RT.lastBi + 1; b <= bi; b++) djBeat(b, down, src); RT.lastBi = bi; }
+      djRun(now, pos, P);
+    };
+    window.__dj3Tick = djTick;
+    // live sound only (a track on the deck is analysed: its drops are KNOWN in advance)
+    MUSIC.on('drop', () => {
+      if (!djOn || RT.src === 'map' || asmrSaved) return;
+      const b = Math.round(RT.pos); RT.liveDown = ((b % 4) + 4) % 4; RT.liveAcc[RT.liveDown] += 6; // the drop IS a « 1 »
+      RT.anchorBar = Math.floor((b - RT.liveDown) / 4); RT.lastBi = Math.floor(RT.pos + 8 / RT.P);
+      if (RT.plan && RT.plan.started && !RT.plan.switched) return;
+      djPlan(RT.anchorBar, null, 'drop', 'hi', RT.src); RT.plan.now = true; // D = now + its pre-roll
+    });
+    MUSIC.on('break', () => {
+      if (!djOn || RT.src === 'map' || (RT.plan && RT.plan.started && !RT.plan.switched)) return;
+      const st = djStyle('break', 'break');
+      RT.plan = { k: RT.bar, D: null, now: true, why: 'break', sec: 'break', style: st[0], pre: Math.max(1, st[1]), post: st[2], en: djEnergy('break', 'break'), started: false, switched: false };
     });
     window.__v211DjOn = () => djOn;
     window.__v211DjStop = () => { if (djOn) dj.click(); };
+    window.__dj3OnMap = () => {
+      if (!djOn) return;
+      const M = DJ3.map;
+      if (M) showToast(`🎛 Morceau analysé : ${M.bpm.toFixed(1)} BPM${M.regular ? ' · grille fixe' : ''} · ${M.drops} drop${M.drops > 1 ? 's' : ''} repéré${M.drops > 1 ? 's' : ''} · l’AUTO-DJ change pile sur le 1`);
+      djPanelSync();
+    };
+    const djSetOn = on => {
+      djOn = on; dj.classList.toggle('active', on); djMenuBtn.classList.toggle('active', on);
+      RT.lastBi = null; RT.plan = null; RT.rafale = 0; RT.lastChangeBar = -99; RT.liveAcc = [0, 0, 0, 0]; DJ3.xf = null; DJ3.clk.at = 0; djBag = {};
+      djDots.forEach(d => d.classList.remove('on'));
+      if (on) { // instant feedback: a soft fade to a new look over 2 beats
+        RT.plan = { k: null, D: null, now: true, why: 'phrase', style: 'fade', pre: 2, post: 0, en: djEnergy('phrase', 'norm'), started: false, switched: false };
+        RT.lastChangeAt = performance.now();
+      }
+      djPanelSync();
+    };
     dj.onclick = () => {
-      djOn = !djOn; dj.classList.toggle('active', djOn);
+      djSetOn(!djOn);
       if (!djOn) { showToast('🎛 AUTO-DJ coupé'); return; }
       const hasSound = !!(AUDIO.micStream || AUDIO.extStream || AUDIO.deckLoaded || AUDIO.synthOn);
-      showToast(hasSound ? '🎛 AUTO-DJ : il écoute ton morceau · 🔥 drop = look qui claque · 🌙 break = look doux · sinon toutes les 4 mesures' : '🎛 AUTO-DJ armé — branche un son (ou la Démo) pour qu’il suive le morceau');
-      djLastAt = 0; djPhrases = 0; djBag = {};
+      const M = DJ_MODES[DJS.mode] || DJ_MODES.auto;
+      showToast(hasSound ? `🎛 AUTO-DJ ${M.ic} ${M.name} : ${M.d} (▾ pour régler)` : '🎛 AUTO-DJ armé — lance un son (MP3, Démo, micro…) pour qu’il se cale dessus');
     };
+    // ── the DJ panel (▾): mode · rhythm · transitions · sync nudge + TAP calibration · surprises
+    let djPop = null, djPopTimer = 0;
+    const seg = (k, items) => `<div class="dj3-seg" data-k="${k}">${items.map(([v, t, tip]) => `<button type="button" data-v="${v}"${tip ? ` title="${tip}"` : ''}>${t}</button>`).join('')}</div>`;
+    const djPanelSync = () => {
+      if (!djPop) return;
+      djPop.querySelector('.dj3-onoff').textContent = djOn ? 'ON' : 'OFF';
+      djPop.querySelector('.dj3-onoff').classList.toggle('on', djOn);
+      djPop.querySelectorAll('.dj3-seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(DJS[s.dataset.k]) === b.dataset.v)));
+      djPop.querySelector('.dj3-hint').textContent = (DJ_MODES[DJS.mode] || DJ_MODES.auto).d;
+      djPop.querySelector('.dj3-nudge').textContent = (DJS.nudge > 0 ? '+' : '') + DJS.nudge + ' ms';
+      djPop.querySelector('.dj3-surp').checked = !!DJS.surp;
+      djPanelLive();
+    };
+    const djPanelLive = () => {
+      if (!djPop) return;
+      const el = AUDIO.deckEl, deckOn = !!(AUDIO.deckLoaded && el && !el.paused);
+      let led = 'off', txt;
+      if (DJ3.analyzing) { led = 'wait'; txt = 'Analyse du morceau en cours…'; }
+      else if (RT.src === 'map' && DJ3.map) { led = 'ok'; const M = DJ3.map; txt = `Morceau analysé · ${M.bpm.toFixed(1)} BPM · ${M.regular ? 'grille fixe' : 'tempo suivi'} · ${M.drops} drop${M.drops > 1 ? 's' : ''}`; }
+      else if (RT.src === 'live') { led = TEMPO.conf > 0.55 ? 'ok' : 'wait'; txt = `${DJ3.err === 'long' ? 'Long mix · ' : ''}Écoute en direct ·${Math.round(TEMPO.bpm)} BPM · calage ${Math.round(Math.min(1, TEMPO.conf) * 100)} %`; }
+      else txt = deckOn ? 'J’écoute… (le tempo arrive)' : 'Lance un son : MP3, Démo, micro…';
+      djPop.querySelector('.dj3-led').dataset.s = led;
+      djPop.querySelector('.dj3-srctxt').textContent = txt;
+      djPop.querySelectorAll('.dj3-dots b').forEach((d, i) => d.classList.toggle('on', djOn && RT.src !== 'none' && i === RT.inBar));
+      const p = RT.plan, nx = djPop.querySelector('.dj3-next');
+      if (!djOn) nx.textContent = 'AUTO-DJ coupé';
+      else if (p && !p.switched && p.D != null && RT.src !== 'none') { const left = Math.max(0, Math.ceil(p.D - RT.pos)); nx.textContent = `▸ ${XF_NAME[p.style] || p.style}${p.why === 'drop' ? ' · DROP' : p.why === 'break' ? ' · BREAK' : p.why === 'rafale' ? ' · RAFALE' : ''} dans ${left} temps`; }
+      else nx.textContent = RT.src === 'none' ? '' : `mesure ${RT.bar - RT.anchorBar + 1} de la phrase`;
+    };
+    const djClosePop = () => { if (!djPop) return; djPop.remove(); djPop = null; clearInterval(djPopTimer); removeEventListener('pointerdown', djOutside, true); removeEventListener('keydown', djEsc, true); djMenuBtn.setAttribute('aria-expanded', 'false'); };
+    const djOutside = e => { if (djPop && !djPop.contains(e.target) && e.target !== djMenuBtn) djClosePop(); };
+    const djEsc = e => { if (e.key === 'Escape') djClosePop(); };
+    const djOpenPop = () => {
+      if (djPop) { djClosePop(); return; }
+      djPop = document.createElement('div');
+      djPop.className = 'dj3-pop'; djPop.setAttribute('role', 'dialog'); djPop.setAttribute('aria-label', 'Réglages AUTO-DJ');
+      djPop.innerHTML = `
+        <div class="dj3-head"><b>🎛 AUTO-DJ</b><button type="button" class="dj3-onoff">OFF</button><button type="button" class="dj3-x" aria-label="Fermer">✕</button></div>
+        <div class="dj3-src"><span class="dj3-led"></span><span class="dj3-srctxt"></span></div>
+        <div class="dj3-beat"><span class="dj3-dots"><b></b><b></b><b></b><b></b></span><span class="dj3-next"></span></div>
+        <div class="dj3-lbl">Mode</div>
+        ${seg('mode', Object.entries(DJ_MODES).map(([k, m]) => [k, `${m.ic} ${m.name}`]))}
+        <div class="dj3-hint"></div>
+        <div class="dj3-lbl">Change toutes les… <small>mesures</small></div>
+        ${seg('every', [['0', 'AUTO'], ['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']])}
+        <div class="dj3-lbl">Transitions</div>
+        ${seg('xf', Object.keys(XF_NAME).filter(k => k !== 'flash').map(k => [k, XF_NAME[k]]))}
+        <div class="dj3-lbl">Calage <small>si les changements arrivent trop tôt / trop tard</small></div>
+        <div class="dj3-row"><button type="button" class="dj3-n" data-n="-10" aria-label="Plus tôt">−</button><output class="dj3-nudge">0 ms</output><button type="button" class="dj3-n" data-n="10" aria-label="Plus tard">+</button><button type="button" class="dj3-tap" title="Tape ce bouton 8 fois pile sur le temps : le calage se règle tout seul">👆 TAP ×8</button><button type="button" class="dj3-n0" title="Calage à zéro">0</button></div>
+        <label class="dj3-chk"><input type="checkbox" class="dj3-surp"> Surprises <small>fills, noir avant le drop, rafales, montée</small></label>`;
+      document.body.appendChild(djPop);
+      const r = djMenuBtn.getBoundingClientRect(), pw = djPop.offsetWidth, ph = djPop.offsetHeight;
+      djPop.style.left = Math.round(Math.max(8, Math.min(innerWidth - pw - 8, r.right - pw))) + 'px';
+      djPop.style.top = Math.round(r.top - ph - 10 >= 8 ? r.top - ph - 10 : Math.min(innerHeight - ph - 8, r.bottom + 10)) + 'px';
+      djPop.querySelector('.dj3-x').onclick = djClosePop;
+      djPop.querySelector('.dj3-onoff').onclick = () => dj.click();
+      djPop.querySelectorAll('.dj3-seg').forEach(s => s.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const k = s.dataset.k; DJS[k] = k === 'every' ? +b.dataset.v : b.dataset.v; djSave();
+        if (k === 'mode') djShowMode();
+        if (RT.plan && !RT.plan.started) RT.plan = null; // re-plan with the new settings on the next bar
+        djPanelSync();
+      });
+      djPop.querySelectorAll('.dj3-n').forEach(b => b.onclick = () => { DJS.nudge = Math.max(-300, Math.min(300, DJS.nudge + +b.dataset.n)); djSave(); djPanelSync(); });
+      djPop.querySelector('.dj3-n0').onclick = () => { DJS.nudge = 0; djSave(); djPanelSync(); };
+      djPop.querySelector('.dj3-surp').onchange = e => { DJS.surp = e.target.checked; djSave(); };
+      const tap = djPop.querySelector('.dj3-tap');
+      tap.onpointerdown = e => {
+        e.preventDefault();
+        if (!djOn || RT.src === 'none') { showToast('👆 Lance l’AUTO-DJ sur un son qui joue, puis tape sur le temps'); return; }
+        const now = performance.now(), T = RT.taps;
+        if (T.length && now - T[T.length - 1].at > 2500) T.length = 0;
+        T.push({ at: now, off: (RT.pos - Math.round(RT.pos)) * RT.P + 25 }); // + 25 ms: we all tap a little early
+        tap.textContent = T.length < 8 ? `👆 ${T.length}/8` : '👆 TAP ×8';
+        if (T.length >= 8) {
+          const off = dj3Median(T.map(x => x.off)); T.length = 0;
+          DJS.nudge = Math.max(-300, Math.min(300, Math.round(DJS.nudge - off))); djSave(); djPanelSync();
+          showToast(`👆 Calé à l’oreille : ${DJS.nudge > 0 ? '+' : ''}${DJS.nudge} ms`);
+        }
+      };
+      djMenuBtn.setAttribute('aria-expanded', 'true');
+      djPanelSync();
+      djPopTimer = setInterval(djPanelLive, 120);
+      setTimeout(() => { addEventListener('pointerdown', djOutside, true); addEventListener('keydown', djEsc, true); }, 0);
+    };
+    djMenuBtn.onclick = djOpenPop;
+    dj.oncontextmenu = e => { e.preventDefault(); djOpenPop(); };
     // ↺ V2 · RESET : tout le rendu revient à zéro (looks, scène, ASMR, AUTO-DJ, effets) en 1 tap
     const resetChip = document.createElement('button');
     resetChip.type = 'button'; resetChip.className = 'look-chip look-reset';
     resetChip.innerHTML = '↺ RESET';
     resetChip.title = 'Remettre le rendu à zéro (looks, scène, ASMR, AUTO-DJ, effets). Tes textes, médias et ta caméra restent.';
     resetChip.onclick = () => {
-      if (djOn) { djOn = false; dj.classList.remove('active'); }
+      if (djOn) djSetOn(false);
       if (asmrSaved) { asmrSaved = null; asmrChip.classList.remove('active'); window.__v80Pacing && window.__v80Pacing('chill', false); }
       preLookSnap = null;
       applyLookSnap(window.__v2Snap && window.__v2Snap.def, '↺ RESET · rendu remis à zéro (tes textes et ta caméra sont gardés)');
@@ -19618,13 +20265,13 @@ function v28BuildHome() {
 .mh-sw.on{border-color:#ffbe55;box-shadow:0 0 0 2px #ffbe55}
 .mh-right input[type=text]{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:10px;color:#fff;padding:8px;font:700 13px var(--font-ui,system-ui)}
 .mh-go{width:100%;margin-top:12px;background:linear-gradient(90deg,#ffbe55,#ff4fd8);border:none;color:#140b22;font:900 13px var(--font-ui,system-ui);border-radius:12px;padding:11px;cursor:pointer}
-.mh-note{font-size:10.5px;color:#8f83ad;margin-top:8px}
-.tipday{position:fixed;left:14px;bottom:86px;z-index:900;display:flex;gap:10px;align-items:center;max-width:min(430px,calc(100vw - 28px));padding:10px 12px;border-radius:16px;background:rgba(14,10,30,.94);border:1px solid rgba(87,242,255,.45);box-shadow:0 10px 40px rgba(0,0,0,.5);color:#efe7ff;font:600 12.5px var(--font-ui,system-ui);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none}
+.mh-note{font-size:11px;color:#8f83ad;margin-top:8px}
+.tipday{position:fixed;left:14px;bottom:86px;z-index:900;display:flex;gap:10px;align-items:center;max-width:min(430px,calc(100vw - 28px));padding:10px 12px;border-radius:16px;background:rgba(14,10,30,.94);border:1px solid rgba(87,242,255,.45);box-shadow:0 10px 40px rgba(0,0,0,.5);color:#efe7ff;font:600 13px var(--font-ui,system-ui);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none}
 .tipday.on{opacity:1;transform:none;pointer-events:auto}
 .tipday canvas{flex:none;width:56px;height:56px}
 .tipday b{display:block;font:800 10px var(--font-mono,monospace);letter-spacing:.08em;color:#57f2ff;margin-bottom:3px}
-.tipday .td-act{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:10.5px;color:#a99cc8}
-.tipday button{background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:99px;padding:3px 10px;cursor:pointer;font:700 10.5px var(--font-ui,system-ui)}
+.tipday .td-act{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px;color:#a99cc8}
+.tipday button{background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:99px;padding:3px 10px;cursor:pointer;font:700 11px var(--font-ui,system-ui)}
 .tipday .td-x{position:absolute;top:4px;right:6px;border:none;padding:2px 6px}
 @media (prefers-reduced-motion: reduce){.tipday{transition:none}}`;
   document.head.appendChild(st);
@@ -20848,7 +21495,7 @@ function v29LookArrows() {
   const sync = () => {
     const r = s.getBoundingClientRect(), p = s.parentElement.getBoundingClientRect(), more = s.scrollWidth - s.clientWidth > 4 && !s.classList.contains('collapsed');
     L.style.display = more && s.scrollLeft > 4 ? '' : 'none'; R.style.display = more && s.scrollLeft < s.scrollWidth - s.clientWidth - 4 ? '' : 'none';
-    L.style.left = (r.left - p.left - 4) + 'px'; R.style.left = (r.right - p.left - 26) + 'px'; L.style.top = R.style.top = (r.top - p.top + r.height / 2 - 15) + 'px';
+    L.style.left = Math.round(r.left - p.left - 4) + 'px'; R.style.left = Math.round(r.right - p.left - 26) + 'px'; L.style.top = R.style.top = Math.round(r.top - p.top + r.height / 2 - 15) + 'px'; // whole pixels: sharp arrows
     s.classList.toggle('v29-fade-r', R.style.display === ''); s.classList.toggle('v29-fade-l', L.style.display === '');
   };
   s.addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); setInterval(sync, 1000);
@@ -20859,14 +21506,14 @@ function initV29() {
   const st = document.createElement('style'); st.textContent = `
 .v29-card{margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,190,85,.06);border:1px solid rgba(255,190,85,.22)}
 .v29-sub{margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(56,242,255,.05);border:1px solid rgba(56,242,255,.18)}
-.v29-card-h{font:800 10.5px/1.3 inherit;letter-spacing:.06em;color:var(--gold,#ffbe55);margin-bottom:6px}.v29-sub .v29-card-h{color:var(--cyan,#38f2ff)}
+.v29-card-h{font:800 11px/1.3 inherit;letter-spacing:.06em;color:var(--gold,#ffbe55);margin-bottom:6px}.v29-sub .v29-card-h{color:var(--cyan,#38f2ff)}
 .v29-card-h small{font-weight:500;letter-spacing:0;color:var(--ink-dim);margin-left:6px}
 .v29-lab{display:block;font-size:10px;color:var(--ink-dim);margin:6px 0 4px}
 .v29-seg{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
-.v29-seg button{flex:1 1 auto;min-width:0;padding:5px 7px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:var(--ink,#e8eefc);font:600 10.5px/1.2 inherit;cursor:pointer;white-space:nowrap}
+.v29-seg button{flex:1 1 auto;min-width:0;padding:5px 7px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:var(--ink,#e8eefc);font:600 11px/1.2 inherit;cursor:pointer;white-space:nowrap}
 .v29-seg button:hover{border-color:rgba(56,242,255,.5)}.v29-seg button.on{background:linear-gradient(135deg,rgba(56,242,255,.28),rgba(176,123,255,.28));border-color:#38f2ff;color:#fff;box-shadow:0 0 10px rgba(56,242,255,.25)}
 .v29-more{margin:2px 0 6px;border-radius:8px;background:rgba(0,0,0,.18);padding:2px 8px}
-.v29-more>summary{cursor:pointer;font-size:10.5px;color:var(--ink-dim);padding:4px 0;list-style:none}.v29-more>summary::before{content:'▸ ';}.v29-more[open]>summary::before{content:'▾ '}
+.v29-more>summary{cursor:pointer;font-size:11px;color:var(--ink-dim);padding:4px 0;list-style:none}.v29-more>summary::before{content:'▸ ';}.v29-more[open]>summary::before{content:'▾ '}
 .v29-more[open]{padding-bottom:6px}.v29-in{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(0,0,0,.3);color:#fff;font:600 12px inherit}
 #v29DockKinds .v29-seg{margin:0;gap:2px}#v29DockKinds .v29-seg button{padding:3px 5px;font-size:13px}
 .v29-done{position:fixed;left:50%;top:118px;transform:translate(-50%,-20px) scale(.96);opacity:0;z-index:10050;display:flex;align-items:center;gap:12px;padding:12px 40px 14px 14px;min-width:300px;max-width:min(560px,92vw);border-radius:18px;background:linear-gradient(135deg,rgba(14,20,40,.96),rgba(32,14,48,.96));border:1px solid rgba(56,242,255,.45);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 30px rgba(56,242,255,.18);transition:.3s cubic-bezier(.2,1.4,.4,1);color:#fff;overflow:hidden}
@@ -20884,9 +21531,9 @@ function initV29() {
 .v29-modal.show{opacity:1}
 .v29m-box{width:min(460px,92vw);max-height:88vh;overflow:auto;padding:22px 22px 18px;border-radius:22px;background:linear-gradient(160deg,#12182e,#1d1030);border:1px solid rgba(56,242,255,.35);box-shadow:0 30px 80px rgba(0,0,0,.6);color:#e8eefc;text-align:center}
 .v29m-box.wide{width:min(720px,94vw)}.v29m-ic{font-size:46px;line-height:1;margin-bottom:6px}
-.v29m-box h3{margin:0 0 10px;font:900 17px/1.3 inherit;letter-spacing:.03em}.v29m-sub{margin:-4px 0 14px;font-size:12.5px;color:#b8c4e0}
-.v29m-box ol{text-align:left;margin:0 0 12px;padding-left:22px;font-size:13.5px;line-height:1.55}.v29m-box li{margin-bottom:6px}
-.v29m-note{font-size:11.5px;line-height:1.5;color:#a8b6d6;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;margin:0 0 14px;text-align:left}
+.v29m-box h3{margin:0 0 10px;font:900 17px/1.3 inherit;letter-spacing:.03em}.v29m-sub{margin:-4px 0 14px;font-size:13px;color:#b8c4e0}
+.v29m-box ol{text-align:left;margin:0 0 12px;padding-left:22px;font-size:14px;line-height:1.55}.v29m-box li{margin-bottom:6px}
+.v29m-note{font-size:12px;line-height:1.5;color:#a8b6d6;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;margin:0 0 14px;text-align:left}
 .v29m-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.v29m-btns .btn{min-width:130px}
 .v29m-ask{display:flex;flex-direction:column;gap:8px;font-size:13px;margin:4px 0 16px}.v29m-ask input{padding:12px;border-radius:12px;border:1px solid rgba(56,242,255,.5);background:rgba(0,0,0,.35);color:#fff;font:800 20px inherit;text-align:center;letter-spacing:.06em}
 .v29p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -20894,7 +21541,7 @@ function initV29() {
 .v29p-card:hover,.v29p-card:focus-visible{transform:translateY(-3px);border-color:#38f2ff;background:rgba(56,242,255,.08);box-shadow:0 10px 26px rgba(56,242,255,.18)}
 .v29p-card .i{font-size:34px;line-height:1.1}.v29p-card b{font-size:13px}.v29p-card small{font-size:11px;line-height:1.35;color:#b8c4e0}.v29p-card em{font-size:10px;color:#ffbe55;font-style:normal}
 .v29-coach{position:fixed;right:18px;bottom:120px;z-index:10040;width:min(330px,88vw);padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,rgba(14,20,40,.96),rgba(32,14,48,.96));border:1px solid rgba(255,190,85,.5);box-shadow:0 16px 40px rgba(0,0,0,.5);color:#fff;animation:v29pop .4s}
-.v29c-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.v29c-h span{font-size:24px}.v29c-h b{flex:1;font-size:13.5px}.v29c-h small{color:#ffbe55;font-weight:800}
+.v29c-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.v29c-h span{font-size:24px}.v29c-h b{flex:1;font-size:14px}.v29c-h small{color:#ffbe55;font-weight:800}
 .v29-coach p{margin:0 0 10px;font-size:13px;line-height:1.45}.v29c-btns{display:flex;gap:6px;flex-wrap:wrap}.v29c-btns .btn{flex:1}
 .v29-look-arr{position:absolute;z-index:14;width:30px;height:30px;border-radius:50%;border:1px solid rgba(56,242,255,.55);background:rgba(8,12,24,.92);color:#38f2ff;font:900 18px/1 inherit;cursor:pointer;box-shadow:0 0 12px rgba(56,242,255,.35);animation:v29nudge 1.6s ease-in-out 3}
 .v29-look-arr:hover{background:#38f2ff;color:#081018}@keyframes v29nudge{50%{transform:translateX(4px)}}
@@ -21152,7 +21799,7 @@ const TOUR_STEPS = [
   { ic: '💧', t: 'Le ferrofluide écrit', d: 'Du métal liquide 3D qui danse sur ta musique… et qui écrit ton nom.', w: 'MONDE › 💧 Le ferrofluide écrit', world: 0, word: 'STELLAR' },
   { ic: '🪔', t: 'Lava Lamp', d: 'Une vraie lampe à lave : sa chaleur, ce sont tes basses.', w: 'MONDE · 24 mondes 3D', world: 18 },
   { ic: '🌃', t: 'Neon City', d: 'Survol d’une ville la nuit, les néons pulsent sur le beat.', w: 'MONDE', world: 19 },
-  { ic: '🪩', t: 'Disco Floor + AUTO-DJ', d: 'L’AUTO-DJ écoute ton morceau : look doux sur les breaks, look qui claque pile sur le drop.', w: 'Barre des looks › 🎛 AUTO-DJ', world: 21 },
+  { ic: '🪩', t: 'Disco Floor + AUTO-DJ', d: 'L’AUTO-DJ analyse ton morceau et change de look pile sur le 1 : fondus, iris, noir avant le drop. 4 modes (▾).', w: 'Barre des looks › 🎛 AUTO-DJ ▾', world: 21 },
   { ic: '🌿', t: 'Falaise & Crique · pixel art', d: 'L’herbe se couche sur tes médiums… et sur un gros beat, un dauphin saute dans la crique.', w: '👾 SCÈNES (20 tableaux animés)', scene: 'cliff' },
   { ic: '🐋', t: 'Baleine des Nuages', d: 'Des tableaux poétiques, un peu hors du temps, qui respirent avec le son.', w: '👾 SCÈNES', scene: 'whale' },
   { ic: '✨', t: 'Texte Constellation', d: 'Tes lettres deviennent des étoiles reliées, qui scintillent sur les aigus.', w: 'CALQUES › Texte › Style', world: 20, text: 'constel' },
@@ -21168,7 +21815,7 @@ const TOUR_EN = [
   ['The ferrofluid writes', 'Liquid 3D metal that dances to your music… and writes your name.', 'WORLD › 💧 The ferrofluid writes'],
   ['Lava Lamp', 'A real lava lamp: its heat is your bass.', 'WORLD · 24 3D worlds'],
   ['Neon City', 'Fly over a city at night, the neons pulse on the beat.', 'WORLD'],
-  ['Disco Floor + AUTO-DJ', 'The AUTO-DJ listens to your track: soft look on breaks, a punchy one right on the drop.', 'Looks bar › 🎛 AUTO-DJ'],
+  ['Disco Floor + AUTO-DJ', 'The AUTO-DJ analyses your track and changes looks right on the 1: fades, iris, blackout before the drop. 4 modes (▾).', 'Looks bar › 🎛 AUTO-DJ ▾'],
   ['Cliff & Cove · pixel art', 'The grass bends with your mids… and on a big beat, a dolphin jumps in the cove.', '👾 SCENES (20 animated paintings)'],
   ['Cloud Whale', 'Poetic, timeless paintings that breathe with the sound.', '👾 SCENES'],
   ['Constellation text', 'Your letters become linked stars that twinkle on the highs.', 'LAYERS › Text › Style'],
@@ -21293,7 +21940,7 @@ function initV211() {
 .v211-tour.show{opacity:1;transform:translate(-50%,0)}
 .v211-tour .tr-k{font:800 10px/1 inherit;letter-spacing:.2em;color:#38f2ff}
 .v211-tour .tr-t{font:800 19px/1.25 inherit;margin-top:6px}
-.v211-tour .tr-d{font-size:12.5px;line-height:1.45;color:rgba(225,238,255,.82);margin-top:3px}
+.v211-tour .tr-d{font-size:13px;line-height:1.45;color:rgba(225,238,255,.82);margin-top:3px}
 .v211-tour .tr-w{font-size:11px;color:#ffd27a;margin-top:5px;min-height:1em}
 .v211-tour .tr-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.1);margin:9px 0 8px;overflow:hidden}.v211-tour .tr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38f2ff,#ffd27a);transition:width .1s linear}
 .v211-tour .tr-end{gap:8px;margin-bottom:8px}
@@ -21306,9 +21953,9 @@ function initV211() {
 .v211-gate{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(2,4,10,.62);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
 .v211-gate.show{opacity:1}
 .v211-gate-card{width:min(440px,92vw);padding:20px 20px 16px;border-radius:18px;border:1px solid rgba(56,242,255,.3);background:linear-gradient(160deg,rgba(14,20,34,.97),rgba(8,10,18,.97));box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04) inset;color:#e8f4ff;display:flex;flex-direction:column;gap:9px}
-.v211-gate-k{font:800 10.5px/1 inherit;letter-spacing:.22em;color:#38f2ff}
+.v211-gate-k{font:800 11px/1 inherit;letter-spacing:.22em;color:#38f2ff}
 .v211-gate-big{font:800 20px/1.2 inherit}
-.v211-gate-row{font-size:11.5px;color:rgba(220,235,255,.75);line-height:1.45}
+.v211-gate-row{font-size:12px;color:rgba(220,235,255,.75);line-height:1.45}
 .v211-gate-up,.v211-gate-more{display:flex;justify-content:space-between;gap:8px;width:100%;padding:9px 12px;border-radius:11px;border:1px solid rgba(255,210,122,.35);background:rgba(255,210,122,.07);color:#ffe7b5;font-size:12px;text-align:left;cursor:pointer}
 .v211-gate-more{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cfe3ff}
 .v211-gate-up:hover,.v211-gate-more:hover{filter:brightness(1.25)}
