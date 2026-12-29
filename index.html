@@ -2603,7 +2603,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
       <section class="rack-pane" id="paneWorld">
         <div class="mod-card">
           <div class="mod-head">
-            <span class="mod-title">24 MONDES WEBGL2 AUDIO-SYNC</span>
+            <span class="mod-title">30 MONDES WEBGL2 AUDIO-SYNC</span>
             <button id="worldRandomBtn" class="btn xs">🎲 RANDOM</button>
           </div>
           <label class="toggle-line" style="padding:6px 8px;border-radius:6px;background:rgba(110,168,255,0.08);border:1px solid var(--line)">
@@ -2778,6 +2778,10 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <label class="toggle-line" style="color:var(--emerald)">
             <span>🛡 Mode Doux / Anti-Épilepsie (Zéro flash)</span>
             <input type="checkbox" id="masterSafeMode" />
+          </label>
+          <label class="toggle-line" title="Les textes et les paroles sont posés en tout dernier, par-dessus l’image finie : ni les effets Master, ni les effets EXP, ni les transitions AUTO-DJ ne les déforment. Réglable aussi calque par calque (CALQUES).">
+            <span>🔒 Textes indépendants (aucun effet dessus)</span>
+            <input type="checkbox" id="masterFreeText" />
           </label>
           <button id="masterResetBtn" class="btn sm">↺ RESET MASTER POST-FX</button>
         </div>
@@ -3850,7 +3854,7 @@ body[data-see]:not([data-see="none"]) .see-badge { display: block; }
           <button class="pick-card active" data-pick-profile="pro">
             <span class="ic">🎛</span>
             <b>Studio Pro / VJ</b>
-            <small>Cam A/B, 24 mondes, 16K &amp; Exp.</small>
+            <small>Cam A/B, 30 mondes, 16K &amp; Exp.</small>
           </button>
         </div>
 
@@ -4066,7 +4070,13 @@ const WORLDS = [
   { id: 20, key: 'abyss',     name: 'ABYSS',             sub: 'Méduses',         swatch: '#38f2ff', pal: 0 },
   { id: 21, key: 'disco',     name: 'DISCO FLOOR',       sub: 'Boule & Piste',   swatch: '#ffd23f', pal: 5 },
   { id: 22, key: 'strings',   name: 'SOUND STRINGS',     sub: '8 Cordes / Bandes',swatch: '#b07bff', pal: 1 },
-  { id: 23, key: 'dunes',     name: 'MOON DUNES',        sub: 'Désert de Nuit',  swatch: '#ffbe7a', pal: 2 }
+  { id: 23, key: 'dunes',     name: 'MOON DUNES',        sub: 'Désert de Nuit',  swatch: '#ffbe7a', pal: 2 },
+  { id: 24, key: 'jelly',     name: 'LIVING JELLY',      sub: 'Gelée & Circuits', swatch: '#4ff2d2', pal: 0 },
+  { id: 25, key: 'membrane',  name: 'SOAP MEMBRANE',     sub: 'Film Irisé',      swatch: '#c9a7ff', pal: 5 },
+  { id: 26, key: 'starpal',   name: 'STAR MONSTER',      sub: 'Il Chante !',     swatch: '#ffd23f', pal: 2 },
+  { id: 27, key: 'hypercube', name: 'HYPERCUBE 4D',      sub: 'Vraie 4e Dim.',   swatch: '#6ca8ff', pal: 1 },
+  { id: 28, key: 'lanterns',  name: 'SKY LANTERNS',      sub: 'Lac & Reflets',   swatch: '#ffb35c', pal: 2 },
+  { id: 29, key: 'chrome',    name: 'LIQUID CHROME',     sub: 'Miroir Fondu',    swatch: '#dfe8f5', pal: 4 }
 ];
 
 const PALETTES = [
@@ -4227,7 +4237,8 @@ const STATE = {
     duotone: 0,
     duotoneStyle: 0,
     safeMode: false,
-    legibleText: true
+    legibleText: true,
+    freeText: false // V2.13: 🔒 texts drawn AFTER every effect
   },
 
   pads: { drop: 0, glitch: 0, strobe: 0, nova: 0, kaleido: 0, invert: 0, zoom: 0, swap: 0 },
@@ -4916,8 +4927,306 @@ void main() {
 
   // Smooth filmic roll-off so highlights never clip harshly
   col = col / (1.0 + col * 0.32);
+  col += (hash21(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0; // V2.13: no more steps in the dark gradients
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
+
+/* ── V2.13 · 6 MORE WORLDS, one small program each: compiled in the background after the start (the studio opens as
+   fast as before) and lighter to run than one more branch in the big shader. Same uniforms, same palettes. ── */
+const WORLD2 = {
+  24: { // GELÉE VIVANTE — a translucent jelly that turns from ball to cube to ring; a living circuit glows inside
+    fn: `
+float jBox(vec3 p, float b, float r) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float jMap(vec3 p, float t, float bs) {
+  float wob = sin(p.x * 3.1 + t * 1.7) * sin(p.y * 2.7 - t * 1.3) * sin(p.z * 3.3 + t) * (0.06 + bs * 0.09);
+  float ba = length(p) - 0.98, cu = jBox(p, 0.6, 0.24);
+  float ri = length(vec2(length(p.xy) - 0.74, p.z)) - 0.36;
+  float k = fract(t * 0.045) * 3.0, a = smoothstep(0.6, 1.0, fract(k));
+  float d = k < 1.0 ? mix(ba, cu, a) : k < 2.0 ? mix(cu, ri, a) : mix(ri, ba, a);
+  return d + wob;
+}
+vec3 jCircuit(vec3 p, float t, float bs, float hh) {
+  vec3 g = p * 2.9, c = floor(g + 0.5), f = g - c;
+  vec3 seg = floor(g * 0.5);
+  vec3 h = vec3(hash21(c.yz * 1.7 + seg.x * 5.1), hash21(c.zx * 1.3 + seg.y * 4.3 + 9.0), hash21(c.xy * 1.9 + seg.z * 3.7 + 21.0));
+  vec3 on = step(vec3(0.5), h);
+  vec3 l = vec3(length(f.yz), length(f.zx), length(f.xy)) + (1.0 - on) * 9.0;
+  float d = min(l.x, min(l.y, l.z));
+  float along = d == l.x ? g.x : d == l.y ? g.y : g.z;
+  float sg = pow(fract(along * 0.22 - t * (0.35 + bs * 0.2) + dot(c, vec3(0.37, 0.61, 0.83))), 9.0); // signals running along the tracks
+  float node = exp(-length(f) * 16.0) * step(0.62, hash21(c.xy + c.z * 7.3));
+  return mix(uCol1, uCol2, h.x) * (exp(-d * 24.0) * 1.35 + exp(-d * 8.0) * 0.12) + uCol3 * (sg * exp(-d * 20.0) * (4.0 + hh * 3.0) + node * (0.9 + bs * 1.4));
+}`,
+    main: `
+    vec3 ro = vec3(0.0, 0.0, -4.0), rd = normalize(vec3(uv, 1.6));
+    mat2 ry = rot(t * 0.22 + uOrbit.x), rx = rot(0.45 + 0.25 * sin(t * 0.17) + uOrbit.y);
+    float vg = length(uv);
+    col = mix(uCol2 * 0.13, vec3(0.008, 0.01, 0.022), smoothstep(0.0, 0.85, vg)) + mix(uCol1, uCol2, 0.5 + 0.5 * sin(t * 0.2)) * 0.26 * exp(-vg * 2.4) * (0.6 + bass);
+    ro.yz *= rx; rd.yz *= rx; ro.xz *= ry; rd.xz *= ry;
+    float sq = 1.0 + beat * 0.07; // jelly: it breathes on the beat
+    float dist = 0.0, d = 1.0; vec3 p = ro;
+    for (int i = 0; i < 56; i++) { p = ro + rd * dist; d = jMap(p / sq, t, bass) * sq; if (d < 0.004 || dist > 6.0) break; dist += d * 0.75; }
+    if (d < 0.03) {
+      vec2 e = vec2(0.008, 0.0); vec3 q = p / sq;
+      vec3 n = normalize(vec3(jMap(q + e.xyy, t, bass) - jMap(q - e.xyy, t, bass), jMap(q + e.yxy, t, bass) - jMap(q - e.yxy, t, bass), jMap(q + e.yyx, t, bass) - jMap(q - e.yyx, t, bass)));
+      vec3 r2 = refract(rd, n, 0.78); vec3 inner = vec3(0.0); float tr = 1.0, s = 0.03 + 0.03 * hash21(gl_FragCoord.xy); vec3 ip;
+      for (int i = 0; i < 40; i++) { // through the jelly
+        ip = p + r2 * s; float di = jMap(ip / sq, t, bass);
+        if (di > 0.012) break;
+        inner += jCircuit(ip, t, bass, hi) * tr * 0.36 * smoothstep(0.0, -0.09, di);
+        inner += mix(uCol1, uCol2, 0.5 + 0.5 * ip.y) * tr * 0.0085;
+        tr *= 0.952; s += 0.05;
+      }
+      float fr = pow(1.0 - max(0.0, dot(n, -rd)), 2.6);
+      vec3 lg = normalize(vec3(0.5, 0.9, -0.6)); lg.yz *= rx; lg.xz *= ry;
+      vec3 rf = reflect(rd, n);
+      vec3 body = col * tr * 0.6 + inner * (0.85 + mids * 0.4);
+      body += mix(uCol1, uCol3, 0.35) * pow(max(0.0, dot(n, lg)) * 0.5 + 0.5, 3.0) * 0.16; // light spreads in the gel
+      body += mix(uCol2, uCol1, n.y * 0.5 + 0.5) * fr * (0.75 + bass * 0.35);
+      body += vec3(1.0) * pow(max(0.0, dot(rf, lg)), 60.0) * 0.9 + uCol3 * pow(max(0.0, dot(rf, normalize(vec3(-lg.x, 0.3, lg.z)))), 18.0) * 0.18;
+      col = mix(col, body, smoothstep(0.03, 0.004, d));
+    }`
+  },
+  25: { // MEMBRANE IRISÉE — folds of soap film floating in the dark, the light of the film depends on the angle
+    fn: ``,
+    main: `
+    vec3 ro = vec3(0.0, 0.0, -3.1), rd = normalize(vec3(uv, 1.5));
+    mat2 ry = rot(t * 0.11 + uOrbit.x), rx = rot(0.35 * sin(t * 0.13) + uOrbit.y);
+    ro.yz *= rx; rd.yz *= rx; ro.xz *= ry; rd.xz *= ry;
+    float fq = 2.0 + uDetail * 1.1, br = 0.12 * sin(t * 0.6) + bass * 0.32;
+    col = mix(uCol2 * 0.10, vec3(0.006, 0.007, 0.018), smoothstep(0.0, 0.9, length(uv)));
+    float dist = 1.35 + 0.06 * hash21(gl_FragCoord.xy), tr = 1.0;
+    for (int i = 0; i < 62; i++) {
+      vec3 p = ro + rd * dist;
+      float ball = length(p) - (1.45 + bass * 0.12);
+      vec3 w = p * fq + vec3(t * 0.21, t * 0.16, -t * 0.12) + 0.35 * sin(p.yzx * 2.1 + t * 0.4);
+      float g = dot(sin(w), cos(w.yzx)) - br;
+      float d = abs(g) / (fq * 1.55);
+      if (ball < 0.1) {
+        vec3 n = normalize(cos(w) * cos(w.yzx) - sin(w.zxy) * sin(w)) * sign(g);
+        float nv = abs(dot(n, rd));
+        vec3 film = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + (1.0 - nv) * 1.35 + p.y * 0.22 + t * 0.03));
+        film = mix(film, pal(nv * 0.8 + p.x * 0.2 + t * 0.02), 0.62);
+        float a = exp(-d * 62.0) * smoothstep(0.1, -0.25, ball) * tr;
+        float edge = pow(1.0 - nv, 2.0);
+        col += film * a * (0.09 + edge * 0.42) * (0.9 + mids * 0.35);
+        col += vec3(1.0, 0.98, 0.95) * a * pow(max(0.0, dot(reflect(rd, n), normalize(vec3(0.4, 0.8, -0.5)))), 28.0) * 0.55;
+        tr *= 1.0 - a * 0.16;
+      }
+      dist += clamp(max(d * 0.72, ball * 0.8), 0.017 + 0.006 * hash21(gl_FragCoord.xy + float(i)), 0.4);
+      if (dist > 5.0 || tr < 0.06) break;
+    }
+    col += uCol1 * exp(-abs(length(uv) - 0.62 - bass * 0.05) * 16.0) * 0.05;`
+  },
+  26: { // MONSTRE ÉTOILE — a puffy star creature sings with your track, its eyes follow the mouse / your head
+    fn: `
+float sStar5(vec2 p, float r, float rf) {
+  const vec2 k1 = vec2(0.809016994375, -0.587785252292); const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
+  p.x = abs(p.x); p -= 2.0 * max(dot(k1, p), 0.0) * k1; p -= 2.0 * max(dot(k2, p), 0.0) * k2; p.x = abs(p.x); p.y -= r;
+  vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0); float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+float mStar(vec3 p, float t, float bs) {
+  p.x += 0.05 * sin(p.y * 3.0 + t * 2.0); // it dances
+  float d2 = sStar5(p.xy, 0.86, 0.52);
+  vec2 w = vec2(d2 + 0.24, abs(p.z) - 0.05);
+  float d = min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.27;
+  return d - 0.012 * sin(p.x * 17.0) * sin(p.y * 17.0 + t) * sin(p.z * 17.0);
+}`,
+    main: `
+    col = mix(uCol2 * 0.17, vec3(0.008, 0.008, 0.028), smoothstep(-0.1, 0.8, length(uv + vec2(0.0, 0.1))));
+    col += mix(uCol1, uCol3, fbm(uv * 1.7 + 4.0)) * pow(fbm(uv * 2.2 + vec2(t * 0.02, 3.0)), 3.0) * 0.55; // nebula
+    for (int k = 0; k < 3; k++) { // three depths of stars gliding by
+      float fk = float(k); vec2 s = uv * (9.0 + fk * 9.0) + vec2(t * (0.28 - fk * 0.07), fk * 7.0), c = floor(s), f = fract(s) - 0.5;
+      float h = hash21(c + fk * 31.0); vec2 o = (vec2(hash21(c + 5.3 + fk), hash21(c * 1.7 + 11.9)) - 0.5) * 0.86;
+      col += mix(vec3(1.0), pal(h), 0.5) * step(0.80, h) * exp(-length(f - o) * (24.0 - fk * 4.0)) * smoothstep(0.5, 0.42, max(abs(f.x), abs(f.y))) * (0.5 + 1.1 * hash21(c + 77.0)) * (0.75 + 0.35 * sin(t * 1.6 + h * 40.0)) * (0.9 + hi * 0.8);
+    }
+    float hop = abs(sin(t * 1.9)) * 0.05 + beat * 0.07, sqz = 1.0 + beat * 0.10;
+    vec3 ro = vec3(0.0, 0.0, -3.5), rd = normalize(vec3(uv, 1.55));
+    mat2 ry = rot(0.34 * sin(t * 0.7) + uOrbit.x), rz = rot(0.10 * sin(t * 1.9)), rx = rot(uOrbit.y * 0.7 - 0.06);
+    ro.y -= hop; ro.yz *= rx; rd.yz *= rx; ro.xz *= ry; rd.xz *= ry; ro.xy *= rz; rd.xy *= rz;
+    vec3 S = vec3(1.0 / (1.0 + beat * 0.05), sqz, 1.0);
+    col += uCol1 * exp(-length(uv - vec2(0.0, hop * 0.4)) * 3.4) * (0.20 + bass * 0.22);
+    float dist = 0.0, d = 1.0; vec3 p = ro;
+    for (int i = 0; i < 60; i++) { p = ro + rd * dist; d = mStar(p * S, t, bass) / 1.12; if (d < 0.003 || dist > 6.0) break; dist += d * 0.8; }
+    if (d < 0.02) {
+      vec3 q = p * S; vec2 e = vec2(0.006, 0.0);
+      vec3 n = normalize(vec3(mStar(q + e.xyy, t, bass) - mStar(q - e.xyy, t, bass), mStar(q + e.yxy, t, bass) - mStar(q - e.yxy, t, bass), mStar(q + e.yyx, t, bass) - mStar(q - e.yyx, t, bass)));
+      vec3 lg = normalize(vec3(-0.5, 0.8, -0.9));
+      float df = max(0.0, dot(n, lg)), fr = pow(1.0 - max(0.0, dot(n, -rd)), 2.4);
+      float spots = smoothstep(0.62, 0.72, noise(q.xy * 6.5 + 9.0));
+      vec3 skin = mix(uCol1, uCol3, smoothstep(-0.8, 0.9, q.y)); skin = mix(skin, skin * 0.62 + uCol2 * 0.18, spots);
+      vec3 c = skin * (0.30 + 0.75 * df) + uCol2 * fr * (0.85 + bass * 0.5) + vec3(1.0) * pow(max(0.0, dot(reflect(rd, n), lg)), 34.0) * 0.4;
+      if (q.z < 0.0) { // the face
+        vec2 f = q.xy;
+        float blink = 1.0 - smoothstep(0.93, 0.97, fract(t * 0.23)) * (1.0 - smoothstep(0.97, 1.0, fract(t * 0.23)));
+        vec2 look = clamp(vec2(uOrbit.x, -uOrbit.y) * 0.09 + 0.022 * vec2(sin(t * 0.6), cos(t * 0.47)), -0.045, 0.045);
+        for (int k = 0; k < 2; k++) {
+          vec2 ec = vec2(k == 0 ? -0.175 : 0.175, 0.10), v = f - ec; v.y /= max(0.08, blink);
+          float r = length(v * vec2(1.12, 1.0));
+          float white = smoothstep(0.128, 0.118, r);
+          c = mix(c, vec3(0.05, 0.03, 0.09), smoothstep(0.142, 0.132, r));
+          c = mix(c, vec3(0.97, 0.98, 1.0), white);
+          float pr = length(v - look); vec3 iris = mix(uCol2 * 0.9, uCol2 * 0.3, smoothstep(0.02, 0.075, pr));
+          c = mix(c, iris, white * smoothstep(0.080, 0.072, pr));
+          c = mix(c, vec3(0.02), white * smoothstep(0.052, 0.045, pr));
+          c += vec3(1.0) * white * (smoothstep(0.024, 0.017, length(v - look - vec2(-0.026, 0.030))) + 0.6 * smoothstep(0.013, 0.008, length(v - look - vec2(0.022, -0.022))));
+        }
+        float op = 0.022 + clamp(bass * 0.075 + mids * 0.04, 0.0, 0.12); // the mouth sings with the music
+        vec2 mv = f - vec2(0.0, -0.13 + 0.9 * f.x * f.x); float mr = length(mv / vec2(0.115, op)) - 1.0;
+        c = mix(c, vec3(0.10, 0.02, 0.07), smoothstep(0.10, -0.06, mr));
+        c = mix(c, vec3(1.0, 0.36, 0.45), smoothstep(0.10, -0.10, length((mv - vec2(0.0, -op * 0.6)) / vec2(0.07, op * 0.55)) - 1.0) * step(mr, 0.0));
+        c += vec3(1.0, 0.30, 0.42) * (exp(-length((f - vec2(-0.31, -0.03)) * vec2(1.0, 1.4)) * 17.0) + exp(-length((f - vec2(0.31, -0.03)) * vec2(1.0, 1.4)) * 17.0)) * 0.42; // cheeks
+      }
+      col = mix(col, c, smoothstep(0.02, 0.003, d));
+    }`
+  },
+  27: { // HYPERCUBE — a real 4D cube turning, its inner cube comes out through the outer one
+    fn: `
+mat2 hA, hB, hC, hD, hE;
+vec4 hVert(int i, float ex) {
+  vec4 v = vec4((i & 1) != 0 ? 1.0 : -1.0, (i & 2) != 0 ? 1.0 : -1.0, (i & 4) != 0 ? 1.0 : -1.0, (i & 8) != 0 ? 1.0 : -1.0);
+  v.xw *= hA; v.yw *= hB; v.zw *= hC;
+  float k = (1.75 + ex) / (3.1 - v.w); vec3 q = v.xyz * k;
+  q.xz *= hD; q.yz *= hE;
+  float z = 1.16 / (3.6 + q.z);
+  return vec4(q.xy * z, z, v.w);
+}`,
+    main: `
+    col = mix(uCol2 * 0.12, vec3(0.006, 0.008, 0.02), smoothstep(0.0, 0.8, length(uv)));
+    vec2 gp = uv * 7.0 + vec2(0.0, t * 0.12); vec2 gf = abs(fract(gp) - 0.5); // faint blueprint grid
+    col += uCol2 * (smoothstep(0.485, 0.5, max(gf.x, gf.y))) * 0.05;
+    vec4 V[16]; hA = rot(t * 0.42); hB = rot(t * 0.27); hC = rot(0.35 * sin(t * 0.2)); hD = rot(t * 0.17 + uOrbit.x); hE = rot(0.42 + uOrbit.y);
+    for (int i = 0; i < 16; i++) V[i] = hVert(i, bass * 0.22 + beat * 0.12);
+    for (int i = 0; i < 16; i++) for (int b = 1; b < 16; b = b * 2) {
+      if ((i & b) != 0) continue;
+      vec4 A = V[i], B = V[i | b]; vec2 pa = uv - A.xy, ba = B.xy - A.xy;
+      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0), d = length(pa - ba * h);
+      if (d > 0.26) continue;
+      float z = mix(A.z, B.z, h), w = mix(A.w, B.w, h) * 0.5 + 0.5;
+      vec3 c = mix(uCol2, uCol1, clamp(w, 0.0, 1.0)); if (b == 8) c = mix(c, uCol3, 0.75);
+      float th = 0.0042 * z / 0.4;
+      float run = pow(fract(h * 1.0 - t * 0.35 + float(i) * 0.137), 7.0); // light running along the edges
+      col += c * (smoothstep(th * 1.5, th * 0.5, d) * 0.75 + exp(-d * 58.0) * 0.24 * (0.7 + bass) + exp(-d * 13.0) * 0.022) * (0.35 + z * 1.6);
+      col += vec3(1.0, 0.97, 0.92) * run * exp(-d * 330.0) * (0.75 + hi);
+    }
+    for (int i = 0; i < 16; i++) { float d = length(uv - V[i].xy); col += mix(uCol3, vec3(1.0), 0.45) * (exp(-d * 105.0) * 1.1 + exp(-d * 26.0) * 0.14 * (0.6 + beat)) * (V[i].z * 2.0); }
+    float cr = length(uv); col += uCol1 * exp(-cr * 9.0) * (0.10 + bass * 0.35);`
+  },
+  28: { // LANTERNES — a night lake; paper lanterns rise slowly and are mirrored in the water. Calm by nature
+    fn: `
+vec3 lSky(vec2 p, float t, float bs, float bt) {
+  vec3 warm = vec3(1.0, 0.66, 0.30);
+  vec3 c = mix(uCol3 * 0.17 + uCol2 * 0.13, vec3(0.010, 0.014, 0.055), smoothstep(-0.05, 0.60, p.y));
+  float st = pow(max(0.0, hash21(floor(p * 210.0)) - 0.988) * 83.0, 2.0);
+  c += vec3(0.85, 0.92, 1.0) * st * smoothstep(0.05, 0.3, p.y) * (0.6 + 0.3 * sin(t + p.x * 90.0));
+  for (int k = 0; k < 3; k++) { // hills
+    float fk = float(k), hh = 0.10 - fk * 0.045 + (0.11 - fk * 0.025) * fbm(vec2(p.x * (1.5 + fk) + fk * 9.0, fk * 3.0));
+    c = mix(c, mix(uCol2 * 0.075, vec3(0.006, 0.008, 0.02), fk * 0.5) + uCol3 * 0.022 * (2.0 - fk), smoothstep(0.003, -0.003, p.y - hh));
+  }
+  for (int i = 0; i < 44; i++) { // far → near
+    float fi = float(i), h1 = hash21(vec2(fi, 1.7)), h2 = hash21(vec2(fi, 9.2)), z = 0.18 + 0.82 * fi / 43.0; z = z * z * 0.92 + 0.10;
+    float sp = 0.018 + 0.030 * z, life = fract(h2 + t * sp);
+    vec2 o = vec2((h1 - 0.5) * 2.5 + sin(t * (0.16 + h2 * 0.12) + fi) * 0.05 * (0.4 + z), mix(-0.06, 0.78, life));
+    float s = 0.050 * z + 0.006; vec2 q = (p - o) / s;
+    q *= rot(0.12 * sin(t * 0.5 + fi * 2.0));
+    float on = smoothstep(0.0, 0.10, life) * smoothstep(1.0, 0.86, life);
+    float d0 = length(q);
+    c += mix(uCol1, warm, 0.6) * (exp(-d0 * 0.85) * 0.34 + exp(-d0 * 0.28) * 0.045) * on * (0.75 + bs * 0.5); // glow in the air
+    if (abs(q.x) < 1.6 && abs(q.y) < 1.9) {
+      float wd = 0.72 + 0.20 * smoothstep(-1.1, 0.7, q.y) - 0.30 * smoothstep(0.75, 1.25, q.y);
+      float paper = smoothstep(0.10, -0.06, abs(q.x) - wd) * smoothstep(1.28, 1.14, q.y) * smoothstep(-1.12, -1.0, q.y);
+      float fl = exp(-length((q - vec2(0.0, -0.75)) * vec2(1.1, 0.75)) * 1.35) * (0.94 + 0.06 * sin(t * 5.0 + fi * 4.0));
+      vec3 lc = mix(mix(uCol1, warm, 0.45) * 0.80, mix(warm, vec3(1.0, 0.95, 0.80), 0.65), clamp(fl * 1.35, 0.0, 1.0)) * (0.62 + fl * 1.55 + bs * 0.25);
+      lc *= 1.0 - 0.16 * smoothstep(0.80, 0.98, cos(q.x * 6.5)); // ribs
+      c = mix(c, lc, paper * on);
+    }
+  }
+  return c;
+}`,
+    main: `
+    vec2 p = uv + vec2(uOrbit.x * 0.05, 0.10 + uOrbit.y * 0.03); float hz = 0.0;
+    if (p.y > hz) col = lSky(p, t, bass, beat);
+    else {
+      float dp = 0.09 / (hz - p.y + 0.035); // perspective of the water
+      float rp = (noise(vec2(p.x * dp * 9.0, dp * 26.0 - t * 0.55)) - 0.5) + 0.6 * (noise(vec2(p.x * dp * 21.0 + t * 0.2, dp * 57.0 + t * 0.8)) - 0.5);
+      float amp = (0.012 + bass * 0.016) * (1.0 + (hz - p.y) * 5.0);
+      vec2 m = vec2(p.x + rp * amp * 0.7, 2.0 * hz - p.y + rp * amp * 2.2);
+      m.y = max(m.y * 1.05, 0.002);
+      vec3 rc = lSky(m, t, bass, beat);
+      col = rc * (0.78 - 0.45 * smoothstep(0.0, 0.5, hz - p.y)) + vec3(0.010, 0.016, 0.040);
+      col += mix(uCol3, vec3(1.0), 0.4) * pow(max(0.0, rp), 3.0) * 0.45 * exp(-(hz - p.y) * 6.0);
+    }
+    col += uCol3 * exp(-abs(p.y - hz) * 42.0) * 0.07;`
+  },
+  29: { // CHROME LIQUIDE — a sheet of liquid mirror, folded slowly, that reflects the studio lights
+    fn: `
+float cH(vec2 p, float t, float bs) {
+  float a = 0.62, h = 0.0; vec2 q = p;
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    q += vec2(sin(q.y * 1.45 + t * 0.31 + fi * 1.7), cos(q.x * 1.30 - t * 0.27 + fi * 2.3)) * (0.42 + bs * 0.07);
+    h += a * sin(q.x * 1.05 + q.y * 0.75 + fi * 1.1); a *= 0.62; q = rot(0.75) * q * 1.32;
+  }
+  return h;
+}
+vec3 cEnv(vec3 r, float t, float bs, float hh) { // softboxes, a horizon and coloured gels: what gives chrome its look
+  float y = r.y * 0.5 + 0.5;
+  vec3 c = mix(vec3(0.010, 0.012, 0.022), mix(uCol2 * 0.55, vec3(0.80, 0.86, 0.95), 0.40), smoothstep(0.30, 0.95, y));
+  c = mix(c, vec3(0.012, 0.012, 0.024), smoothstep(0.10, 0.0, abs(y - 0.50)) * 0.92);
+  c += vec3(1.0, 0.99, 0.97) * smoothstep(0.055, 0.015, abs(y - 0.70)) * smoothstep(0.85, 0.2, abs(r.x)) * 1.15;
+  c += uCol1 * smoothstep(0.22, 0.02, abs(r.x - 0.62 - 0.1 * sin(t * 0.2))) * (0.75 + bs * 0.55);
+  c += uCol3 * smoothstep(0.20, 0.02, abs(r.x + 0.66)) * (0.62 + hh * 0.5);
+  c += uCol2 * smoothstep(0.32, 0.05, y) * 0.42;
+  return c;
+}`,
+    main: `
+    vec2 p = uv * 2.5 + uOrbit * 0.35; float e = 0.012;
+    float h0 = cH(p, t, bass), hx = cH(p + vec2(e, 0.0), t, bass), hy = cH(p + vec2(0.0, e), t, bass);
+    vec2 g = vec2(hx - h0, hy - h0) / e;
+    vec3 n = normalize(vec3(-g * (0.36 + uDetail * 0.16), 1.0));
+    vec3 rd = normalize(vec3(uv * 0.45, -1.0)), r = reflect(rd, n);
+    col = cEnv(r, t, bass, hi);
+    float fr = pow(1.0 - max(0.0, n.z), 1.6);
+    vec3 film = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + h0 * 0.33 + fr * 0.8 + t * 0.02));
+    col += mix(film, pal(h0 * 0.25 + 0.1), 0.6) * fr * 0.34;
+    col *= 0.80 + 0.20 * smoothstep(-1.0, 0.7, h0);
+    col += vec3(1.0) * pow(max(0.0, dot(r, normalize(vec3(-0.35, 0.55, 0.75)))), 70.0) * (0.75 + beat * 0.45);
+    col *= 1.0 - 0.35 * smoothstep(0.45, 1.1, length(uv));`
+  }
+};
+const WORLD2_SRC = id => WORLD_FS.slice(0, WORLD_FS.indexOf('float sdWord(')) + WORLD2[id].fn + `
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+  uv /= max(0.3, uZoom);
+  float t = uTime;
+  float bass = clamp(uAudio.x * uReact, 0.0, 2.0), mids = clamp(uAudio.y * uReact, 0.0, 2.0);
+  float hi = clamp(uAudio.z * uReact, 0.0, 2.0), beat = clamp(uAudio.w * uReact, 0.0, 2.0);
+  vec3 col = vec3(0.01, 0.015, 0.028);
+` + WORLD2[id].main + `
+  col = col / (1.0 + col * 0.32);
+  col += (hash21(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0; // no more steps in the dark gradients
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+// program of a V2.13 world: null while it compiles (another world is shown meanwhile), false if the graphics card refuses it
+function world2Prog(id) {
+  const gl = GL.gl, W = GL.w2 || (GL.w2 = {});
+  let s = W[id];
+  if (!s) {
+    const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
+    s = W[id] = { p: gl.createProgram(), st: 0, vs: mk(gl.VERTEX_SHADER, QUAD_VS), fs: mk(gl.FRAGMENT_SHADER, WORLD2_SRC(id)) };
+    gl.attachShader(s.p, s.vs); gl.attachShader(s.p, s.fs); gl.bindAttribLocation(s.p, 0, 'aPos'); gl.linkProgram(s.p);
+    s.ext = gl.getExtension('KHR_parallel_shader_compile');
+    if (s.ext) return null; // compiled beside: the picture does not freeze
+  }
+  if (s.st === 0) {
+    if (s.ext && !gl.getProgramParameter(s.p, s.ext.COMPLETION_STATUS_KHR)) return null;
+    if (gl.getProgramParameter(s.p, gl.LINK_STATUS)) s.st = 1;
+    else { s.st = -1; console.error('[monde ' + id + ']', gl.getShaderInfoLog(s.fs), gl.getProgramInfoLog(s.p)); }
+    gl.deleteShader(s.vs); gl.deleteShader(s.fs);
+  }
+  return s.st === 1 ? s.p : false;
+}
 
 /* ── PER-CAMERA GPU FX + KEYING + LUT + ECHO FRAGMENT SHADER ── */
 const CAM_FX_FS = `#version 300 es
@@ -5447,6 +5756,7 @@ function glMakeFbo(gl, w, h) {
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindTexture(gl.TEXTURE_2D, null); // V2.13: left bound, a shader could « read » it while drawing into it → the browser then skipped the whole draw
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return { fbo, tex, w, h };
 }
@@ -5467,6 +5777,13 @@ function initWebGL2() {
   }
   GL.canvas = c;
   GL.gl = gl;
+  // V2.13: the uniform locations never change → asked once per program instead of ~80 times per frame
+  const uCache = new WeakMap(), uGet = gl.getUniformLocation.bind(gl);
+  gl.getUniformLocation = (p, n) => {
+    let m = uCache.get(p); if (!m) uCache.set(p, m = new Map());
+    let l = m.get(n); if (l === undefined) m.set(n, l = uGet(p, n));
+    return l;
+  };
 
   try {
     GL.progWorld = glLink(gl, QUAD_VS, WORLD_FS);
@@ -5526,6 +5843,29 @@ function initWebGL2() {
   GL.auraCanvas.height = 36;
   GL.auraCtx = GL.auraCanvas.getContext('2d', { willReadFrequently: true });
 
+  // V2.13: the graphics card restarted (driver, sleep, other app)? The picture comes back by itself instead of staying black
+  c.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); if (GL.canvas !== c) return;
+    GL.ready = false; showToast('⚠ La carte graphique a redémarré : l’image revient…');
+    setTimeout(function again() {
+      if (GL.canvas !== c) return;
+      Object.assign(GL, { fboWorld: null, fboCamA: null, fboCamB: null, fboCamAEcho: [null, null], fboCamBEcho: [null, null], fboMasterPrev: [null, null], w2: null });
+      if (typeof FWORD !== 'undefined') { FWORD.tex = null; FWORD.key = ''; }
+      if (initWebGL2()) showToast('✓ Image de retour'); else setTimeout(again, 1500);
+    }, 400);
+  });
+  // the V2.13 worlds are prepared one by one while nothing else happens (computer only; a phone does it on demand)
+  if (!IS_MOBILE_LIGHT) {
+    const ids = Object.keys(WORLD2);
+    const prep = () => {
+      if (GL.canvas !== c || !GL.ready) return;
+      if (STATE.recording || EDIT.exporting) { setTimeout(prep, 5000); return; }
+      while (ids.length && world2Prog(ids[0]) !== null) ids.shift();
+      if (ids.length) setTimeout(prep, 700);
+    };
+    if (gl.getExtension('KHR_parallel_shader_compile')) setTimeout(prep, 9000);
+  }
+
   GL.ready = true;
   return true;
 }
@@ -5556,19 +5896,28 @@ function glPrepCanvas(w, h) {
   return d;
 }
 
+const WQ = { k: 1, low: 0, mode: -1 };
+function worldQualityTick(fps, cap) { // called twice a second with the measured FPS
+  if (WQ.mode !== STATE.world.mode) { WQ.mode = STATE.world.mode; WQ.k = 1; WQ.low = -4; return; } // a new world starts sharp (and gets 2 s to settle)
+  if (document.hidden || fps < 5) { WQ.low = Math.min(WQ.low, 0); return; }
+  if (fps < Math.min(27, (cap || 60) * 0.8)) WQ.low++; else WQ.low = Math.min(0, WQ.low);
+  if (WQ.low >= 6 && WQ.k > 0.6) { WQ.k = WQ.k > 0.9 ? 0.78 : 0.6; WQ.low = -4; }
+}
 function renderWorldGPU(t, w, h) {
   if (!GL.ready) return;
   const gl = GL.gl;
   // World shaders are the heaviest pass: rendered at their own capped resolution into an FBO,
   // then GPU-blitted (scaled, linear) into the shared working canvas. Same in preview AND recording.
   const { gw: cw, gh: ch } = glPrepCanvas(w, h);
-  const maxDim = IS_MOBILE_LIGHT ? 720 : 1280;
+  // V2.13: soft worlds need fewer pixels (nobody sees the difference), and a computer that struggles steps down by itself
+  const maxDim = Math.round((IS_MOBILE_LIGHT ? 720 : STATE.world.mode === 25 ? 1024 : 1280) * WQ.k);
   const scale = Math.min(1.0, maxDim / Math.max(cw, ch));
   const gw = Math.max(2, Math.round(cw * scale)), gh = Math.max(2, Math.round(ch * scale));
   GL.fboWorld = glEnsureFbo(gl, GL.fboWorld, gw, gh);
 
   const pal = PALETTES[STATE.world.palette] || PALETTES[0];
-  const pr = GL.progWorld;
+  let pr = GL.progWorld, mode = STATE.world.mode;
+  if (WORLD2[mode]) { const p2 = world2Prog(mode); if (p2) pr = p2; else mode = 9; } // compiling (a blink) or refused → the silk
   const drawWorld = (fbo) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, gw, gh);
@@ -5577,7 +5926,7 @@ function renderWorldGPU(t, w, h) {
     gl.bindVertexArray(GL.quadVao);
     gl.uniform2f(gl.getUniformLocation(pr, 'uRes'), gw, gh);
     gl.uniform1f(gl.getUniformLocation(pr, 'uTime'), t * (0.25 + STATE.world.speed / 100));
-    gl.uniform1i(gl.getUniformLocation(pr, 'uMode'), STATE.world.mode);
+    gl.uniform1i(gl.getUniformLocation(pr, 'uMode'), mode);
     gl.uniform4f(gl.getUniformLocation(pr, 'uAudio'), STATE.audio.bass, STATE.audio.mids, STATE.audio.highs, STATE.audio.beat);
     const b = STATE.audio.bands;
     gl.uniform4f(gl.getUniformLocation(pr, 'uSpecLo'), b[0], b[1], b[2], b[3]);
@@ -5982,6 +6331,7 @@ function applyMasterPostGPU(stageCanvas, t) {
   const M = STATE.master;
   const needPost = M.lut !== 0 || M.bloom > 0 || M.rgb > 0 || M.shake > 0 || M.vhs > 0 || M.grain > 0 ||
     M.vignette > 0 || M.feedback > 0 || M.contrast !== 100 || M.sat !== 100 || M.beatFlash ||
+    M.flare > 0 || M.prism > 0 || M.halftone > 0 || M.duotone > 0 || // V2.13: the cinema rack also works on its own
     STATE.pads.glitch > 0.02 || STATE.pads.strobe > 0.02 || STATE.pads.invert > 0.02 || STATE.pads.drop > 0.02 ||
     STATE.pads.kaleido > 0.02 || STATE.pads.zoom > 0.02 || STATE.pads.nova > 0.02 || (STATE.pads.swap || 0) > 0.02;
   if (!needPost) return;
@@ -7076,7 +7426,14 @@ function dj3Snap() {
   const w = stageCanvas.width, h = stageCanvas.height;
   if (!DJ3.snap) { DJ3.snap = document.createElement('canvas'); DJ3.snapCtx = DJ3.snap.getContext('2d', { alpha: false }); }
   if (DJ3.snap.width !== w || DJ3.snap.height !== h) { DJ3.snap.width = w; DJ3.snap.height = h; }
-  DJ3.snapCtx.drawImage(stageCanvas, 0, 0, w, h);
+  // V2.13: with independent texts on screen, the transition gets the picture WITHOUT them (else a ghost of the text zooms with it)
+  const src = DJ3.clean && DJ3.clean.width === w && DJ3.clean.height === h && performance.now() - DJ3.cleanAt < 250 ? DJ3.clean : stageCanvas;
+  DJ3.snapCtx.drawImage(src, 0, 0, w, h);
+}
+function dj3Clean(now) {
+  const c = DJ3.clean || (DJ3.clean = document.createElement('canvas'));
+  if (c.width !== stageCanvas.width || c.height !== stageCanvas.height) { c.width = stageCanvas.width; c.height = stageCanvas.height; }
+  c.getContext('2d', { alpha: false }).drawImage(stageCanvas, 0, 0); DJ3.cleanAt = performance.now();
 }
 // ── the transitions, drawn over the finished frame (so they are in the REC and the export too)
 function dj3Draw(ctx, w, h, now) {
@@ -10768,6 +11125,15 @@ function drawTextLayer(ctx, layer, x, y, bw, bh, t) {
   }), AIRY_TEXT.has(layer.textStyle));
 }
 
+// V2.13 · 🔒 a layer « independent » of the picture: drawn last, over the finished frame, so no master effect,
+// no lab effect and no AUTO-DJ transition can bend it. The layer's own choice wins over the Master switch (texts & lyrics).
+const FREE_KINDS = new Set(['text', 'lyrics', 'hud', 'image']);
+function isFreeLayer(L) {
+  if (!FREE_KINDS.has(L.kind)) return false;
+  if (typeof L.free === 'boolean') return L.free;
+  return !!STATE.master.freeText && !L.behind && (L.kind === 'text' || L.kind === 'lyrics');
+}
+
 function getAudioModValue(bind) {
   if (bind === 'bass') return STATE.audio.bass;
   if (bind === 'mids') return STATE.audio.mids;
@@ -10857,9 +11223,7 @@ function renderFrame(nowMs) {
   stageCtx.fillStyle = '#03050a';
   stageCtx.fillRect(0, 0, w, h);
 
-  for (let i = STATE.layers.length - 1; i >= 0; i--) {
-    const L = STATE.layers[i];
-    if (!isLayerShown(L)) continue;
+  const drawLayer = L => {
     const mod = STATE.master.safeMode ? 0 : getAudioModValue(L.audioBind);
     const scaleBoost = L.audioBind !== 'none' ? (1 + mod * 0.16) : 1;
     const alpha = Math.max(0, Math.min(1, (L.opacity / 100) * (L.audioBind !== 'none' && !STATE.master.safeMode ? (0.82 + mod * 0.25) : 1)));
@@ -10893,6 +11257,12 @@ function renderFrame(nowMs) {
       drawPixelSceneLayer(stageCtx, L, x, y, bw, bh, t, dt);
     }
     stageCtx.restore();
+  };
+  let free = null;
+  for (let i = STATE.layers.length - 1; i >= 0; i--) {
+    const L = STATE.layers[i];
+    if (!isLayerShown(L)) continue;
+    if (isFreeLayer(L)) (free || (free = [])).push(L); else drawLayer(L);
   }
   stageCtx.restore();
 
@@ -10903,12 +11273,20 @@ function renderFrame(nowMs) {
   applyMasterPostGPU(stageCanvas, t);
   // 3.5 🎛 V2.12 · AUTO-DJ transitions (fondu, noir, zoom, volet, iris, glitch, flash) over the finished frame
   if (DJ3.xf) { try { dj3Draw(stageCtx, w, h, nowMs); } catch (e) { DJ3.xf = null; console.warn('[auto-dj xf]', e); } }
+  // 3.6 🔒 V2.13 · the independent texts, over everything
+  if (free) {
+    if (DJ3.wantClean && DJ3.wantClean()) dj3Clean(nowMs); // a change is coming: keep the picture without the texts for the transition
+    stageCtx.save(); stageCtx.setTransform(1, 0, 0, 1, 0, 0); stageCtx.filter = 'none';
+    for (const L of free) drawLayer(L);
+    stageCtx.restore();
+  }
 
   // 4. Lightweight UI Telemetry & VU updates (~20fps)
   renderFrame._fpsCount = (renderFrame._fpsCount || 0) + 1;
   if (nowMs - (renderFrame._fpsT || 0) >= 500) {
     const fpsNow = Math.round((renderFrame._fpsCount * 1000) / (nowMs - (renderFrame._fpsT || nowMs - 500)));
     $('telFps').textContent = fpsNow;
+    worldQualityTick(fpsNow, fpsCap);
     if (typeof v28TxFps === 'function') v28TxFps(fpsNow); // 🎨 V2.8: heavy text styles go « lite » if the FPS drops
     renderFrame._fpsCount = 0;
     renderFrame._fpsT = nowMs;
@@ -11346,6 +11724,8 @@ function renderLayerInspector() {
   } else if (L.kind === 'camMix') {
     html += `${proxyRow('camWorldMix', 'Fusion monde')}${proxyRow('abCrossfader', 'Cam A ↔ B')}${proxyRow('camAZoom', 'Zoom cam A')}`;
   }
+  if (FREE_KINDS.has(L.kind)) html += `
+      <label class="toggle-line" title="Ce calque est posé en tout dernier, par-dessus l’image finie : aucun effet Master, aucun effet EXP et aucune transition AUTO-DJ ne le déforme. Il garde seulement son propre style."><span>🔒 Indépendant : aucun effet ne le déforme</span><input type="checkbox" id="inspFree" ${isFreeLayer(L) ? 'checked' : ''} /></label>`;
   html += `<div class="ctrl-row grid2" style="margin-top:4px">
       ${['world', 'camMix', 'particles'].includes(L.kind) ? '<button id="inspResetLayerBtn" class="btn xs" title="Remet les réglages de ce calque à zéro">↺ PAR DÉFAUT</button>' : ''}
       ${!['world', 'camMix', 'particles', 'scene'].includes(L.kind) ? '<button id="inspDupLayerBtn" class="btn xs" title="Copie ce calque juste au-dessus">⧉ DUPLIQUER</button>' : ''}
@@ -11392,7 +11772,12 @@ function renderLayerInspector() {
   if ($('inspText')) $('inspText').oninput = e => { L.text = e.target.value; L.name = 'TXT · ' + (e.target.value.slice(0, 14) || 'TEXTE'); };
   if ($('inspTextStyle')) $('inspTextStyle').onchange = e => { L.textStyle = e.target.value; L.animT0 = null; };
   if ($('inspTextAnim')) $('inspTextAnim').onchange = e => { L.textAnim = e.target.value; L.animT0 = null; L._grav = null; };
-  if ($('inspTextBehind')) $('inspTextBehind').onchange = e => { L.behind = e.target.checked; if (L.behind && typeof v26NeedPerson === 'function') v26NeedPerson('🫥 Texte derrière toi'); };
+  if ($('inspTextBehind')) $('inspTextBehind').onchange = e => { L.behind = e.target.checked; if (L.behind && isFreeLayer(L)) L.free = false; if ($('inspFree')) $('inspFree').checked = isFreeLayer(L); if (L.behind && typeof v26NeedPerson === 'function') v26NeedPerson('🫥 Texte derrière toi'); };
+  if ($('inspFree')) $('inspFree').onchange = e => {
+    L.free = e.target.checked;
+    if (L.free && L.behind) { L.behind = false; if ($('inspTextBehind')) $('inspTextBehind').checked = false; } // over everything AND behind you: impossible
+    showToast(L.free ? '🔒 Ce calque reste net : plus aucun effet dessus' : 'Ce calque suit de nouveau les effets');
+  };
   if ($('inspReplayAnimBtn')) $('inspReplayAnimBtn').onclick = () => { L.animT0 = null; };
   if ($('inspTextFont')) $('inspTextFont').onchange = e => { L.textFont = e.target.value; };
   if ($('inspHudStyle')) $('inspHudStyle').onchange = e => {
@@ -12979,7 +13364,7 @@ const TURBO = {
     const mbs = Math.ceil(w / 16) * Math.ceil(h / 16);
     const levels = mbs <= 3600 ? ['1f', '28', '33'] : mbs <= 8192 ? ['28', '2a', '32', '33'] : mbs <= 8704 ? ['2a', '32', '33'] : ['33', '34'];
     // 1) GPU hardware encoder (fastest + best quality) — High → Main → Baseline
-    for (const p of ['6400', '4d00', '42e0']) for (const l of levels) {
+    if (!TURBO._noGpu) for (const p of ['6400', '4d00', '42e0']) for (const l of levels) {
       const config = { codec: `avc1.${p}${l}`, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: 'prefer-hardware', latencyMode: 'quality', bitrateMode: 'variable' };
       try { const r = await VideoEncoder.isConfigSupported(config); if (r.supported) { TURBO.engine = 'GPU'; return r.config || config; } } catch (_) {}
     }
@@ -13141,7 +13526,12 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
   // Start at ×1.5, then ramp up fast while no frame is ever skipped (any skip → rewind + slow down)
   let lastTs = -1, lastKeyTs = -1e9, frames = 0, rate = 1.5, elapsedBase = 0, srcFrameDur = 0;
   const maxRate = IS_MOBILE_LIGHT ? 1.5 : 3;
-  TURBO.dbg = { rewinds: 0, stalls: 0, peakRate: 1, cbs: 0 };
+  TURBO.dbg = { rewinds: 0, stalls: 0, peakRate: 1, cbs: 0, seeks: 0, seekRuns: 0 };
+  // V2.13: every wait has a way out (a seek or a flush that never answers must not freeze the export)
+  const seekTo = (tt, ms = 4000) => new Promise(r => {
+    let tm = 0; const end = ok => { clearTimeout(tm); v.removeEventListener('seeked', yes); r(ok); }, yes = () => end(true);
+    v.addEventListener('seeked', yes); tm = setTimeout(() => end(false), ms); v.currentTime = tt;
+  });
   // V2.6 · smooth slow motion: in a slowed segment, the gaps between two source frames are filled with
   // blended in-between frames (frame blending) so the clip stays fluid at 30 fps instead of stuttering
   const prevCv = document.createElement('canvas'); prevCv.width = W; prevCv.height = H;
@@ -13185,39 +13575,63 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
     for (const seg of kept) {
       v.pause();
       v.playbackRate = rate;
-      v.currentTime = seg.start;
-      await new Promise(r => { v.onseeked = r; });
+      await seekTo(seg.start, 8000);
       emit(v.currentTime, seg);
       await new Promise(resolve => {
-        let pendingCb = false;
+        let pendingCb = false, seeking = false, stuckAt = -1, stuckN = 0, runs = 0, cbsAtRun = -1;
         const want = () => { if (!pendingCb && !done) { pendingCb = true; v.requestVideoFrameCallback((n, m) => { pendingCb = false; cb(n, m); }); } };
         let done = false, watchdog = 0, lastMt = v.currentTime, cleanRun = 0, rewinds = 0, stalls = 0, lastPresented = -1;
         let lastDropped = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().droppedVideoFrames : 0;
         const segEnd = Math.min(seg.end, Number.isFinite(v.duration) ? v.duration : seg.end);
         const finish = () => { if (done) return; done = true; clearTimeout(watchdog); v.onended = null; v.pause(); resolve(); };
         const nearEnd = () => lastMt >= segEnd - Math.max(0.12, srcFrameDur * 2.5);
+        // V2.13: play() interrupted by our own pause() rejects with AbortError: that is normal, it used to cut the segment short
+        const play = () => v.play().catch(e => { if (!done && !(e && e.name === 'AbortError')) seekRun(true); });
+        // V2.13 · are we coming back to the SAME image again and again? (last image earlier than the end of the sound,
+        // a hole in the source…). The old code went back for ever near the end and never saved the file.
+        const noProgress = () => { if (lastMt > stuckAt + 1e-4) { stuckAt = lastMt; stuckN = 1; } else stuckN++; return stuckN > 2; };
+        // Plan B, always finishes: no playback at all, we ask for the images one by one (also works in a hidden window)
+        const seekRun = async (toEnd) => {
+          if (done || seeking) return;
+          seeking = true; clearTimeout(watchdog); v.pause(); TURBO.dbg.seekRuns++;
+          const st = Math.min(1 / 30, Math.max(1 / 60, srcFrameDur || 1 / 30)), from = lastMt, chunk = Math.min(30, 2 * Math.pow(2, runs++)); let fails = 0; // longer and longer stretches if playback stays stuck
+          for (let tt = Math.max(seg.start, lastMt) + st; tt < segEnd - st * 0.4; tt += st) {
+            if (done || encErr || EDIT._cancel) break;
+            if (await seekTo(tt)) { fails = 0; TURBO.dbg.seeks++; emit(tt, seg); } else if (++fails >= 3) { lastMt = segEnd; break; }
+            lastMt = tt;
+            while (venc.encodeQueueSize > 4 && !encErr) await new Promise(r => setTimeout(r, 4));
+            if (!toEnd && !document.hidden && tt - from > chunk) break;
+          }
+          seeking = false;
+          if (done) return;
+          if (encErr || EDIT._cancel || toEnd || lastMt >= segEnd - st * 1.5) { finish(); return; }
+          stuckAt = -1; rewind();
+        };
         // Go back to the last encoded frame and continue → no frame is ever lost
         const rewind = () => {
-          if (done) return;
+          if (done || seeking) return;
           v.currentTime = Math.max(seg.start, lastMt + (srcFrameDur || 0.02) * 0.25);
           want();
-          v.play().catch(finish);
+          play();
           arm();
         };
         // Watchdog: frames stopped arriving (window hidden/minimised, decoder stall…) → pause, wait, rewind
         const arm = () => {
           clearTimeout(watchdog);
           watchdog = setTimeout(() => {
-            if (done) return;
-            if (nearEnd() || stalls > 40) { finish(); return; }
+            if (done || seeking) return;
+            if (nearEnd() || encErr || EDIT._cancel) { finish(); return; }
             stalls++; TURBO.dbg.stalls++;
             v.pause();
-            ui(5 + Math.min(90, (lastTs / 1e6 / Math.max(0.1, totalKept)) * 90), '👁 Garde la fenêtre du studio visible : l’export reprend tout seul…');
-            requestAnimationFrame(() => setTimeout(rewind, 30));
-          }, 1500);
+            // hidden window, or a real hole in the images: image by image, it never stops
+            if (document.hidden || noProgress() || (runs > 0 && TURBO.dbg.cbs === cbsAtRun)) { cbsAtRun = TURBO.dbg.cbs; seekRun(false); return; }
+            setTimeout(rewind, 30);
+          }, document.hidden ? 700 : 1500);
         };
-        const cb = async (_now, meta) => {
-          if (done) return;
+        const cb = (now, meta) => cbRun(now, meta).catch(e => { encErr = encErr || e; finish(); }); // an encoder error ends the segment (then plan B), it no longer loops
+        const cbRun = async (_now, meta) => {
+          if (done || seeking) return;
+          if (encErr || EDIT._cancel) { finish(); return; }
           arm();
           const mt = meta.mediaTime;
           if (mt >= seg.end - 0.0005) { finish(); return; }
@@ -13229,7 +13643,7 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
           const droppedNow = q ? q.droppedVideoFrames : 0;
           const missed = (lastPresented >= 0 && meta.presentedFrames - lastPresented > 1) || droppedNow > lastDropped;
           lastPresented = meta.presentedFrames; lastDropped = droppedNow;
-          if (missed && step > 1e-4 && rewinds < 400) {
+          if (missed && step > 1e-4 && rewinds < 400 && !noProgress()) {
             rewinds++; cleanRun = 0; TURBO.dbg.rewinds++;
             rate = Math.max(0.5, rate * 0.75); v.playbackRate = rate;
             lastPresented = -1;
@@ -13244,25 +13658,30 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
             if (++cleanRun > 12 && rate < maxRate) { rate = Math.min(maxRate, rate + 0.5); v.playbackRate = rate; cleanRun = 0; }
             TURBO.dbg.peakRate = Math.max(TURBO.dbg.peakRate, rate); TURBO.dbg.cbs++;
           }
-          if (v.paused && !done) v.play().catch(finish);
+          if (v.paused && !done) play();
           // Encoder backpressure
           if (venc.encodeQueueSize > 6) {
             clearTimeout(watchdog);
             v.pause();
             while (venc.encodeQueueSize > 2 && !encErr) await new Promise(r => setTimeout(r, 4));
-            if (!done) { arm(); v.play().catch(finish); }
+            if (!done && !seeking) { arm(); play(); }
           }
           if (!done) want();
         };
         want();
-        v.onended = () => { if (nearEnd()) finish(); else { v.pause(); rewind(); } };
+        // the file is over but our last image is older: 2 tries (frames really missed), then the end is written image by image
+        v.onended = () => { if (done || seeking) return; if (nearEnd()) finish(); else if (noProgress()) seekRun(true); else { v.pause(); rewind(); } };
         arm();
-        v.play().catch(finish);
+        play();
       });
+      if (EDIT._cancel) throw new Error('EXPORT_CANCEL');
       if (encErr) throw encErr;
       elapsedBase += (seg.end - seg.start) / segSp(seg);
     }
-    await venc.flush();
+    await Promise.race([venc.flush(), new Promise((_, no) => setTimeout(() => no(new Error('TURBO_ENC_FLUSH')), 30000))]);
+  } catch (e) {
+    if (e && e.message !== 'EXPORT_CANCEL') e._enc = true;
+    throw e;
   } finally {
     try { venc.close(); } catch (_) {}
     EDIT.video = origEditVideo;
@@ -13302,24 +13721,32 @@ async function turboExportEditedMaster(kept, totalKept, ui) {
 }
 
 async function renderAndExportEditedMaster() {
-  if (!EDIT.take || EDIT.exporting) return;
+  if (EDIT.exporting) { EDIT._cancel = true; $('editStatusText').textContent = '✕ Annulation de l’export…'; return; } // V2.13: the same button cancels
+  if (!EDIT.take) return;
   const kept = EDIT.segments.filter(s => s.keep);
   if (!kept.length) { showToast('Aucun segment conservé !'); return; }
   if (!TURBO.supported() || ($('editExportFormat') && $('editExportFormat').value !== 'auto')) {
     return renderAndExportEditedMasterLegacy();
   }
   toggleEditPlay(false);
-  EDIT.exporting = true;
+  EDIT.exporting = true; EDIT._cancel = false;
   const btn = $('editRenderExportBtn');
-  btn.disabled = true;
-  btn.textContent = '⚡ EXPORT…';
+  btn.textContent = '✕ ANNULER L’EXPORT';
   const bar = $('editExportBar'), barFill = bar.querySelector('i');
   bar.classList.add('on'); barFill.style.width = '0%';
   const ui = (pct, msg) => { barFill.style.width = Math.min(100, pct) + '%'; $('editStatusText').textContent = msg; };
   let fallback = false;
   try {
     const totalKept = getKeptDuration();
-    const res = await turboExportEditedMaster(kept, totalKept, ui);
+    let res;
+    try { res = await turboExportEditedMaster(kept, totalKept, ui); }
+    catch (e) { // V2.13: the graphics card encoder gave up mid-way (often on MAX) → once more with the software one, still faster than real time
+      if (!(e && e._enc) || TURBO.engine !== 'GPU' || EDIT._cancel) throw e;
+      console.warn('[Turbo export] GPU encoder failed, software retry:', e);
+      ui(1, '↺ L’encodeur de la carte graphique a calé : on recommence avec l’encodeur logiciel…');
+      TURBO._noGpu = true;
+      try { res = await turboExportEditedMaster(kept, totalKept, ui); } finally { TURBO._noGpu = false; }
+    }
     barFill.style.width = '100%';
     const masterTake = addTakeToLibrary(res.blob, totalKept, 'mp4', `STELLAR_MASTER_${EDIT.aspect.replace(':', 'x')}`);
     EDIT._lastMaster = masterTake;
@@ -13327,10 +13754,10 @@ async function renderAndExportEditedMaster() {
     $('editStatusText').textContent = `✓ MP4 EXPORTÉ en ${res.secs.toFixed(1)} s (×${res.speedX.toFixed(1)} temps réel · encodeur ${TURBO.engine || '?'}) · ${res.frames} images · ${masterTake.sizeMb} Mo · navigable partout !`;
     showToast('⚡ EXPORT TURBO TERMINÉ');
   } catch (err) {
-    console.warn('[Turbo export] fallback to real-time recorder:', err);
-    fallback = true;
+    if (EDIT._cancel) { $('editStatusText').textContent = '✕ Export annulé (ta prise est intacte).'; barFill.style.width = '0%'; }
+    else { console.warn('[Turbo export] fallback to real-time recorder:', err); fallback = true; }
   } finally {
-    EDIT.exporting = false;
+    EDIT.exporting = false; EDIT._cancel = false;
     btn.disabled = false;
     btn.textContent = '⚡ EXPORT VIDÉO';
     setTimeout(() => bar.classList.remove('on'), 1500);
@@ -13347,10 +13774,10 @@ async function renderAndExportEditedMasterLegacy() {
   if (!kept.length) { showToast('Aucun segment conservé !'); return; }
 
   toggleEditPlay(false);
-  EDIT.exporting = true;
+  EDIT.exporting = true; EDIT._cancel = false;
+  const origEditVideo = EDIT.video; let exCtx = null, v = null;
   const btn = $('editRenderExportBtn');
-  btn.disabled = true;
-  btn.textContent = '⏳ RENDU EN COURS…';
+  btn.textContent = '✕ ANNULER LE RENDU';
   const bar = $('editExportBar'), barFill = bar.querySelector('i');
   bar.classList.add('on'); barFill.style.width = '0%';
 
@@ -13362,16 +13789,16 @@ async function renderAndExportEditedMasterLegacy() {
 
     // Setup clean dedicated WebAudio mix for the export
     const AC = window.AudioContext || window.webkitAudioContext;
-    const exCtx = new AC();
+    exCtx = new AC();
     if (exCtx.state === 'suspended') await exCtx.resume().catch(() => {});
     const exDest = exCtx.createMediaStreamDestination();
     const exMaster = exCtx.createGain();
     exMaster.connect(exDest);
 
     // Clone video element for clean audio capture without speaker echo
-    const v = document.createElement('video');
+    v = document.createElement('video');
     v.src = EDIT.take.url; v.crossOrigin = 'anonymous'; v.playsInline = true; v.muted = false;
-    await new Promise(r => { v.onloadedmetadata = r; v.load(); });
+    await new Promise((r, no) => { v.onloadedmetadata = r; v.onerror = () => no(new Error('Lecture vidéo impossible')); v.load(); });
     const vSrc = exCtx.createMediaElementSource(v);
     const vGain = exCtx.createGain();
     vGain.gain.value = EDIT.origVol;
@@ -13428,20 +13855,23 @@ async function renderAndExportEditedMasterLegacy() {
 
     // Play each kept segment sequentially and paint onto outCanvas
     let elapsedBase = 0;
-    const origEditVideo = EDIT.video;
     EDIT.video = v; // temporarily point paintEditFrame at v
 
     for (const seg of kept) {
       v.playbackRate = segSp(seg);
-      v.currentTime = seg.start;
-      await new Promise(r => { v.onseeked = r; });
+      await new Promise(r => { v.onseeked = r; setTimeout(r, 8000); v.currentTime = seg.start; });
       await v.play();
 
-      await new Promise(resolve => {
+      await new Promise((resolve, reject) => {
+        let seenT = -1, seenAt = performance.now();
         const step = () => {
+          if (EDIT._cancel) { v.pause(); reject(new Error('EXPORT_CANCEL')); return; }
           if (v.currentTime >= seg.end - 0.03 || v.ended) {
             v.pause(); resolve(); return;
           }
+          // the video stopped moving for 8 s: keep what we have instead of waiting for ever
+          if (v.currentTime !== seenT) { seenT = v.currentTime; seenAt = performance.now(); }
+          else if (performance.now() - seenAt > 8000) { v.pause(); resolve(); return; }
           const curElapsed = elapsedBase + (v.currentTime - seg.start) / segSp(seg);
           paintEditFrame(outCtx, dims.w, dims.h, v.currentTime, totalKept, curElapsed);
           const pct = Math.min(99, Math.round((curElapsed / Math.max(0.1, totalKept)) * 100));
@@ -13458,7 +13888,6 @@ async function renderAndExportEditedMasterLegacy() {
     mr.stop();
     await recDone;
     stream.getTracks().forEach(t => t.stop());
-    exCtx.close().catch(() => {});
 
     const durMs = Math.max(100, totalKept * 1000);
     let outBlob = new Blob(chunks, { type: mr.mimeType || picked?.mime || 'video/webm' });
@@ -13477,10 +13906,13 @@ async function renderAndExportEditedMasterLegacy() {
     downloadTake(masterTake);
     $('editStatusText').textContent = `✓ MASTER EXPORTÉ & SEEKABLE (${masterTake.name} · ${masterTake.sizeMb} Mo) !`;
   } catch (err) {
-    console.error(err);
-    $('editStatusText').textContent = '⚠ Erreur export : ' + (err.message || err);
+    if (EDIT._cancel) $('editStatusText').textContent = '✕ Export annulé (ta prise est intacte).';
+    else { console.error(err); $('editStatusText').textContent = '⚠ Erreur export : ' + (err.message || err); }
   } finally {
-    EDIT.exporting = false;
+    EDIT.video = origEditVideo; // always give the timeline its own video back, even after an error
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+    if (exCtx) exCtx.close().catch(() => {});
+    EDIT.exporting = false; EDIT._cancel = false;
     btn.disabled = false;
     btn.textContent = '⚡ EXPORT VIDÉO';
     setTimeout(() => bar.classList.remove('on'), 1500);
@@ -13871,6 +14303,12 @@ function wireEvents() {
   bindSlider('masterDuotone', 'masterDuotoneOut', v => STATE.master.duotone = v);
   if ($('masterDuotoneStyle')) $('masterDuotoneStyle').onchange = e => { STATE.master.duotoneStyle = Number(e.target.value); };
   $('masterBeatFlash').onchange = e => { STATE.master.beatFlash = e.target.checked; };
+  $('masterFreeText').onchange = e => {
+    STATE.master.freeText = e.target.checked;
+    STATE.layers.forEach(l => { if (l.kind === 'text' || l.kind === 'lyrics') delete l.free; }); // one switch for all of them
+    renderLayerInspector();
+    showToast(e.target.checked ? '🔒 Textes indépendants : ils restent nets par-dessus tout' : 'Les textes suivent de nouveau les effets');
+  };
   $('masterResetBtn').onclick = () => {
     Object.assign(STATE.master, { lut: 0, bloom: 0, rgb: 0, shake: 0, vhs: 0, grain: 0, vignette: 0, feedback: 0, contrast: 100, sat: 100, beatFlash: false, flare: 0, prism: 0, halftone: 0, duotone: 0 });
     $('masterLut').value = 0; $('masterBeatFlash').checked = false;
@@ -14898,25 +15336,25 @@ const LANG_META = {
 // 9 visite · 10 sec.profil · 11-18 profils (titre, ligne) · 19 sec.thème · 20 accent · 21-22 mode doux · 23 sec.confort ·
 // 24 taille · 25 contraste · 26 daltonisme · 27 passer (intro)
 const V211_L = {
-  fr: ['Je débute', 'Interface allégée, gros boutons, l’essentiel', 'Studio complet', 'Tous les réglages, calques, audio, labo', 'Joue avec ta caméra', 'Démo 1 clic (sans caméra)', 'Intro 5s', 'JE VEUX JUSTE MONTER MA VIDÉO', 'Coupes · titre · musique · ✨ post-prod · export MP4', 'Visite des effets (1 min)', 'TON PROFIL (ADAPTE L’INTERFACE)', 'Express / Simple', 'Gros boutons lisibles en 3 clics.', 'Créateur 9:16', 'Reels/TikTok, looks & Compagnons.', 'Musicien / Mix', 'DAW, micro, pistes MP3 & synchro.', 'Studio Pro / VJ', 'Cam A/B, 24 mondes, 16K & Exp.', 'TON THÈME VISUEL', 'Accent perso :', 'Mode Doux / Anti-Épilepsie', '(désactive stroboscopes, flashs & tremblements)', 'CONFORT VISUEL', 'Taille du texte :', 'Contraste renforcé', 'Daltonisme & plus…', 'PASSER ▸'],
-  en: ['I’m new', 'Lighter interface, big buttons, just the essentials', 'Full studio', 'All settings, layers, audio, lab', 'Play with your camera', '1-click demo (no camera)', '5s intro', 'I JUST WANT TO EDIT MY VIDEO', 'Cuts · title · music · ✨ post-prod · MP4 export', 'Effects tour (1 min)', 'YOUR PROFILE (ADAPTS THE INTERFACE)', 'Express / Simple', 'Big, readable buttons in 3 clicks.', 'Creator 9:16', 'Reels/TikTok, looks & Companions.', 'Musician / Mix', 'DAW, mic, MP3 tracks & sync.', 'Pro Studio / VJ', 'Cam A/B, 24 worlds, 16K & Lab.', 'YOUR VISUAL THEME', 'Custom accent:', 'Gentle / Anti-Epilepsy mode', '(turns off strobes, flashes & shaking)', 'VISUAL COMFORT', 'Text size:', 'High contrast', 'Colour blindness & more…', 'SKIP ▸'],
-  nl: ['Ik begin net', 'Lichtere interface, grote knoppen, het essentiële', 'Volledige studio', 'Alle instellingen, lagen, audio, lab', 'Speel met je camera', 'Demo in 1 klik (zonder camera)', 'Intro 5 s', 'IK WIL ALLEEN MIJN VIDEO MONTEREN', 'Knippen · titel · muziek · ✨ nabewerking · MP4-export', 'Effectentour (1 min)', 'JOUW PROFIEL (PAST DE INTERFACE AAN)', 'Express / Eenvoudig', 'Grote, leesbare knoppen in 3 klikken.', 'Maker 9:16', 'Reels/TikTok, looks & companions.', 'Muzikant / Mix', 'DAW, microfoon, MP3-tracks & sync.', 'Pro Studio / VJ', 'Cam A/B, 24 werelden, 16K & Lab.', 'JOUW VISUELE THEMA', 'Eigen accent:', 'Zachte modus / Anti-epilepsie', '(schakelt stroboscopen, flitsen & trillingen uit)', 'VISUEEL COMFORT', 'Tekstgrootte:', 'Hoog contrast', 'Kleurenblindheid & meer…', 'OVERSLAAN ▸'],
-  de: ['Ich fange an', 'Schlanke Oberfläche, große Tasten, das Wesentliche', 'Komplettes Studio', 'Alle Einstellungen, Ebenen, Audio, Labor', 'Spiel mit deiner Kamera', '1-Klick-Demo (ohne Kamera)', '5-s-Intro', 'ICH WILL NUR MEIN VIDEO SCHNEIDEN', 'Schnitt · Titel · Musik · ✨ Post-Pro · MP4-Export', 'Effekt-Tour (1 Min.)', 'DEIN PROFIL (PASST DIE OBERFLÄCHE AN)', 'Express / Einfach', 'Große, gut lesbare Tasten in 3 Klicks.', 'Creator 9:16', 'Reels/TikTok, Looks & Begleiter.', 'Musiker / Mix', 'DAW, Mikro, MP3-Spuren & Sync.', 'Pro-Studio / VJ', 'Cam A/B, 24 Welten, 16K & Labor.', 'DEIN VISUELLES THEMA', 'Eigener Akzent:', 'Sanfter Modus / Anti-Epilepsie', '(schaltet Stroboskope, Blitze & Wackeln ab)', 'SEHKOMFORT', 'Textgröße:', 'Hoher Kontrast', 'Farbenblindheit & mehr…', 'ÜBERSPRINGEN ▸'],
-  es: ['Soy principiante', 'Interfaz ligera, botones grandes, lo esencial', 'Estudio completo', 'Todos los ajustes, capas, audio, laboratorio', 'Juega con tu cámara', 'Demo en 1 clic (sin cámara)', 'Intro 5 s', 'SOLO QUIERO EDITAR MI VÍDEO', 'Cortes · título · música · ✨ posproducción · exportar MP4', 'Tour de efectos (1 min)', 'TU PERFIL (ADAPTA LA INTERFAZ)', 'Exprés / Simple', 'Botones grandes y legibles en 3 clics.', 'Creador 9:16', 'Reels/TikTok, looks y compañeros.', 'Músico / Mezcla', 'DAW, micro, pistas MP3 y sincronía.', 'Estudio Pro / VJ', 'Cam A/B, 24 mundos, 16K y Lab.', 'TU TEMA VISUAL', 'Acento propio:', 'Modo Suave / Antiepilepsia', '(desactiva estroboscopios, destellos y temblores)', 'COMODIDAD VISUAL', 'Tamaño del texto:', 'Contraste alto', 'Daltonismo y más…', 'SALTAR ▸'],
-  pt: ['Estou começando', 'Interface leve, botões grandes, o essencial', 'Estúdio completo', 'Todos os ajustes, camadas, áudio, laboratório', 'Brinque com sua câmera', 'Demo em 1 clique (sem câmera)', 'Intro 5 s', 'SÓ QUERO EDITAR MEU VÍDEO', 'Cortes · título · música · ✨ pós-produção · exportar MP4', 'Tour dos efeitos (1 min)', 'SEU PERFIL (ADAPTA A INTERFACE)', 'Expresso / Simples', 'Botões grandes e legíveis em 3 cliques.', 'Criador 9:16', 'Reels/TikTok, looks e companheiros.', 'Músico / Mix', 'DAW, microfone, faixas MP3 e sincronia.', 'Estúdio Pro / VJ', 'Cam A/B, 24 mundos, 16K e Lab.', 'SEU TEMA VISUAL', 'Destaque próprio:', 'Modo Suave / Antiepilepsia', '(desativa estroboscópios, flashes e tremores)', 'CONFORTO VISUAL', 'Tamanho do texto:', 'Alto contraste', 'Daltonismo e mais…', 'PULAR ▸'],
-  it: ['Sono alle prime armi', 'Interfaccia leggera, pulsanti grandi, l’essenziale', 'Studio completo', 'Tutte le impostazioni, livelli, audio, lab', 'Gioca con la tua fotocamera', 'Demo in 1 clic (senza fotocamera)', 'Intro 5 s', 'VOGLIO SOLO MONTARE IL MIO VIDEO', 'Tagli · titolo · musica · ✨ post-produzione · export MP4', 'Tour degli effetti (1 min)', 'IL TUO PROFILO (ADATTA L’INTERFACCIA)', 'Express / Semplice', 'Pulsanti grandi e leggibili in 3 clic.', 'Creator 9:16', 'Reels/TikTok, look e compagni.', 'Musicista / Mix', 'DAW, microfono, tracce MP3 e sincronia.', 'Studio Pro / VJ', 'Cam A/B, 24 mondi, 16K e Lab.', 'IL TUO TEMA VISIVO', 'Accento personale:', 'Modalità Delicata / Anti-epilessia', '(disattiva stroboscopi, flash e tremolii)', 'COMFORT VISIVO', 'Dimensione del testo:', 'Contrasto elevato', 'Daltonismo e altro…', 'SALTA ▸'],
-  ar: ['أنا مبتدئ', 'واجهة خفيفة، أزرار كبيرة، الأساسيات فقط', 'استوديو كامل', 'كل الإعدادات، الطبقات، الصوت، المختبر', 'العب بكاميرتك', 'عرض بنقرة واحدة (بدون كاميرا)', 'مقدمة 5 ث', 'أريد فقط مونتاج الفيديو الخاص بي', 'قص · عنوان · موسيقى · ✨ ما بعد الإنتاج · تصدير MP4', 'جولة المؤثرات (دقيقة)', 'ملفك الشخصي (يكيّف الواجهة)', 'سريع / بسيط', 'أزرار كبيرة وواضحة في 3 نقرات.', 'صانع محتوى 9:16', 'ريلز/تيك توك، مظاهر ورفاق.', 'موسيقي / مزج', 'DAW، ميكروفون، مسارات MP3 ومزامنة.', 'استوديو احترافي / VJ', 'كاميرا A/B، 24 عالمًا، 16K ومختبر.', 'مظهرك البصري', 'لون مميز:', 'الوضع الهادئ / مضاد الصرع', '(يوقف الوميض والفلاشات والاهتزاز)', 'الراحة البصرية', 'حجم النص:', 'تباين عالٍ', 'عمى الألوان والمزيد…', 'تخطي ◂'],
-  ja: ['はじめての方', 'シンプルな画面、大きなボタン、必要なものだけ', 'フルスタジオ', 'すべての設定・レイヤー・オーディオ・ラボ', 'カメラで遊ぶ', 'ワンクリックデモ（カメラなし）', '5秒イントロ', '動画を編集したいだけ', 'カット · タイトル · 音楽 · ✨ ポストプロ · MP4書き出し', 'エフェクトツアー（1分）', 'プロフィール（画面を最適化）', 'エクスプレス / シンプル', '3クリックで使える大きなボタン。', 'クリエイター 9:16', 'リール/TikTok、ルック＆コンパニオン。', 'ミュージシャン / ミックス', 'DAW、マイク、MP3トラック＆同期。', 'プロスタジオ / VJ', 'カメラA/B、24のワールド、16K＆ラボ。', 'ビジュアルテーマ', 'アクセントカラー：', 'やさしいモード / てんかん対策', '（ストロボ・フラッシュ・揺れをオフ）', '見やすさ', '文字サイズ：', 'ハイコントラスト', '色覚サポートなど…', 'スキップ ▸'],
-  ko: ['처음이에요', '가벼운 화면, 큰 버튼, 꼭 필요한 것만', '풀 스튜디오', '모든 설정, 레이어, 오디오, 랩', '카메라로 놀기', '1클릭 데모 (카메라 없이)', '5초 인트로', '영상 편집만 하고 싶어요', '컷 · 제목 · 음악 · ✨ 후반 작업 · MP4 내보내기', '효과 투어 (1분)', '내 프로필 (화면 맞춤)', '익스프레스 / 심플', '3번 클릭이면 되는 큰 버튼.', '크리에이터 9:16', '릴스/틱톡, 룩 & 컴패니언.', '뮤지션 / 믹스', 'DAW, 마이크, MP3 트랙 & 싱크.', '프로 스튜디오 / VJ', '캠 A/B, 24개 월드, 16K & 랩.', '내 비주얼 테마', '나만의 강조색:', '부드러운 모드 / 광과민성 보호', '(스트로브, 플래시, 흔들림 끔)', '시각 편의', '글자 크기:', '고대비', '색각 지원 및 더보기…', '건너뛰기 ▸'],
-  zh: ['我是新手', '轻量界面、大按钮、只留必需', '完整工作室', '所有设置、图层、音频、实验室', '和你的摄像头玩', '一键演示（无需摄像头）', '5秒片头', '我只想剪辑我的视频', '剪切 · 标题 · 音乐 · ✨ 后期 · 导出 MP4', '特效之旅（1分钟）', '你的身份（调整界面）', '快捷 / 简单', '3次点击，按钮大而清晰。', '创作者 9:16', 'Reels/TikTok、风格和伙伴。', '音乐人 / 混音', 'DAW、麦克风、MP3 音轨和同步。', '专业工作室 / VJ', '摄像头 A/B、24个世界、16K 和实验室。', '你的视觉主题', '自定义强调色：', '柔和模式 / 防癫痫', '（关闭频闪、闪光和抖动）', '视觉舒适', '文字大小：', '高对比度', '色盲辅助等…', '跳过 ▸'],
-  hi: ['मैं नया हूँ', 'हल्का इंटरफ़ेस, बड़े बटन, बस ज़रूरी चीज़ें', 'पूरा स्टूडियो', 'सभी सेटिंग्स, लेयर, ऑडियो, लैब', 'अपने कैमरे से खेलें', '1-क्लिक डेमो (बिना कैमरा)', '5 सेकंड इंट्रो', 'मुझे बस अपना वीडियो एडिट करना है', 'कट · शीर्षक · संगीत · ✨ पोस्ट-प्रोडक्शन · MP4 एक्सपोर्ट', 'इफ़ेक्ट्स टूर (1 मिनट)', 'आपकी प्रोफ़ाइल (इंटरफ़ेस को ढालती है)', 'एक्सप्रेस / सरल', '3 क्लिक में बड़े, साफ़ बटन।', 'क्रिएटर 9:16', 'रील्स/TikTok, लुक्स और साथी।', 'संगीतकार / मिक्स', 'DAW, माइक, MP3 ट्रैक और सिंक।', 'प्रो स्टूडियो / VJ', 'कैम A/B, 24 दुनिया, 16K और लैब।', 'आपकी विज़ुअल थीम', 'अपना एक्सेंट:', 'सौम्य मोड / मिर्गी-रोधी', '(स्ट्रोब, फ़्लैश और कंपन बंद करता है)', 'दृश्य आराम', 'टेक्स्ट का आकार:', 'उच्च कंट्रास्ट', 'रंग-अंधता व अधिक…', 'छोड़ें ▸'],
-  ru: ['Я новичок', 'Лёгкий интерфейс, большие кнопки, только главное', 'Полная студия', 'Все настройки, слои, аудио, лаборатория', 'Поиграй с камерой', 'Демо в 1 клик (без камеры)', 'Интро 5 с', 'Я ПРОСТО ХОЧУ СМОНТИРОВАТЬ ВИДЕО', 'Нарезка · титр · музыка · ✨ постобработка · экспорт MP4', 'Тур по эффектам (1 мин)', 'ТВОЙ ПРОФИЛЬ (НАСТРАИВАЕТ ИНТЕРФЕЙС)', 'Экспресс / Просто', 'Крупные понятные кнопки, 3 клика.', 'Автор 9:16', 'Reels/TikTok, образы и компаньоны.', 'Музыкант / Микс', 'DAW, микрофон, MP3-треки и синхронизация.', 'Про-студия / VJ', 'Кам A/B, 24 мира, 16K и лаборатория.', 'ТВОЯ ВИЗУАЛЬНАЯ ТЕМА', 'Свой акцент:', 'Мягкий режим / Антиэпилепсия', '(отключает стробоскопы, вспышки и тряску)', 'ЗРИТЕЛЬНЫЙ КОМФОРТ', 'Размер текста:', 'Высокий контраст', 'Дальтонизм и другое…', 'ПРОПУСТИТЬ ▸'],
-  uk: ['Я початківець', 'Легкий інтерфейс, великі кнопки, лише головне', 'Повна студія', 'Усі налаштування, шари, аудіо, лабораторія', 'Пограйся з камерою', 'Демо в 1 клік (без камери)', 'Інтро 5 с', 'Я ПРОСТО ХОЧУ ЗМОНТУВАТИ ВІДЕО', 'Нарізка · титр · музика · ✨ постобробка · експорт MP4', 'Тур ефектами (1 хв)', 'ТВІЙ ПРОФІЛЬ (НАЛАШТОВУЄ ІНТЕРФЕЙС)', 'Експрес / Просто', 'Великі зрозумілі кнопки, 3 кліки.', 'Автор 9:16', 'Reels/TikTok, образи й компаньйони.', 'Музикант / Мікс', 'DAW, мікрофон, MP3-доріжки й синхронізація.', 'Про-студія / VJ', 'Кам A/B, 24 світи, 16K і лабораторія.', 'ТВОЯ ВІЗУАЛЬНА ТЕМА', 'Свій акцент:', 'М’який режим / Антиепілепсія', '(вимикає стробоскопи, спалахи й тремтіння)', 'ЗОРОВИЙ КОМФОРТ', 'Розмір тексту:', 'Високий контраст', 'Дальтонізм та інше…', 'ПРОПУСТИТИ ▸'],
-  pl: ['Zaczynam', 'Lżejszy interfejs, duże przyciski, tylko to, co ważne', 'Pełne studio', 'Wszystkie ustawienia, warstwy, audio, laboratorium', 'Pobaw się kamerą', 'Demo w 1 klik (bez kamery)', 'Intro 5 s', 'CHCĘ TYLKO ZMONTOWAĆ FILM', 'Cięcia · tytuł · muzyka · ✨ postprodukcja · eksport MP4', 'Wycieczka po efektach (1 min)', 'TWÓJ PROFIL (DOPASOWUJE INTERFEJS)', 'Ekspres / Prosty', 'Duże, czytelne przyciski w 3 kliknięcia.', 'Twórca 9:16', 'Reels/TikTok, looki i towarzysze.', 'Muzyk / Miks', 'DAW, mikrofon, ścieżki MP3 i synchronizacja.', 'Studio Pro / VJ', 'Kamera A/B, 24 światy, 16K i laboratorium.', 'TWÓJ MOTYW WIZUALNY', 'Własny akcent:', 'Tryb łagodny / Antyepilepsja', '(wyłącza stroboskopy, błyski i drgania)', 'KOMFORT WIDZENIA', 'Rozmiar tekstu:', 'Wysoki kontrast', 'Daltonizm i więcej…', 'POMIŃ ▸'],
-  tr: ['Yeni başlıyorum', 'Hafif arayüz, büyük düğmeler, sadece gerekenler', 'Tam stüdyo', 'Tüm ayarlar, katmanlar, ses, laboratuvar', 'Kameranla oyna', '1 tıkla demo (kamerasız)', '5 sn intro', 'SADECE VİDEOMU KURGULAMAK İSTİYORUM', 'Kesim · başlık · müzik · ✨ post prodüksiyon · MP4 dışa aktarma', 'Efekt turu (1 dk)', 'PROFİLİN (ARAYÜZÜ UYARLAR)', 'Ekspres / Basit', '3 tıkta büyük, okunaklı düğmeler.', 'İçerik üreticisi 9:16', 'Reels/TikTok, görünümler ve yoldaşlar.', 'Müzisyen / Miks', 'DAW, mikrofon, MP3 parçaları ve senkron.', 'Pro Stüdyo / VJ', 'Kamera A/B, 24 dünya, 16K ve Lab.', 'GÖRSEL TEMAN', 'Özel vurgu rengi:', 'Yumuşak mod / Epilepsi koruması', '(stroboskopu, flaşları ve titremeyi kapatır)', 'GÖRSEL KONFOR', 'Yazı boyutu:', 'Yüksek kontrast', 'Renk körlüğü ve fazlası…', 'ATLA ▸'],
-  id: ['Saya pemula', 'Antarmuka ringan, tombol besar, yang penting saja', 'Studio lengkap', 'Semua pengaturan, lapisan, audio, lab', 'Bermain dengan kameramu', 'Demo 1 klik (tanpa kamera)', 'Intro 5 dtk', 'SAYA HANYA INGIN MENGEDIT VIDEO', 'Potong · judul · musik · ✨ pascaproduksi · ekspor MP4', 'Tur efek (1 mnt)', 'PROFILMU (MENYESUAIKAN ANTARMUKA)', 'Ekspres / Sederhana', 'Tombol besar dan jelas dalam 3 klik.', 'Kreator 9:16', 'Reels/TikTok, tampilan & teman.', 'Musisi / Mix', 'DAW, mikrofon, trek MP3 & sinkron.', 'Studio Pro / VJ', 'Kamera A/B, 24 dunia, 16K & Lab.', 'TEMA VISUALMU', 'Aksen sendiri:', 'Mode Lembut / Anti-Epilepsi', '(mematikan strobo, kilatan & guncangan)', 'KENYAMANAN VISUAL', 'Ukuran teks:', 'Kontras tinggi', 'Buta warna & lainnya…', 'LEWATI ▸'],
-  vi: ['Tôi mới bắt đầu', 'Giao diện nhẹ, nút lớn, chỉ những thứ cần thiết', 'Studio đầy đủ', 'Mọi cài đặt, lớp, âm thanh, phòng lab', 'Chơi với camera của bạn', 'Demo 1 chạm (không cần camera)', 'Intro 5 giây', 'TÔI CHỈ MUỐN DỰNG VIDEO', 'Cắt · tiêu đề · nhạc · ✨ hậu kỳ · xuất MP4', 'Tham quan hiệu ứng (1 phút)', 'HỒ SƠ CỦA BẠN (ĐIỀU CHỈNH GIAO DIỆN)', 'Nhanh / Đơn giản', 'Nút lớn, dễ đọc, chỉ 3 lần chạm.', 'Nhà sáng tạo 9:16', 'Reels/TikTok, phong cách & bạn đồng hành.', 'Nhạc sĩ / Mix', 'DAW, micro, track MP3 & đồng bộ.', 'Studio Pro / VJ', 'Cam A/B, 24 thế giới, 16K & Lab.', 'GIAO DIỆN CỦA BẠN', 'Màu nhấn riêng:', 'Chế độ dịu / Chống động kinh', '(tắt đèn nháy, chớp sáng & rung)', 'THOẢI MÁI THỊ GIÁC', 'Cỡ chữ:', 'Tương phản cao', 'Mù màu & hơn nữa…', 'BỎ QUA ▸'],
-  sw: ['Mimi ni mgeni', 'Kiolesura chepesi, vitufe vikubwa, mambo muhimu tu', 'Studio kamili', 'Mipangilio yote, tabaka, sauti, maabara', 'Cheza na kamera yako', 'Onyesho kwa kubofya 1 (bila kamera)', 'Utangulizi sek 5', 'NATAKA TU KUHARIRI VIDEO YANGU', 'Kata · kichwa · muziki · ✨ uhariri wa mwisho · hamisha MP4', 'Ziara ya madoido (dak 1)', 'WASIFU WAKO (HUREKEBISHA KIOLESURA)', 'Haraka / Rahisi', 'Vitufe vikubwa vinavyosomeka kwa mibofyo 3.', 'Mbunifu 9:16', 'Reels/TikTok, mwonekano na wenzi.', 'Mwanamuziki / Mchanganyiko', 'DAW, maikrofoni, nyimbo za MP3 na ulinganifu.', 'Studio Pro / VJ', 'Kamera A/B, ulimwengu 24, 16K na Maabara.', 'MANDHARI YAKO', 'Rangi yako ya msisitizo:', 'Hali tulivu / Kinga ya kifafa', '(huzima mimweko, miale na mitikisiko)', 'FARAJA YA MACHO', 'Ukubwa wa maandishi:', 'Utofautishaji wa juu', 'Upofu wa rangi na zaidi…', 'RUKA ▸']
+  fr: ['Je débute', 'Interface allégée, gros boutons, l’essentiel', 'Studio complet', 'Tous les réglages, calques, audio, labo', 'Joue avec ta caméra', 'Démo 1 clic (sans caméra)', 'Intro 5s', 'JE VEUX JUSTE MONTER MA VIDÉO', 'Coupes · titre · musique · ✨ post-prod · export MP4', 'Visite des effets (1 min)', 'TON PROFIL (ADAPTE L’INTERFACE)', 'Express / Simple', 'Gros boutons lisibles en 3 clics.', 'Créateur 9:16', 'Reels/TikTok, looks & Compagnons.', 'Musicien / Mix', 'DAW, micro, pistes MP3 & synchro.', 'Studio Pro / VJ', 'Cam A/B, 30 mondes, 16K & Exp.', 'TON THÈME VISUEL', 'Accent perso :', 'Mode Doux / Anti-Épilepsie', '(désactive stroboscopes, flashs & tremblements)', 'CONFORT VISUEL', 'Taille du texte :', 'Contraste renforcé', 'Daltonisme & plus…', 'PASSER ▸'],
+  en: ['I’m new', 'Lighter interface, big buttons, just the essentials', 'Full studio', 'All settings, layers, audio, lab', 'Play with your camera', '1-click demo (no camera)', '5s intro', 'I JUST WANT TO EDIT MY VIDEO', 'Cuts · title · music · ✨ post-prod · MP4 export', 'Effects tour (1 min)', 'YOUR PROFILE (ADAPTS THE INTERFACE)', 'Express / Simple', 'Big, readable buttons in 3 clicks.', 'Creator 9:16', 'Reels/TikTok, looks & Companions.', 'Musician / Mix', 'DAW, mic, MP3 tracks & sync.', 'Pro Studio / VJ', 'Cam A/B, 30 worlds, 16K & Lab.', 'YOUR VISUAL THEME', 'Custom accent:', 'Gentle / Anti-Epilepsy mode', '(turns off strobes, flashes & shaking)', 'VISUAL COMFORT', 'Text size:', 'High contrast', 'Colour blindness & more…', 'SKIP ▸'],
+  nl: ['Ik begin net', 'Lichtere interface, grote knoppen, het essentiële', 'Volledige studio', 'Alle instellingen, lagen, audio, lab', 'Speel met je camera', 'Demo in 1 klik (zonder camera)', 'Intro 5 s', 'IK WIL ALLEEN MIJN VIDEO MONTEREN', 'Knippen · titel · muziek · ✨ nabewerking · MP4-export', 'Effectentour (1 min)', 'JOUW PROFIEL (PAST DE INTERFACE AAN)', 'Express / Eenvoudig', 'Grote, leesbare knoppen in 3 klikken.', 'Maker 9:16', 'Reels/TikTok, looks & companions.', 'Muzikant / Mix', 'DAW, microfoon, MP3-tracks & sync.', 'Pro Studio / VJ', 'Cam A/B, 30 werelden, 16K & Lab.', 'JOUW VISUELE THEMA', 'Eigen accent:', 'Zachte modus / Anti-epilepsie', '(schakelt stroboscopen, flitsen & trillingen uit)', 'VISUEEL COMFORT', 'Tekstgrootte:', 'Hoog contrast', 'Kleurenblindheid & meer…', 'OVERSLAAN ▸'],
+  de: ['Ich fange an', 'Schlanke Oberfläche, große Tasten, das Wesentliche', 'Komplettes Studio', 'Alle Einstellungen, Ebenen, Audio, Labor', 'Spiel mit deiner Kamera', '1-Klick-Demo (ohne Kamera)', '5-s-Intro', 'ICH WILL NUR MEIN VIDEO SCHNEIDEN', 'Schnitt · Titel · Musik · ✨ Post-Pro · MP4-Export', 'Effekt-Tour (1 Min.)', 'DEIN PROFIL (PASST DIE OBERFLÄCHE AN)', 'Express / Einfach', 'Große, gut lesbare Tasten in 3 Klicks.', 'Creator 9:16', 'Reels/TikTok, Looks & Begleiter.', 'Musiker / Mix', 'DAW, Mikro, MP3-Spuren & Sync.', 'Pro-Studio / VJ', 'Cam A/B, 30 Welten, 16K & Labor.', 'DEIN VISUELLES THEMA', 'Eigener Akzent:', 'Sanfter Modus / Anti-Epilepsie', '(schaltet Stroboskope, Blitze & Wackeln ab)', 'SEHKOMFORT', 'Textgröße:', 'Hoher Kontrast', 'Farbenblindheit & mehr…', 'ÜBERSPRINGEN ▸'],
+  es: ['Soy principiante', 'Interfaz ligera, botones grandes, lo esencial', 'Estudio completo', 'Todos los ajustes, capas, audio, laboratorio', 'Juega con tu cámara', 'Demo en 1 clic (sin cámara)', 'Intro 5 s', 'SOLO QUIERO EDITAR MI VÍDEO', 'Cortes · título · música · ✨ posproducción · exportar MP4', 'Tour de efectos (1 min)', 'TU PERFIL (ADAPTA LA INTERFAZ)', 'Exprés / Simple', 'Botones grandes y legibles en 3 clics.', 'Creador 9:16', 'Reels/TikTok, looks y compañeros.', 'Músico / Mezcla', 'DAW, micro, pistas MP3 y sincronía.', 'Estudio Pro / VJ', 'Cam A/B, 30 mundos, 16K y Lab.', 'TU TEMA VISUAL', 'Acento propio:', 'Modo Suave / Antiepilepsia', '(desactiva estroboscopios, destellos y temblores)', 'COMODIDAD VISUAL', 'Tamaño del texto:', 'Contraste alto', 'Daltonismo y más…', 'SALTAR ▸'],
+  pt: ['Estou começando', 'Interface leve, botões grandes, o essencial', 'Estúdio completo', 'Todos os ajustes, camadas, áudio, laboratório', 'Brinque com sua câmera', 'Demo em 1 clique (sem câmera)', 'Intro 5 s', 'SÓ QUERO EDITAR MEU VÍDEO', 'Cortes · título · música · ✨ pós-produção · exportar MP4', 'Tour dos efeitos (1 min)', 'SEU PERFIL (ADAPTA A INTERFACE)', 'Expresso / Simples', 'Botões grandes e legíveis em 3 cliques.', 'Criador 9:16', 'Reels/TikTok, looks e companheiros.', 'Músico / Mix', 'DAW, microfone, faixas MP3 e sincronia.', 'Estúdio Pro / VJ', 'Cam A/B, 30 mundos, 16K e Lab.', 'SEU TEMA VISUAL', 'Destaque próprio:', 'Modo Suave / Antiepilepsia', '(desativa estroboscópios, flashes e tremores)', 'CONFORTO VISUAL', 'Tamanho do texto:', 'Alto contraste', 'Daltonismo e mais…', 'PULAR ▸'],
+  it: ['Sono alle prime armi', 'Interfaccia leggera, pulsanti grandi, l’essenziale', 'Studio completo', 'Tutte le impostazioni, livelli, audio, lab', 'Gioca con la tua fotocamera', 'Demo in 1 clic (senza fotocamera)', 'Intro 5 s', 'VOGLIO SOLO MONTARE IL MIO VIDEO', 'Tagli · titolo · musica · ✨ post-produzione · export MP4', 'Tour degli effetti (1 min)', 'IL TUO PROFILO (ADATTA L’INTERFACCIA)', 'Express / Semplice', 'Pulsanti grandi e leggibili in 3 clic.', 'Creator 9:16', 'Reels/TikTok, look e compagni.', 'Musicista / Mix', 'DAW, microfono, tracce MP3 e sincronia.', 'Studio Pro / VJ', 'Cam A/B, 30 mondi, 16K e Lab.', 'IL TUO TEMA VISIVO', 'Accento personale:', 'Modalità Delicata / Anti-epilessia', '(disattiva stroboscopi, flash e tremolii)', 'COMFORT VISIVO', 'Dimensione del testo:', 'Contrasto elevato', 'Daltonismo e altro…', 'SALTA ▸'],
+  ar: ['أنا مبتدئ', 'واجهة خفيفة، أزرار كبيرة، الأساسيات فقط', 'استوديو كامل', 'كل الإعدادات، الطبقات، الصوت، المختبر', 'العب بكاميرتك', 'عرض بنقرة واحدة (بدون كاميرا)', 'مقدمة 5 ث', 'أريد فقط مونتاج الفيديو الخاص بي', 'قص · عنوان · موسيقى · ✨ ما بعد الإنتاج · تصدير MP4', 'جولة المؤثرات (دقيقة)', 'ملفك الشخصي (يكيّف الواجهة)', 'سريع / بسيط', 'أزرار كبيرة وواضحة في 3 نقرات.', 'صانع محتوى 9:16', 'ريلز/تيك توك، مظاهر ورفاق.', 'موسيقي / مزج', 'DAW، ميكروفون، مسارات MP3 ومزامنة.', 'استوديو احترافي / VJ', 'كاميرا A/B، 30 عالمًا، 16K ومختبر.', 'مظهرك البصري', 'لون مميز:', 'الوضع الهادئ / مضاد الصرع', '(يوقف الوميض والفلاشات والاهتزاز)', 'الراحة البصرية', 'حجم النص:', 'تباين عالٍ', 'عمى الألوان والمزيد…', 'تخطي ◂'],
+  ja: ['はじめての方', 'シンプルな画面、大きなボタン、必要なものだけ', 'フルスタジオ', 'すべての設定・レイヤー・オーディオ・ラボ', 'カメラで遊ぶ', 'ワンクリックデモ（カメラなし）', '5秒イントロ', '動画を編集したいだけ', 'カット · タイトル · 音楽 · ✨ ポストプロ · MP4書き出し', 'エフェクトツアー（1分）', 'プロフィール（画面を最適化）', 'エクスプレス / シンプル', '3クリックで使える大きなボタン。', 'クリエイター 9:16', 'リール/TikTok、ルック＆コンパニオン。', 'ミュージシャン / ミックス', 'DAW、マイク、MP3トラック＆同期。', 'プロスタジオ / VJ', 'カメラA/B、30のワールド、16K＆ラボ。', 'ビジュアルテーマ', 'アクセントカラー：', 'やさしいモード / てんかん対策', '（ストロボ・フラッシュ・揺れをオフ）', '見やすさ', '文字サイズ：', 'ハイコントラスト', '色覚サポートなど…', 'スキップ ▸'],
+  ko: ['처음이에요', '가벼운 화면, 큰 버튼, 꼭 필요한 것만', '풀 스튜디오', '모든 설정, 레이어, 오디오, 랩', '카메라로 놀기', '1클릭 데모 (카메라 없이)', '5초 인트로', '영상 편집만 하고 싶어요', '컷 · 제목 · 음악 · ✨ 후반 작업 · MP4 내보내기', '효과 투어 (1분)', '내 프로필 (화면 맞춤)', '익스프레스 / 심플', '3번 클릭이면 되는 큰 버튼.', '크리에이터 9:16', '릴스/틱톡, 룩 & 컴패니언.', '뮤지션 / 믹스', 'DAW, 마이크, MP3 트랙 & 싱크.', '프로 스튜디오 / VJ', '캠 A/B, 30개 월드, 16K & 랩.', '내 비주얼 테마', '나만의 강조색:', '부드러운 모드 / 광과민성 보호', '(스트로브, 플래시, 흔들림 끔)', '시각 편의', '글자 크기:', '고대비', '색각 지원 및 더보기…', '건너뛰기 ▸'],
+  zh: ['我是新手', '轻量界面、大按钮、只留必需', '完整工作室', '所有设置、图层、音频、实验室', '和你的摄像头玩', '一键演示（无需摄像头）', '5秒片头', '我只想剪辑我的视频', '剪切 · 标题 · 音乐 · ✨ 后期 · 导出 MP4', '特效之旅（1分钟）', '你的身份（调整界面）', '快捷 / 简单', '3次点击，按钮大而清晰。', '创作者 9:16', 'Reels/TikTok、风格和伙伴。', '音乐人 / 混音', 'DAW、麦克风、MP3 音轨和同步。', '专业工作室 / VJ', '摄像头 A/B、30个世界、16K 和实验室。', '你的视觉主题', '自定义强调色：', '柔和模式 / 防癫痫', '（关闭频闪、闪光和抖动）', '视觉舒适', '文字大小：', '高对比度', '色盲辅助等…', '跳过 ▸'],
+  hi: ['मैं नया हूँ', 'हल्का इंटरफ़ेस, बड़े बटन, बस ज़रूरी चीज़ें', 'पूरा स्टूडियो', 'सभी सेटिंग्स, लेयर, ऑडियो, लैब', 'अपने कैमरे से खेलें', '1-क्लिक डेमो (बिना कैमरा)', '5 सेकंड इंट्रो', 'मुझे बस अपना वीडियो एडिट करना है', 'कट · शीर्षक · संगीत · ✨ पोस्ट-प्रोडक्शन · MP4 एक्सपोर्ट', 'इफ़ेक्ट्स टूर (1 मिनट)', 'आपकी प्रोफ़ाइल (इंटरफ़ेस को ढालती है)', 'एक्सप्रेस / सरल', '3 क्लिक में बड़े, साफ़ बटन।', 'क्रिएटर 9:16', 'रील्स/TikTok, लुक्स और साथी।', 'संगीतकार / मिक्स', 'DAW, माइक, MP3 ट्रैक और सिंक।', 'प्रो स्टूडियो / VJ', 'कैम A/B, 30 दुनिया, 16K और लैब।', 'आपकी विज़ुअल थीम', 'अपना एक्सेंट:', 'सौम्य मोड / मिर्गी-रोधी', '(स्ट्रोब, फ़्लैश और कंपन बंद करता है)', 'दृश्य आराम', 'टेक्स्ट का आकार:', 'उच्च कंट्रास्ट', 'रंग-अंधता व अधिक…', 'छोड़ें ▸'],
+  ru: ['Я новичок', 'Лёгкий интерфейс, большие кнопки, только главное', 'Полная студия', 'Все настройки, слои, аудио, лаборатория', 'Поиграй с камерой', 'Демо в 1 клик (без камеры)', 'Интро 5 с', 'Я ПРОСТО ХОЧУ СМОНТИРОВАТЬ ВИДЕО', 'Нарезка · титр · музыка · ✨ постобработка · экспорт MP4', 'Тур по эффектам (1 мин)', 'ТВОЙ ПРОФИЛЬ (НАСТРАИВАЕТ ИНТЕРФЕЙС)', 'Экспресс / Просто', 'Крупные понятные кнопки, 3 клика.', 'Автор 9:16', 'Reels/TikTok, образы и компаньоны.', 'Музыкант / Микс', 'DAW, микрофон, MP3-треки и синхронизация.', 'Про-студия / VJ', 'Кам A/B, 30 миров, 16K и лаборатория.', 'ТВОЯ ВИЗУАЛЬНАЯ ТЕМА', 'Свой акцент:', 'Мягкий режим / Антиэпилепсия', '(отключает стробоскопы, вспышки и тряску)', 'ЗРИТЕЛЬНЫЙ КОМФОРТ', 'Размер текста:', 'Высокий контраст', 'Дальтонизм и другое…', 'ПРОПУСТИТЬ ▸'],
+  uk: ['Я початківець', 'Легкий інтерфейс, великі кнопки, лише головне', 'Повна студія', 'Усі налаштування, шари, аудіо, лабораторія', 'Пограйся з камерою', 'Демо в 1 клік (без камери)', 'Інтро 5 с', 'Я ПРОСТО ХОЧУ ЗМОНТУВАТИ ВІДЕО', 'Нарізка · титр · музика · ✨ постобробка · експорт MP4', 'Тур ефектами (1 хв)', 'ТВІЙ ПРОФІЛЬ (НАЛАШТОВУЄ ІНТЕРФЕЙС)', 'Експрес / Просто', 'Великі зрозумілі кнопки, 3 кліки.', 'Автор 9:16', 'Reels/TikTok, образи й компаньйони.', 'Музикант / Мікс', 'DAW, мікрофон, MP3-доріжки й синхронізація.', 'Про-студія / VJ', 'Кам A/B, 30 світів, 16K і лабораторія.', 'ТВОЯ ВІЗУАЛЬНА ТЕМА', 'Свій акцент:', 'М’який режим / Антиепілепсія', '(вимикає стробоскопи, спалахи й тремтіння)', 'ЗОРОВИЙ КОМФОРТ', 'Розмір тексту:', 'Високий контраст', 'Дальтонізм та інше…', 'ПРОПУСТИТИ ▸'],
+  pl: ['Zaczynam', 'Lżejszy interfejs, duże przyciski, tylko to, co ważne', 'Pełne studio', 'Wszystkie ustawienia, warstwy, audio, laboratorium', 'Pobaw się kamerą', 'Demo w 1 klik (bez kamery)', 'Intro 5 s', 'CHCĘ TYLKO ZMONTOWAĆ FILM', 'Cięcia · tytuł · muzyka · ✨ postprodukcja · eksport MP4', 'Wycieczka po efektach (1 min)', 'TWÓJ PROFIL (DOPASOWUJE INTERFEJS)', 'Ekspres / Prosty', 'Duże, czytelne przyciski w 3 kliknięcia.', 'Twórca 9:16', 'Reels/TikTok, looki i towarzysze.', 'Muzyk / Miks', 'DAW, mikrofon, ścieżki MP3 i synchronizacja.', 'Studio Pro / VJ', 'Kamera A/B, 30 światów, 16K i laboratorium.', 'TWÓJ MOTYW WIZUALNY', 'Własny akcent:', 'Tryb łagodny / Antyepilepsja', '(wyłącza stroboskopy, błyski i drgania)', 'KOMFORT WIDZENIA', 'Rozmiar tekstu:', 'Wysoki kontrast', 'Daltonizm i więcej…', 'POMIŃ ▸'],
+  tr: ['Yeni başlıyorum', 'Hafif arayüz, büyük düğmeler, sadece gerekenler', 'Tam stüdyo', 'Tüm ayarlar, katmanlar, ses, laboratuvar', 'Kameranla oyna', '1 tıkla demo (kamerasız)', '5 sn intro', 'SADECE VİDEOMU KURGULAMAK İSTİYORUM', 'Kesim · başlık · müzik · ✨ post prodüksiyon · MP4 dışa aktarma', 'Efekt turu (1 dk)', 'PROFİLİN (ARAYÜZÜ UYARLAR)', 'Ekspres / Basit', '3 tıkta büyük, okunaklı düğmeler.', 'İçerik üreticisi 9:16', 'Reels/TikTok, görünümler ve yoldaşlar.', 'Müzisyen / Miks', 'DAW, mikrofon, MP3 parçaları ve senkron.', 'Pro Stüdyo / VJ', 'Kamera A/B, 30 dünya, 16K ve Lab.', 'GÖRSEL TEMAN', 'Özel vurgu rengi:', 'Yumuşak mod / Epilepsi koruması', '(stroboskopu, flaşları ve titremeyi kapatır)', 'GÖRSEL KONFOR', 'Yazı boyutu:', 'Yüksek kontrast', 'Renk körlüğü ve fazlası…', 'ATLA ▸'],
+  id: ['Saya pemula', 'Antarmuka ringan, tombol besar, yang penting saja', 'Studio lengkap', 'Semua pengaturan, lapisan, audio, lab', 'Bermain dengan kameramu', 'Demo 1 klik (tanpa kamera)', 'Intro 5 dtk', 'SAYA HANYA INGIN MENGEDIT VIDEO', 'Potong · judul · musik · ✨ pascaproduksi · ekspor MP4', 'Tur efek (1 mnt)', 'PROFILMU (MENYESUAIKAN ANTARMUKA)', 'Ekspres / Sederhana', 'Tombol besar dan jelas dalam 3 klik.', 'Kreator 9:16', 'Reels/TikTok, tampilan & teman.', 'Musisi / Mix', 'DAW, mikrofon, trek MP3 & sinkron.', 'Studio Pro / VJ', 'Kamera A/B, 30 dunia, 16K & Lab.', 'TEMA VISUALMU', 'Aksen sendiri:', 'Mode Lembut / Anti-Epilepsi', '(mematikan strobo, kilatan & guncangan)', 'KENYAMANAN VISUAL', 'Ukuran teks:', 'Kontras tinggi', 'Buta warna & lainnya…', 'LEWATI ▸'],
+  vi: ['Tôi mới bắt đầu', 'Giao diện nhẹ, nút lớn, chỉ những thứ cần thiết', 'Studio đầy đủ', 'Mọi cài đặt, lớp, âm thanh, phòng lab', 'Chơi với camera của bạn', 'Demo 1 chạm (không cần camera)', 'Intro 5 giây', 'TÔI CHỈ MUỐN DỰNG VIDEO', 'Cắt · tiêu đề · nhạc · ✨ hậu kỳ · xuất MP4', 'Tham quan hiệu ứng (1 phút)', 'HỒ SƠ CỦA BẠN (ĐIỀU CHỈNH GIAO DIỆN)', 'Nhanh / Đơn giản', 'Nút lớn, dễ đọc, chỉ 3 lần chạm.', 'Nhà sáng tạo 9:16', 'Reels/TikTok, phong cách & bạn đồng hành.', 'Nhạc sĩ / Mix', 'DAW, micro, track MP3 & đồng bộ.', 'Studio Pro / VJ', 'Cam A/B, 30 thế giới, 16K & Lab.', 'GIAO DIỆN CỦA BẠN', 'Màu nhấn riêng:', 'Chế độ dịu / Chống động kinh', '(tắt đèn nháy, chớp sáng & rung)', 'THOẢI MÁI THỊ GIÁC', 'Cỡ chữ:', 'Tương phản cao', 'Mù màu & hơn nữa…', 'BỎ QUA ▸'],
+  sw: ['Mimi ni mgeni', 'Kiolesura chepesi, vitufe vikubwa, mambo muhimu tu', 'Studio kamili', 'Mipangilio yote, tabaka, sauti, maabara', 'Cheza na kamera yako', 'Onyesho kwa kubofya 1 (bila kamera)', 'Utangulizi sek 5', 'NATAKA TU KUHARIRI VIDEO YANGU', 'Kata · kichwa · muziki · ✨ uhariri wa mwisho · hamisha MP4', 'Ziara ya madoido (dak 1)', 'WASIFU WAKO (HUREKEBISHA KIOLESURA)', 'Haraka / Rahisi', 'Vitufe vikubwa vinavyosomeka kwa mibofyo 3.', 'Mbunifu 9:16', 'Reels/TikTok, mwonekano na wenzi.', 'Mwanamuziki / Mchanganyiko', 'DAW, maikrofoni, nyimbo za MP3 na ulinganifu.', 'Studio Pro / VJ', 'Kamera A/B, ulimwengu 30, 16K na Maabara.', 'MANDHARI YAKO', 'Rangi yako ya msisitizo:', 'Hali tulivu / Kinga ya kifafa', '(huzima mimweko, miale na mitikisiko)', 'FARAJA YA MACHO', 'Ukubwa wa maandishi:', 'Utofautishaji wa juu', 'Upofu wa rangi na zaidi…', 'RUKA ▸']
 };
 function v211L(i, lang) { const L = V211_L[lang || STATE.lang] || V211_L.en; return L[i] || V211_L.en[i]; }
 function v211ApplyLang(lang) {
@@ -17457,6 +17895,13 @@ function initV75Community() {
     { name: '🪔 Lava Lounge',         world: 18, pal: 2, ptMode: 4, flare: 20, prism: 0, halftone: 0, duotone: 18, duoStyle: 3, bloom: 34, en: 'soft' },
     { name: '🪼 Abysses Méduses',     world: 20, pal: 0, ptMode: 0, flare: 15, prism: 8, halftone: 0, duotone: 0, duoStyle: 0, bloom: 38, en: 'soft' },
     { name: '🏜 Dunes de Lune',       world: 23, pal: 2, ptMode: 0, flare: 30, prism: 0, halftone: 0, duotone: 22, duoStyle: 3, bloom: 26, en: 'soft' },
+    // V2.13 · the 6 new worlds
+    { name: '🫧 Gelée Vivante',       world: 24, pal: 0, ptMode: 0, flare: 18, prism: 6, halftone: 0, duotone: 0, duoStyle: 0, bloom: 30, en: 'mid' },
+    { name: '🌈 Membrane Irisée',     world: 25, pal: 5, ptMode: 0, flare: 12, prism: 10, halftone: 0, duotone: 0, duoStyle: 0, bloom: 34, en: 'soft' },
+    { name: '⭐ Monstre Étoile',      world: 26, pal: 2, ptMode: 0, flare: 15, prism: 0, halftone: 0, duotone: 0, duoStyle: 0, bloom: 24, en: 'hi' },
+    { name: '🧊 Hypercube 4D',        world: 27, pal: 1, ptMode: 0, flare: 30, prism: 16, halftone: 0, duotone: 0, duoStyle: 0, bloom: 34, en: 'hi' },
+    { name: '🏮 Lanternes du Lac',    world: 28, pal: 2, ptMode: 0, flare: 12, prism: 0, halftone: 0, duotone: 0, duoStyle: 0, bloom: 32, en: 'soft' },
+    { name: '🪞 Chrome Liquide',      world: 29, pal: 4, ptMode: 0, flare: 25, prism: 12, halftone: 0, duotone: 0, duoStyle: 0, bloom: 22, en: 'mid' },
     // V80 · ASMR / RELAX: slow worlds, warm or pastel light, bokeh & embers, wide soft glow, zero hard edges
     { name: '🌙 ASMR Lune Douce',      world: 2, pal: 4, ptMode: 0, flare: 14, prism: 0, halftone: 0, duotone: 20, duoStyle: 1, bloom: 40, asmr: true },
     { name: '🕯 ASMR Bougie Chaude',   world: 16, pal: 2, ptMode: 4, flare: 22, prism: 0, halftone: 0, duotone: 30, duoStyle: 3, bloom: 36, asmr: true },
@@ -18106,7 +18551,7 @@ function initV75Community() {
         .map(l => ({
           id: l.id, kind: l.kind, name: l.name, visible: l.visible, solo: false, opacity: l.opacity,
           blend: l.blend, audioBind: l.audioBind, x: l.x, y: l.y, w: l.w, h: l.h,
-          text: l.text, textStyle: l.textStyle, textAnim: l.textAnim, hudStyle: l.hudStyle, color: l.color,
+          text: l.text, textStyle: l.textStyle, textAnim: l.textAnim, textFont: l.textFont, free: l.free, hudStyle: l.hudStyle, color: l.color,
           karaoke: l.karaoke, karaOffset: l.karaOffset,
           scene: l.scene, energy: l.energy, speed: l.speed, res: l.res, autoTsu: l.autoTsu,
           myPal: l.myPal, myFx: l.myFx, myDither: l.myDither, myWater: l.myWater, myWaterLine: l.myWaterLine, myPanX: l.myPanX,
@@ -18177,6 +18622,11 @@ function initV75Community() {
       setSliderUi('masterFeedback', 'masterFeedbackOut', STATE.master.feedback);
       setSliderUi('masterContrast', 'masterContrastOut', STATE.master.contrast);
       setSliderUi('masterSat', 'masterSatOut', STATE.master.sat);
+      // V2.13: the cinema rack sliders follow a restored look too (they stayed on their old value)
+      setSliderUi('masterFlare', 'masterFlareOut', STATE.master.flare || 0); setSliderUi('masterPrism', 'masterPrismOut', STATE.master.prism || 0);
+      setSliderUi('masterHalftone', 'masterHalftoneOut', STATE.master.halftone || 0); setSliderUi('masterDuotone', 'masterDuotoneOut', STATE.master.duotone || 0);
+      if ($('masterDuotoneStyle')) $('masterDuotoneStyle').value = STATE.master.duotoneStyle || 0;
+      if ($('masterFreeText')) $('masterFreeText').checked = !!STATE.master.freeText;
       $('masterBeatFlash').checked = !!STATE.master.beatFlash;
       applySafeMode(!!STATE.master.safeMode, false);
     }
@@ -18225,8 +18675,10 @@ function initV75Community() {
     }
 
     if (Array.isArray(snap.layers) && snap.layers.some(l => l.kind === 'world')) {
+      const media = STATE.layers.filter(l => l.kind === 'image' || l.kind === 'video'); // V2.13: your own pictures / videos are not in a preset → they stay instead of vanishing
       STATE.layers = snap.layers.map(l => ({ ...l }));
       STATE.nextLayerId = Math.max(STATE.nextLayerId, ...STATE.layers.map(l => (l.id || 0) + 1));
+      media.forEach(l => { l.id = STATE.nextLayerId++; }); STATE.layers.unshift(...media);
       // V80 pixel scene restored → park the 3D world/bokeh again (they reappear when the scene is removed)
       SCENE.parked = [];
       const hasScene = STATE.layers.some(l => l.kind === 'scene' && l.visible);
@@ -18787,6 +19239,7 @@ function initV80Ux() {
       if ((DJ_MODES[DJS.mode] || {}).calm && en === 'hi') en = 'mid';
       return en;
     };
+    DJ3.wantClean = () => djOn;
     // plan a change for the downbeat D (beat index) of bar k — decided one bar ahead
     const djPlan = (k, D, why, sec, src) => {
       const st = djStyle(why, sec);
@@ -21699,7 +22152,8 @@ function ferroWordUniforms(gl, pr, gw, gh) {
   const on = FWORD.cur > 0.001 && FWORD.tex;
   gl.uniform1f(gl.getUniformLocation(pr, 'uWord'), on ? FWORD.cur : 0);
   gl.uniform2f(gl.getUniformLocation(pr, 'uWordBox'), FWORD.box[0], FWORD.box[1]);
-  if (on) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FWORD.tex); gl.uniform1i(gl.getUniformLocation(pr, 'uWordTex'), 7); gl.activeTexture(gl.TEXTURE0); }
+  gl.uniform1i(gl.getUniformLocation(pr, 'uWordTex'), 7); // always unit 7: on unit 0 it could point at the picture being drawn
+  if (on) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FWORD.tex); gl.activeTexture(gl.TEXTURE0); }
 }
 
 // ── 🎬 the 5-second intro: the studio's own liquid metal writes STELLAR, then melts into the studio ──
@@ -21875,7 +22329,7 @@ function v211ExportGate(go) {
 const TOUR = { on: false, i: 0, t0: 0, paused: false, timer: 0, saved: null, TL: null, stroke: null, startedSynth: false, el: null, DUR: 6000 };
 const TOUR_STEPS = [
   { ic: '💧', t: 'Le ferrofluide écrit', d: 'Du métal liquide 3D qui danse sur ta musique… et qui écrit ton nom.', w: 'MONDE › 💧 Le ferrofluide écrit', world: 0, word: 'STELLAR' },
-  { ic: '🪔', t: 'Lava Lamp', d: 'Une lampe à lave 70s : la cire tremble comme de la gelée et s’écrase sur le beat. Sa chaleur, ce sont tes basses.', w: 'MONDE · 24 mondes 3D', world: 18 },
+  { ic: '🪔', t: 'Lava Lamp', d: 'Une lampe à lave 70s : la cire tremble comme de la gelée et s’écrase sur le beat. Sa chaleur, ce sont tes basses.', w: 'MONDE · 30 mondes 3D', world: 18 },
   { ic: '🌃', t: 'Neon City', d: 'Survol d’une ville la nuit, les néons pulsent sur le beat.', w: 'MONDE', world: 19 },
   { ic: '🪩', t: 'Disco Floor + AUTO-DJ', d: 'L’AUTO-DJ analyse ton morceau et change de look pile sur le 1 : fondus, iris, noir avant le drop. 4 modes (▾).', w: 'Barre des looks › 🎛 AUTO-DJ ▾', world: 21 },
   { ic: '🌿', t: 'Falaise & Crique · pixel art', d: 'L’herbe se couche sur tes médiums… et sur un gros beat, un dauphin saute dans la crique.', w: '👾 SCÈNES (20 tableaux animés)', scene: 'cliff' },
@@ -21891,7 +22345,7 @@ const TOUR_STEPS = [
 // the tour in English for every non-French language (the studio panels it points to are named the same)
 const TOUR_EN = [
   ['The ferrofluid writes', 'Liquid 3D metal that dances to your music… and writes your name.', 'WORLD › 💧 The ferrofluid writes'],
-  ['Lava Lamp', 'A 70s lava lamp: the wax wobbles like jelly and squashes on the beat. Its heat is your bass.', 'WORLD · 24 3D worlds'],
+  ['Lava Lamp', 'A 70s lava lamp: the wax wobbles like jelly and squashes on the beat. Its heat is your bass.', 'WORLD · 30 3D worlds'],
   ['Neon City', 'Fly over a city at night, the neons pulse on the beat.', 'WORLD'],
   ['Disco Floor + AUTO-DJ', 'The AUTO-DJ analyses your track and changes looks right on the 1: fades, iris, blackout before the drop. 4 modes (▾).', 'Looks bar › 🎛 AUTO-DJ ▾'],
   ['Cliff & Cove · pixel art', 'The grass bends with your mids… and on a big beat, a dolphin jumps in the cove.', '👾 SCENES (20 animated paintings)'],

@@ -11,6 +11,13 @@ Stellar Studio est un studio vidéo + VJ + audio-réactif qui tient dans **un se
 
 ---
 
+## 🏮 Nouveautés V2.13 — 6 nouveaux mondes, textes indépendants, export blindé
+
+- **6 nouveaux mondes 3D** (30 au total), avec leurs looks en 1 clic : 🫧 **LIVING JELLY** (une gelée translucide qui passe de boule à cube à anneau, un circuit vivant s'allume dedans), 🌈 **SOAP MEMBRANE** (un film de savon irisé), ⭐ **STAR MONSTER** (une étoile dodue qui chante avec tes basses et te suit des yeux), 🧊 **HYPERCUBE 4D** (un vrai cube à 4 dimensions), 🏮 **SKY LANTERNS** (des lanternes sur un lac de nuit, avec leurs reflets), 🪞 **LIQUID CHROME** (un miroir liquide).
+- **🔒 Textes indépendants** : un interrupteur dans MASTER et tes textes et paroles se posent en tout dernier, par-dessus l'image finie. Aucun effet, aucune transition AUTO-DJ ne les déforme. Réglable aussi calque par calque (texte, paroles, HUD, image / logo).
+- **⚡ L'export va toujours au bout** : quand le son durait plus longtemps que l'image, la ligne du temps pouvait faire des allers-retours à la fin sans jamais enregistrer. C'est réparé, il continue même si la fenêtre est masquée, il se relance avec l'encodeur logiciel si celui de la carte graphique cale, et le bouton sert maintenant à **annuler**.
+- **🛠 Rendu** : l'image revient toute seule si la carte graphique redémarre, dégradés sombres plus lisses, les mondes s'allègent d'eux-mêmes si l'ordinateur rame, le rack Ciné & Prism marche aussi quand il est seul, tes images et vidéos restent quand tu charges un preset.
+
 ## 🎛 Nouveautés V2.12 — AUTO-DJ 3 : calé pile sur le 1, 4 modes, transitions douces
 
 - **🎯 Synchro au temps près** : un MP3 ou WAV lancé sur le deck est analysé en entier en moins d'une seconde. L'AUTO-DJ y trouve le tempo, chaque temps (± 5 ms), le « 1 » de la mesure, les breaks, les montées et les drops. Il sait ce qui arrive : un fondu se termine **exactement sur le 1**, le flash tombe **sur le drop**. La latence de la sortie son est compensée.
